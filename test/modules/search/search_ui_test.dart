@@ -13,6 +13,7 @@ import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart'
 import 'package:rwnaqk_frontend/modules/home/widgets/shop_top_bar.dart';
 import 'package:rwnaqk_frontend/modules/search/controllers/search_history_storage.dart';
 import 'package:rwnaqk_frontend/modules/search/controllers/search_suggestions_service.dart';
+import 'package:rwnaqk_frontend/modules/search/models/search_suggestion_item.dart';
 import 'package:rwnaqk_frontend/modules/search/providers/search_providers.dart';
 import 'package:rwnaqk_frontend/modules/search/views/search_results_view.dart';
 import 'package:rwnaqk_frontend/modules/search/views/search_view.dart';
@@ -52,6 +53,20 @@ class _FakeSuggestionsDataSource implements ISearchSuggestionsDataSource {
     return ['ساعة كلاسيك', 'ساعات ذكية']
         .where((e) => e.contains(query.trim()))
         .toList();
+  }
+
+  @override
+  Future<List<SearchSuggestionItem>> fetchStructuredSuggestions({
+    String? query,
+    int limit = 10,
+    CancelToken? cancelToken,
+  }) async {
+    final items = await fetchSuggestions(
+      query: query,
+      limit: limit,
+      cancelToken: cancelToken,
+    );
+    return items.map(SearchSuggestionItem.fromLegacyString).toList();
   }
 }
 

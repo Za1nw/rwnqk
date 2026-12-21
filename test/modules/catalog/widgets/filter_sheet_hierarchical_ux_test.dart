@@ -91,13 +91,13 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify root categories are displayed
-      expect(find.text('أزياء (25)'), findsOneWidget);
-      expect(find.text('إلكترونيات (10)'), findsOneWidget);
+      expect(find.text('أزياء'), findsOneWidget);
+      expect(find.text('إلكترونيات'), findsOneWidget);
 
       // Verify subcategories are NOT visible yet
-      expect(find.text('أزياء نسائية (15)'), findsNothing);
-      expect(find.text('أزياء رجالية (10)'), findsNothing);
-      expect(find.text('فساتين سهرة (8)'), findsNothing);
+      expect(find.text('أزياء نسائية'), findsNothing);
+      expect(find.text('أزياء رجالية'), findsNothing);
+      expect(find.text('فساتين سهرة'), findsNothing);
     });
 
     testWidgets('2 & 3. Drill down into child category and deeper sub-level', (tester) async {
@@ -106,22 +106,22 @@ void main() {
       await tester.pumpAndSettle();
 
       // Tap on 'أزياء' row to drill down into level 1
-      await tester.tap(find.text('أزياء (25)'));
+      await tester.tap(find.text('أزياء'));
       await tester.pumpAndSettle();
 
       // Now level 1 subcategories are visible
-      expect(find.text('أزياء نسائية (15)'), findsOneWidget);
-      expect(find.text('أزياء رجالية (10)'), findsOneWidget);
+      expect(find.text('أزياء نسائية'), findsOneWidget);
+      expect(find.text('أزياء رجالية'), findsOneWidget);
       // Breadcrumb shows 'أزياء'
       expect(find.text('أزياء'), findsWidgets);
 
       // Tap on 'أزياء نسائية' to drill down into level 2
-      await tester.tap(find.text('أزياء نسائية (15)'));
+      await tester.tap(find.text('أزياء نسائية'));
       await tester.pumpAndSettle();
 
       // Now level 2 subcategories are visible
-      expect(find.text('فساتين سهرة (8)'), findsOneWidget);
-      expect(find.text('عبايات راقية (7)'), findsOneWidget);
+      expect(find.text('فساتين سهرة'), findsOneWidget);
+      expect(find.text('عبايات راقية'), findsOneWidget);
       // Breadcrumb shows 'أزياء نسائية'
       expect(find.text('أزياء نسائية'), findsWidgets);
     });
@@ -132,27 +132,27 @@ void main() {
       await tester.pumpAndSettle();
 
       // Drill into level 1 then level 2
-      await tester.tap(find.text('أزياء (25)'));
+      await tester.tap(find.text('أزياء'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('أزياء نسائية (15)'));
+      await tester.tap(find.text('أزياء نسائية'));
       await tester.pumpAndSettle();
 
-      expect(find.text('فساتين سهرة (8)'), findsOneWidget);
+      expect(find.text('فساتين سهرة'), findsOneWidget);
 
       // Tap 'رجوع' (Back button) to go back to level 1
       await tester.tap(find.text('رجوع'));
       await tester.pumpAndSettle();
 
-      expect(find.text('أزياء نسائية (15)'), findsOneWidget);
-      expect(find.text('فساتين سهرة (8)'), findsNothing);
+      expect(find.text('أزياء نسائية'), findsOneWidget);
+      expect(find.text('فساتين سهرة'), findsNothing);
 
       // Tap 'الكل' in Breadcrumb trail to jump all the way back to root
       await tester.tap(find.text('الكل'));
       await tester.pumpAndSettle();
 
-      expect(find.text('أزياء (25)'), findsOneWidget);
-      expect(find.text('إلكترونيات (10)'), findsOneWidget);
-      expect(find.text('أزياء نسائية (15)'), findsNothing);
+      expect(find.text('أزياء'), findsOneWidget);
+      expect(find.text('إلكترونيات'), findsOneWidget);
+      expect(find.text('أزياء نسائية'), findsNothing);
     });
 
     testWidgets('5. Selecting a category independently via Checkbox without drilling down', (tester) async {
@@ -166,16 +166,16 @@ void main() {
 
       // Tap the Checkbox icon next to 'أزياء (25)' (not the text/tile)
       final checkboxFinder = find.descendant(
-        of: find.ancestor(of: find.text('أزياء (25)'), matching: find.byType(Container)).first,
+        of: find.ancestor(of: find.text('أزياء'), matching: find.byType(Container)).first,
         matching: find.byIcon(Icons.check_box_outline_blank_rounded),
       );
       await tester.tap(checkboxFinder);
       await tester.pumpAndSettle();
 
       // Still on root level! Did not drill down
-      expect(find.text('أزياء (25)'), findsOneWidget);
-      expect(find.text('إلكترونيات (10)'), findsOneWidget);
-      expect(find.text('أزياء نسائية (15)'), findsNothing);
+      expect(find.text('أزياء'), findsWidgets);
+      expect(find.text('إلكترونيات'), findsOneWidget);
+      expect(find.text('أزياء نسائية'), findsNothing);
 
       // Checkbox is now checked
       expect(find.byIcon(Icons.check_box_rounded), findsWidgets);
@@ -198,7 +198,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Drill into 'أزياء'
-      await tester.tap(find.text('أزياء (25)'));
+      await tester.tap(find.text('أزياء'));
       await tester.pumpAndSettle();
 
       // Select parent category via the dedicated parent selection tile
@@ -226,9 +226,9 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify brands are displayed
-      expect(find.text('رونق ديزاين (12)'), findsOneWidget);
-      expect(find.text('زارا كولكشن (8)'), findsOneWidget);
-      expect(find.text('نايكي سبورت (5)'), findsOneWidget);
+      expect(find.text('رونق ديزاين'), findsOneWidget);
+      expect(find.text('زارا كولكشن'), findsOneWidget);
+      expect(find.text('نايكي سبورت'), findsOneWidget);
 
       // Enter search term in brand search field: 'زارا'
       final searchField = find.widgetWithText(TextField, 'ابحث عن علامة تجارية...');
@@ -238,12 +238,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Only 'زارا كولكشن' should match
-      expect(find.text('زارا كولكشن (8)'), findsOneWidget);
-      expect(find.text('رونق ديزاين (12)'), findsNothing);
-      expect(find.text('نايكي سبورت (5)'), findsNothing);
+      expect(find.text('زارا كولكشن'), findsOneWidget);
+      expect(find.text('رونق ديزاين'), findsNothing);
+      expect(find.text('نايكي سبورت'), findsNothing);
 
       // Select 'زارا كولكشن'
-      await tester.tap(find.text('زارا كولكشن (8)'));
+      await tester.tap(find.text('زارا كولكشن'));
       await tester.pumpAndSettle();
 
       // Clear search
@@ -251,8 +251,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // All brands restored, and 'زارا كولكشن' remains selected!
-      expect(find.text('رونق ديزاين (12)'), findsOneWidget);
-      expect(find.text('زارا كولكشن (8)'), findsOneWidget);
+      expect(find.text('رونق ديزاين'), findsOneWidget);
+      expect(find.text('زارا كولكشن'), findsWidgets);
 
       // Tap Apply
       await tester.tap(find.widgetWithText(ElevatedButton, 'تطبيق'));
@@ -268,15 +268,15 @@ void main() {
       await tester.pumpAndSettle();
 
       // Select brand 30
-      await tester.tap(find.text('رونق ديزاين (12)'));
+      await tester.tap(find.text('رونق ديزاين'));
       await tester.pumpAndSettle();
 
       // Drill down category
-      await tester.tap(find.text('أزياء (25)'));
+      await tester.tap(find.text('أزياء'));
       await tester.pumpAndSettle();
 
       // Select child category 102
-      await tester.tap(find.text('أزياء رجالية (10)'));
+      await tester.tap(find.text('أزياء رجالية'));
       await tester.pumpAndSettle();
 
       // Navigate back to root
@@ -284,7 +284,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify brand selection is STILL intact!
-      expect(find.text('رونق ديزاين (12)'), findsOneWidget);
+      expect(find.text('رونق ديزاين'), findsWidgets);
     });
 
     testWidgets('11. Responsiveness and no overflow across various screen sizes', (tester) async {
@@ -321,7 +321,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Select brand and discount
-      await tester.tap(find.text('رونق ديزاين (12)'));
+      await tester.tap(find.text('رونق ديزاين'));
       await tester.pumpAndSettle();
 
       final discountTile = find.textContaining('العروض والتخفيضات فقط');

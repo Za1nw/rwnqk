@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/di/core_providers.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_analytics_service.dart';
 import 'package:rwnaqk_frontend/core/utils/app_filter_utils.dart';
 import 'package:rwnaqk_frontend/modules/catalog/controllers/products_listing_service.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/filter_facets_model.dart';
@@ -15,6 +16,8 @@ import 'package:rwnaqk_frontend/modules/search/controllers/search_history_storag
 import 'package:rwnaqk_frontend/modules/search/controllers/search_service.dart';
 import 'package:rwnaqk_frontend/modules/search/controllers/search_suggestions_service.dart';
 import 'package:rwnaqk_frontend/modules/search/models/search_state.dart';
+import 'package:rwnaqk_frontend/modules/search/models/search_suggestion_item.dart';
+import 'package:rwnaqk_frontend/modules/search/utils/arabic_normalizer.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
 /// موفر خدمة البحث النقي [SearchService]
@@ -44,7 +47,7 @@ final productSearchProvider =
 /// موفر اقتراحات وسجل البحث [searchSuggestionsProvider]
 final searchSuggestionsProvider = Provider<List<String>>((ref) {
   final state = ref.watch(productSearchProvider);
-  final q = state.query.trim().toLowerCase();
+  final q = ArabicNormalizer.normalize(state.query);
   if (q.isEmpty) {
     return state.recommendations;
   }
@@ -53,8 +56,8 @@ final searchSuggestionsProvider = Provider<List<String>>((ref) {
   void addIfMatch(String raw, {bool requireContains = true}) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return;
-    if (requireContains && !trimmed.toLowerCase().contains(q)) return;
-    final key = trimmed.toLowerCase();
+    final key = ArabicNormalizer.normalize(trimmed);
+    if (requireContains && !key.contains(q)) return;
     if (seen.add(key)) {
       merged.add(trimmed);
     }
@@ -69,6 +72,53 @@ final searchSuggestionsProvider = Provider<List<String>>((ref) {
   for (final item in state.recommendations) {
     addIfMatch(item);
   }
+  return merged;
+});
+
+/// موفر اقتراحات البحث المختلطة والمنظمة [structuredSearchSuggestionsProvider]
+/// يدمج سجل البحث المطابق محلياً مع الاقتراحات المختلطة القادمة من الخادم دون كسر الترتيب أو التكرار.
+final structuredSearchSuggestionsProvider =
+    Provider<List<SearchSuggestionItem>>((ref) {
+  final state = ref.watch(productSearchProvider);
+  final q = ArabicNormalizer.normalize(state.query);
+  if (q.isEmpty) {
+    return state.recommendations
+        .map(SearchSuggestionItem.fromLegacyString)
+        .toList(growable: false);
+  }
+
+  final seen = <String>{};
+  final merged = <SearchSuggestionItem>[];
+
+  void addItem(SearchSuggestionItem item) {
+    if (item.name.trim().isEmpty) return;
+    if (seen.add(item.dedupeKey)) {
+      merged.add(item);
+    }
+  }
+
+  for (final raw in state.history) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) continue;
+    if (ArabicNormalizer.normalize(trimmed).contains(q)) {
+      addItem(SearchSuggestionItem.fromLegacyString(trimmed));
+    }
+  }
+
+  for (final item in state.structuredSuggestions) {
+    addItem(item);
+  }
+
+  if (state.structuredSuggestions.isEmpty) {
+    for (final raw in state.recommendations) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) continue;
+      if (ArabicNormalizer.normalize(trimmed).contains(q)) {
+        addItem(SearchSuggestionItem.fromLegacyString(trimmed));
+      }
+    }
+  }
+
   return merged;
 });
 
@@ -161,10 +211,25 @@ class ProductSearchNotifier extends Notifier<SearchState> {
     if (trimmed.isEmpty) {
       state = state.copyWith(
         liveSuggestions: const [],
+        structuredSuggestions: const [],
         results: const [],
         isLoading: false,
+        isLoadingMore: false,
+        currentPage: 1,
+        lastPage: 1,
+        totalResults: 0,
+        hasMore: false,
         hasSearched: false,
         errorMessage: () => null,
+      );
+      return;
+    }
+
+    // الحد الأدنى لطول الاقتراحات الحية حرفان لمنع الطلبات غير المفيدة
+    if (trimmed.length < ApiSearchSuggestionsDataSource.minQueryLength) {
+      state = state.copyWith(
+        liveSuggestions: const [],
+        structuredSuggestions: const [],
       );
       return;
     }
@@ -200,30 +265,50 @@ class ProductSearchNotifier extends Notifier<SearchState> {
       AppNav.toNamed(AppRoutes.listing);
       return;
     }
-    final result = await showModalBottomSheet<AppFilterResult>(
-      context: ctx,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AppFilterSheet(
-        initial: state.filterResult,
-        facets: state.facets,
-        onLoadCategories: (parentId) => AppFilterUtils.loadCategoryLevel(
-          _repo,
-          parentId,
-          facetCounts: state.facets?.categories,
+    CancelToken? facetsCancelToken;
+    AppFilterResult? result;
+    try {
+      result = await showModalBottomSheet<AppFilterResult>(
+        context: ctx,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => AppFilterSheet(
+          initial: state.filterResult,
+          facets: state.facets,
+          onLoadCategories: (parentId) => AppFilterUtils.loadCategoryLevel(
+            _repo,
+            parentId,
+            facetCounts: state.facets?.categories,
+          ),
+          onResolveCategoryAncestors: (categoryId) =>
+              AppFilterUtils.loadCategoryAncestors(
+            _repo,
+            categoryId,
+            facetCounts: state.facets?.categories,
+          ),
+          onLoadBrands: (query) => AppFilterUtils.loadBrands(
+            _repo,
+            search: query,
+          ),
+          onLoadFacets: (categoryId) async {
+            facetsCancelToken?.cancel();
+            final token = CancelToken();
+            facetsCancelToken = token;
+            final res = await _repo.getProductsWithFacets(
+              page: 1,
+              limit: 1,
+              categoryId: categoryId?.toString(),
+              search: state.query.trim().isNotEmpty ? state.query.trim() : null,
+              skipFacets: false,
+              cancelToken: token,
+            );
+            return res.facets;
+          },
         ),
-        onResolveCategoryAncestors: (categoryId) =>
-            AppFilterUtils.loadCategoryAncestors(
-          _repo,
-          categoryId,
-          facetCounts: state.facets?.categories,
-        ),
-        onLoadBrands: (query) => AppFilterUtils.loadBrands(
-          _repo,
-          search: query,
-        ),
-      ),
-    );
+      );
+    } finally {
+      facetsCancelToken?.cancel();
+    }
 
     if (result != null) {
       setFilter(result);
@@ -256,11 +341,92 @@ class ProductSearchNotifier extends Notifier<SearchState> {
   }
 
   /// اختيار اقتراح أو عنصر من السجل
-  void onTapChip(String text) {
+  void onTapChip(String text, {String source = 'suggestion'}) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
 
+    _logAnalyticsSafe(() => FirebaseAnalyticsService.instance.logCustomEvent(
+          name: 'search_suggestion_selected',
+          parameters: {
+            'search_term': trimmed,
+            'source': source,
+          },
+        ));
+
     _debounce?.cancel();
+    state = state.copyWith(query: trimmed);
+    _commitToHistory(trimmed);
+    _executeSearch(trimmed);
+    _openResultsScreenIfNeeded();
+  }
+
+  /// اختيار اقتراح منظم (منتج / فئة / ماركة / وسم / نص بحث) مع تنقل مباشر وتسجيل Analytics.
+  void onSelectSuggestionItem(SearchSuggestionItem item) {
+    final trimmed = item.name.trim();
+    if (trimmed.isEmpty) return;
+
+    final params = <String, Object>{
+      'type': item.type.name,
+      if (item.id != null) 'id': item.id!,
+    };
+    _logAnalyticsSafe(
+      () => FirebaseAnalyticsService.instance.logCustomEvent(
+        name: 'search_suggestion_selected',
+        parameters: params,
+      ),
+    );
+
+    _debounce?.cancel();
+
+    if (item.isStructured) {
+      switch (item.type) {
+        case SearchSuggestionType.product:
+          _commitToHistory(trimmed);
+          AppNav.toNamed(
+            AppRoutes.product,
+            arguments: {
+              'id': item.id.toString(),
+              'productId': item.id.toString(),
+            },
+          );
+          return;
+
+        case SearchSuggestionType.category:
+          _commitToHistory(trimmed);
+          AppNav.toNamed(
+            AppRoutes.listing,
+            arguments: {
+              'title': trimmed,
+              'source': 'category_${item.id}',
+              'categoryId': item.id.toString(),
+            },
+          );
+          return;
+
+        case SearchSuggestionType.brand:
+          _commitToHistory(trimmed);
+          AppNav.toNamed(
+            AppRoutes.listing,
+            arguments: {
+              'title': trimmed,
+              'source': 'brand_${item.id}',
+              'brandId': item.id,
+            },
+          );
+          return;
+
+        case SearchSuggestionType.tag:
+          state = state.copyWith(query: trimmed);
+          _commitToHistory(trimmed);
+          _executeSearch(trimmed);
+          _openResultsScreenIfNeeded();
+          return;
+
+        case SearchSuggestionType.query:
+          break;
+      }
+    }
+
     state = state.copyWith(query: trimmed);
     _commitToHistory(trimmed);
     _executeSearch(trimmed);
@@ -292,8 +458,14 @@ class ProductSearchNotifier extends Notifier<SearchState> {
     state = state.copyWith(
       query: '',
       liveSuggestions: const [],
+      structuredSuggestions: const [],
       results: const [],
       isLoading: false,
+      isLoadingMore: false,
+      currentPage: 1,
+      lastPage: 1,
+      totalResults: 0,
+      hasMore: false,
       hasSearched: false,
       filterResult: () => null,
       activeFilters: 0,
@@ -304,6 +476,17 @@ class ProductSearchNotifier extends Notifier<SearchState> {
 
   /// فتح صفحة تفاصيل المنتج
   void openProduct(HomeProductItem item) {
+    final currentQuery = state.query.trim();
+    if (state.hasSearched && currentQuery.isNotEmpty) {
+      _logAnalyticsSafe(() => FirebaseAnalyticsService.instance.logCustomEvent(
+            name: 'search_result_opened',
+            parameters: {
+              'search_term': currentQuery,
+              'item_id': item.id,
+            },
+          ));
+    }
+
     final isSale = (item.discountPercent ?? 0) > 0;
     AppNav.toNamed(
       AppRoutes.product,
@@ -331,15 +514,103 @@ class ProductSearchNotifier extends Notifier<SearchState> {
     _suggestionsCancelToken = CancelToken();
 
     try {
-      final items = await _suggestionsApi.fetchSuggestions(
+      final items = await _suggestionsApi.fetchStructuredSuggestions(
         query: query,
-        limit: 8,
+        limit: 10,
         cancelToken: _suggestionsCancelToken,
       );
       if (!_disposed && seq == _suggestionsSequence) {
-        state = state.copyWith(liveSuggestions: items);
+        state = state.copyWith(
+          structuredSuggestions: items,
+          liveSuggestions: items.map((e) => e.name).toList(growable: false),
+        );
       }
     } catch (_) {}
+  }
+
+  /// تحميل الصفحة التالية من نتائج البحث مع منع التكرار وتجاهل الطلبات القديمة.
+  Future<void> loadMore() async {
+    final query = state.query.trim();
+    if (_disposed ||
+        query.isEmpty ||
+        !state.hasSearched ||
+        state.isLoading ||
+        state.isLoadingMore ||
+        !state.hasMore) {
+      return;
+    }
+
+    final nextPage = state.currentPage + 1;
+    final currentSequence = _searchSequence;
+    _cancelToken?.cancel('Superseded by loadMore page $nextPage');
+    final token = CancelToken();
+    _cancelToken = token;
+
+    state = state.copyWith(isLoadingMore: true);
+
+    try {
+      final double? minPrice = state.filterResult?.priceRange.start;
+      final double? maxPrice = state.filterResult?.priceRange.end;
+      final categoryId = (state.filterResult?.selectedCategories.isNotEmpty == true)
+          ? state.filterResult!.selectedCategories.first.toString()
+          : null;
+      final brandIds = state.filterResult?.selectedBrandIds.toList();
+      final attributes = state.filterResult?.selectedAttributes.map(
+        (key, value) => MapEntry(key, value.toList()),
+      );
+      final inStock = state.filterResult?.inStockOnly == true ? true : null;
+      final minDiscount = state.filterResult?.discountOnly == true ? 1.0 : null;
+
+      final envelope = await _repo.getProductsWithFacets(
+        page: nextPage,
+        limit: 20,
+        sort: ListingSort.relevance,
+        minPrice: minPrice,
+        maxPrice: maxPrice,
+        categoryId: categoryId,
+        brandIds: brandIds,
+        attributes: attributes,
+        inStock: inStock,
+        minDiscount: minDiscount,
+        search: query,
+        skipFacets: true,
+        cancelToken: token,
+      );
+
+      if (_disposed || currentSequence != _searchSequence) {
+        return;
+      }
+
+      final existingIds = state.results.map((e) => e.id).toSet();
+      final uniqueNewItems = envelope.items
+          .where((item) => existingIds.add(item.id))
+          .toList(growable: false);
+
+      final mergedResults = [
+        ...state.results,
+        ...uniqueNewItems,
+      ];
+      final pageMeta = envelope.pagination;
+      final total = pageMeta.total > 0 ? pageMeta.total : mergedResults.length;
+      final effectiveLastPage = pageMeta.lastPage > 0 ? pageMeta.lastPage : nextPage;
+      final hasMore = nextPage < effectiveLastPage && envelope.items.isNotEmpty;
+
+      state = state.copyWith(
+        results: mergedResults,
+        currentPage: pageMeta.currentPage > 0 ? pageMeta.currentPage : nextPage,
+        lastPage: effectiveLastPage,
+        totalResults: total,
+        hasMore: hasMore,
+        isLoadingMore: false,
+      );
+    } catch (err) {
+      if (err is DioException && CancelToken.isCancel(err)) {
+        return;
+      }
+      if (!_disposed && currentSequence == _searchSequence) {
+        state = state.copyWith(isLoadingMore: false);
+      }
+    }
   }
 
   /// تنفيذ البحث مع إدارة التوكن والتسلسل وحماية الاستجابات المتأخرة
@@ -350,7 +621,13 @@ class ProductSearchNotifier extends Notifier<SearchState> {
 
     final currentSequence = ++_searchSequence;
     state = state.copyWith(
+      results: const [],
       isLoading: true,
+      isLoadingMore: false,
+      currentPage: 1,
+      lastPage: 1,
+      totalResults: 0,
+      hasMore: false,
       hasSearched: true,
       searchSequence: currentSequence,
       errorMessage: () => null,
@@ -374,7 +651,7 @@ class ProductSearchNotifier extends Notifier<SearchState> {
         envelope = await _repo.getProductsWithFacets(
           page: 1,
           limit: 20,
-          sort: ListingSort.popular,
+          sort: ListingSort.relevance,
           minPrice: minPrice,
           maxPrice: maxPrice,
           categoryId: categoryId,
@@ -404,12 +681,35 @@ class ProductSearchNotifier extends Notifier<SearchState> {
         return;
       }
 
+      final pageMeta = envelope.pagination;
+      final total = pageMeta.total > 0 ? pageMeta.total : envelope.items.length;
+      final effectiveCurrentPage = pageMeta.currentPage > 0 ? pageMeta.currentPage : 1;
+      final effectiveLastPage = pageMeta.lastPage > 0 ? pageMeta.lastPage : 1;
+      final hasMore = effectiveCurrentPage < effectiveLastPage && envelope.items.isNotEmpty;
+
       state = state.copyWith(
         results: envelope.items,
         facets: () => envelope.facets ?? state.facets,
+        currentPage: effectiveCurrentPage,
+        lastPage: effectiveLastPage,
+        totalResults: total,
+        hasMore: hasMore,
         isLoading: false,
+        isLoadingMore: false,
         errorMessage: () => null,
       );
+
+      _logAnalyticsSafe(
+        () => FirebaseAnalyticsService.instance.logSearch(searchTerm: query),
+      );
+      if (envelope.items.isEmpty) {
+        _logAnalyticsSafe(
+          () => FirebaseAnalyticsService.instance.logCustomEvent(
+            name: 'search_zero_results',
+            parameters: {'search_term': query},
+          ),
+        );
+      }
     } catch (e) {
       if (currentSequence == _searchSequence) {
         state = state.copyWith(
@@ -418,6 +718,12 @@ class ProductSearchNotifier extends Notifier<SearchState> {
         );
       }
     }
+  }
+
+  void _logAnalyticsSafe(Future<void> Function() action) {
+    try {
+      unawaited(action().catchError((Object _) {}));
+    } catch (_) {}
   }
 
   void _openResultsScreenIfNeeded() {

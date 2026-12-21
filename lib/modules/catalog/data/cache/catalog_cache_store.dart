@@ -1,6 +1,7 @@
 import 'package:rwnaqk_frontend/modules/catalog/controllers/products_listing_service.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/filter_facets_model.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_category_item.dart';
+import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart';
 
 class _CacheEntry<T> {
   _CacheEntry({required this.value, required this.storedAt});
@@ -23,14 +24,18 @@ class CatalogCacheStore {
     this.categoriesTtl = const Duration(minutes: 10),
     this.brandsTtl = const Duration(minutes: 15),
     this.envelopesTtl = const Duration(minutes: 2),
+    this.productDetailsTtl = const Duration(minutes: 5),
     this.maxEnvelopeEntries = 40,
+    this.maxProductDetailsEntries = 30,
     DateTime Function()? clock,
   }) : _now = clock ?? DateTime.now;
 
   final Duration categoriesTtl;
   final Duration brandsTtl;
   final Duration envelopesTtl;
+  final Duration productDetailsTtl;
   final int maxEnvelopeEntries;
+  final int maxProductDetailsEntries;
   final DateTime Function() _now;
 
   final Map<String, _CacheEntry<List<HomeCategoryItem>>> _categories = {};
@@ -44,6 +49,9 @@ class CatalogCacheStore {
 
   final Map<String, _CacheEntry<ProductsEnvelopeResult>> _envelopes = {};
   final Map<String, Future<ProductsEnvelopeResult>> _inFlightEnvelopes = {};
+
+  final Map<String, _CacheEntry<HomeProductItem?>> _productDetails = {};
+  final Map<String, Future<HomeProductItem?>> _inFlightProductDetails = {};
 
   static String categoryKey({
     String? parentId,
@@ -218,17 +226,37 @@ class CatalogCacheStore {
     return future;
   }
 
+  /// قراءة نتيجة الفلترة المخزنة إذا كانت صالحة مع تحديث موضعها في LRU
+  ProductsEnvelopeResult? peekValidEnvelope(String key) {
+    final existing = _envelopes[key];
+    if (existing == null || !existing.isValid(_now(), envelopesTtl)) {
+      return null;
+    }
+    // LRU touch
+    _envelopes.remove(key);
+    _envelopes[key] = existing;
+    return existing.value;
+  }
+
+  /// حفظ نتيجة فلترة مباشرة في الكاش مع احترام حد الـ LRU
+  void putEnvelope(String key, ProductsEnvelopeResult data) {
+    if (_envelopes.length >= maxEnvelopeEntries && !_envelopes.containsKey(key)) {
+      _envelopes.remove(_envelopes.keys.first);
+    }
+    _envelopes.remove(key);
+    _envelopes[key] = _CacheEntry(value: data, storedAt: _now());
+  }
+
   Future<ProductsEnvelopeResult> getOrLoadEnvelope({
     required String key,
     required Future<ProductsEnvelopeResult> Function() loader,
     bool forceRefresh = false,
   }) async {
-    final existing = _envelopes[key];
-    if (!forceRefresh && existing != null && existing.isValid(_now(), envelopesTtl)) {
-      // LRU touch
-      _envelopes.remove(key);
-      _envelopes[key] = existing;
-      return existing.value;
+    if (!forceRefresh) {
+      final cached = peekValidEnvelope(key);
+      if (cached != null) {
+        return cached;
+      }
     }
 
     final inFlight = _inFlightEnvelopes[key];
@@ -239,11 +267,7 @@ class CatalogCacheStore {
     final future = () async {
       try {
         final data = await loader();
-        if (_envelopes.length >= maxEnvelopeEntries && !_envelopes.containsKey(key)) {
-          _envelopes.remove(_envelopes.keys.first);
-        }
-        _envelopes.remove(key);
-        _envelopes[key] = _CacheEntry(value: data, storedAt: _now());
+        putEnvelope(key, data);
         return data;
       } finally {
         _inFlightEnvelopes.remove(key);
@@ -267,9 +291,59 @@ class CatalogCacheStore {
     _envelopes.clear();
   }
 
+  Future<HomeProductItem?> getOrLoadProductDetails({
+    required String id,
+    required Future<HomeProductItem?> Function() loader,
+    bool forceRefresh = false,
+  }) async {
+    final key = id.trim();
+    if (!forceRefresh) {
+      final existing = _productDetails[key];
+      if (existing != null && existing.isValid(_now(), productDetailsTtl)) {
+        _productDetails.remove(key);
+        _productDetails[key] = existing;
+        return existing.value;
+      }
+    }
+
+    final inFlight = _inFlightProductDetails[key];
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    final future = () async {
+      try {
+        final data = await loader();
+        if (data != null) {
+          if (_productDetails.length >= maxProductDetailsEntries &&
+              !_productDetails.containsKey(key)) {
+            _productDetails.remove(_productDetails.keys.first);
+          }
+          _productDetails.remove(key);
+          _productDetails[key] = _CacheEntry(value: data, storedAt: _now());
+        }
+        return data;
+      } finally {
+        _inFlightProductDetails.remove(key);
+      }
+    }();
+
+    _inFlightProductDetails[key] = future;
+    return future;
+  }
+
+  void invalidateProductDetails([String? id]) {
+    if (id != null) {
+      _productDetails.remove(id.trim());
+    } else {
+      _productDetails.clear();
+    }
+  }
+
   void invalidateAll() {
     invalidateCategories();
     invalidateBrands();
     invalidateFacets();
+    invalidateProductDetails();
   }
 }

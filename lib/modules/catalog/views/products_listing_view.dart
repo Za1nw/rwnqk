@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
@@ -86,30 +87,49 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
   Future<void> _openFilters(BuildContext context) async {
     final state = ref.read(_listingProvider);
     final repo = ref.read(productsRepositoryProvider);
-    final result = await showModalBottomSheet<AppFilterResult>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AppFilterSheet(
-        initial: state.filterResult,
-        facets: state.facets,
-        initialCategoryContextId: state.categoryId != null
-            ? int.tryParse(state.categoryId!)
-            : null,
-        onLoadCategories: (parentId) => AppFilterUtils.loadCategoryLevel(
-          repo,
-          parentId,
-          facetCounts: state.facets?.categories,
+    CancelToken? facetsCancelToken;
+    AppFilterResult? result;
+    try {
+      result = await showModalBottomSheet<AppFilterResult>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => AppFilterSheet(
+          initial: state.filterResult,
+          facets: state.facets,
+          initialCategoryContextId: state.categoryId != null
+              ? int.tryParse(state.categoryId!)
+              : null,
+          onLoadCategories: (parentId) => AppFilterUtils.loadCategoryLevel(
+            repo,
+            parentId,
+            facetCounts: state.facets?.categories,
+          ),
+          onResolveCategoryAncestors: (categoryId) =>
+              AppFilterUtils.loadCategoryAncestors(
+                repo,
+                categoryId,
+                facetCounts: state.facets?.categories,
+              ),
+          onLoadBrands: (query) => AppFilterUtils.loadBrands(repo, search: query),
+          onLoadFacets: (categoryId) async {
+            facetsCancelToken?.cancel();
+            final token = CancelToken();
+            facetsCancelToken = token;
+            final res = await repo.getProductsWithFacets(
+              page: 1,
+              limit: 1,
+              categoryId: categoryId?.toString(),
+              skipFacets: false,
+              cancelToken: token,
+            );
+            return res.facets;
+          },
         ),
-        onResolveCategoryAncestors: (categoryId) =>
-            AppFilterUtils.loadCategoryAncestors(
-              repo,
-              categoryId,
-              facetCounts: state.facets?.categories,
-            ),
-        onLoadBrands: (query) => AppFilterUtils.loadBrands(repo, search: query),
-      ),
-    );
+      );
+    } finally {
+      facetsCancelToken?.cancel();
+    }
 
     if (result != null) {
       ref.read(_listingProvider.notifier).setFilter(result);

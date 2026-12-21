@@ -399,15 +399,15 @@ void main() {
         expect(repo.categoryNetworkRequests, ['null']);
 
         // 2. Drill down A ('أزياء') -> B ('النساء') -> view leaf 'فساتين'
-        await tester.tap(find.text('أزياء (30)'));
+        await tester.tap(find.text('أزياء'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('النساء (20)'));
+        await tester.tap(find.text('النساء'));
         await tester.pumpAndSettle();
-        expect(find.text('فساتين (8)'), findsOneWidget);
+        expect(find.text('فساتين'), findsOneWidget);
         expect(repo.categoryNetworkRequests, ['null', '10', '101']);
 
         // 3. Select 'فساتين (8)' & Apply
-        await tester.tap(find.text('فساتين (8)'));
+        await tester.tap(find.text('فساتين'));
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(ElevatedButton, 'تطبيق'));
         await tester.pumpAndSettle();
@@ -419,11 +419,11 @@ void main() {
         expect(repo.categoryNetworkRequests, ['null', '10', '101']);
         expect(find.text('رجوع'), findsOneWidget);
         expect(find.text('الكل'), findsOneWidget);
-        expect(find.text('فساتين (8)'), findsOneWidget);
+        expect(find.text('فساتين'), findsWidgets);
 
         // Selected checkbox for 'فساتين' is checked
         final row = find
-            .ancestor(of: find.text('فساتين (8)'), matching: find.byType(Row))
+            .ancestor(of: find.text('فساتين').last, matching: find.byType(Row))
             .first;
         expect(
           find.descendant(
@@ -435,17 +435,17 @@ void main() {
 
         // Selected summary chip strip shows 'فساتين'
         expect(find.text('المفعّلة:'), findsOneWidget);
-        expect(find.text('فساتين'), findsOneWidget);
+        expect(find.text('فساتين'), findsWidgets);
 
         // 5. Tap Back up to 'أزياء' and Back up to Root with 0 extra network calls!
         await tester.tap(find.text('رجوع'));
         await tester.pumpAndSettle();
-        expect(find.text('النساء (20)'), findsOneWidget);
+        expect(find.text('النساء'), findsOneWidget);
         expect(repo.categoryNetworkRequests, ['null', '10', '101']);
 
         await tester.tap(find.text('رجوع'));
         await tester.pumpAndSettle();
-        expect(find.text('أزياء (30)'), findsOneWidget);
+        expect(find.text('أزياء'), findsOneWidget);
         expect(repo.categoryNetworkRequests, ['null', '10', '101']);
       },
     );
@@ -476,12 +476,12 @@ void main() {
         expect(repo.ancestorNetworkRequests, ['1011']);
         expect(repo.categoryNetworkRequests, ['101']);
         expect(find.text('رجوع'), findsOneWidget);
-        expect(find.text('فساتين (8)'), findsOneWidget);
+        expect(find.text('فساتين'), findsWidgets);
 
         // Can still navigate Back cleanly to 'أزياء' -> Root
         await tester.tap(find.text('رجوع'));
         await tester.pumpAndSettle();
-        expect(find.text('النساء (20)'), findsOneWidget);
+        expect(find.text('النساء'), findsOneWidget);
       },
     );
 
@@ -522,12 +522,12 @@ void main() {
         // Open -> starts at level 101 ('فساتين')
         await tester.tap(find.text('Open Filter'));
         await tester.pumpAndSettle();
-        expect(find.text('فساتين (8)'), findsOneWidget);
+        expect(find.text('فساتين'), findsWidgets);
 
         // Navigate back to root in draft, then Cancel (X)
         await tester.tap(find.text('الكل'));
         await tester.pumpAndSettle();
-        expect(find.text('أزياء (30)'), findsOneWidget);
+        expect(find.text('أزياء'), findsOneWidget);
 
         await tester.tap(find.byIcon(Icons.close_rounded));
         await tester.pumpAndSettle();
@@ -535,12 +535,12 @@ void main() {
         // Reopen -> MUST STILL restore previously applied level 101!
         await tester.tap(find.text('Open Filter'));
         await tester.pumpAndSettle();
-        expect(find.text('فساتين (8)'), findsOneWidget);
+        expect(find.text('فساتين'), findsWidgets);
 
         // Tap Clear ('مسح') -> returns draft category view to root immediately
         await tester.tap(find.widgetWithText(OutlinedButton, 'مسح'));
         await tester.pumpAndSettle();
-        expect(find.text('أزياء (30)'), findsOneWidget);
+        expect(find.text('أزياء'), findsOneWidget);
         expect(find.text('رجوع'), findsNothing);
 
         // Apply cleared filter -> reopen starts at root
@@ -549,7 +549,7 @@ void main() {
 
         await tester.tap(find.text('Open Filter'));
         await tester.pumpAndSettle();
-        expect(find.text('أزياء (30)'), findsOneWidget);
+        expect(find.text('أزياء'), findsOneWidget);
         expect(find.text('رجوع'), findsNothing);
       },
     );
@@ -572,8 +572,8 @@ void main() {
         expect(find.text('2XL'), findsNothing);
 
         // Real cached categories & brands loaded via repo
-        expect(find.text('أزياء (30)'), findsOneWidget);
-        expect(find.text('Adidas (5)'), findsOneWidget);
+        expect(find.text('أزياء'), findsOneWidget);
+        expect(find.text('Adidas'), findsOneWidget);
         expect(repo.brandNetworkRequests, [null]);
         expect(tester.takeException(), isNull);
       },
@@ -598,10 +598,10 @@ void main() {
 
         expect(repo.ancestorNetworkRequests, ['10']);
         expect(repo.categoryNetworkRequests, ['10']);
-        expect(find.text('النساء (20)'), findsOneWidget);
-        expect(find.text('الرجال (10)'), findsOneWidget);
+        expect(find.text('النساء'), findsOneWidget);
+        expect(find.text('الرجال'), findsOneWidget);
         expect(find.text('تحديد كل "أزياء" (يشمل الفروع)'), findsOneWidget);
-        expect(find.text('إلكترونيات (12)'), findsNothing);
+        expect(find.text('إلكترونيات'), findsNothing);
       },
     );
   });

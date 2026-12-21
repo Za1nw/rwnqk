@@ -202,19 +202,33 @@ class ProductsRepositoryImpl implements IProductsRepository {
       );
     }
 
-    // عند وجود CancelToken (أثناء الكتابة السريعة في البحث)، ننفذ مع دعم الإلغاء دون تشارك طلب ملغى
+    // عند وجود CancelToken (أثناء الكتابة السريعة أو تبديل الفئات)، نعيد الكاش الفوري إن وُجد
+    // ولا ندمج الطلب الملغى داخل _inFlightEnvelopes حتى لا يفشل طلب لاحق بسبب إلغاء سابق.
     if (cancelToken != null && !forceRefresh) {
-      return _cache.getOrLoadEnvelope(
-        key: cacheKey,
-        loader: fetchRemote,
-        forceRefresh: false,
-      );
+      final cached = _cache.peekValidEnvelope(cacheKey);
+      if (cached != null) {
+        return cached;
+      }
+      final fresh = await fetchRemote();
+      if (!cancelToken.isCancelled) {
+        _cache.putEnvelope(cacheKey, fresh);
+      }
+      return fresh;
+    }
+
+    if (forceRefresh) {
+      final fresh = await fetchRemote();
+      // إبطال كاش الفاسيتس والماركات عند التحديث الصريح لضمان ظهور أي تغييرات إتاحة جديدة من لوحة الإدارة.
+      _cache.invalidateFacets();
+      _cache.invalidateBrands();
+      _cache.putEnvelope(cacheKey, fresh);
+      return fresh;
     }
 
     return _cache.getOrLoadEnvelope(
       key: cacheKey,
       loader: fetchRemote,
-      forceRefresh: forceRefresh,
+      forceRefresh: false,
     );
   }
 
@@ -224,22 +238,22 @@ class ProductsRepositoryImpl implements IProductsRepository {
       return _fallback.getProductById(id);
     }
 
-    try {
-      final response = await _api.get<dynamic>(
-        CatalogEndpoints.productDetails(id),
-      );
-      final data = response.data;
-      if (data is Map<String, dynamic>) {
-        final productJson = data['data'] is Map<String, dynamic>
-            ? data['data'] as Map<String, dynamic>
-            : data;
-        return HomeProductItem.fromJson(productJson);
-      }
-      return null;
-    } catch (_) {
-      // لا نفعّل الـ Mock Fallback تلقائياً عند فشل الـ API
-      rethrow;
-    }
+    return _cache.getOrLoadProductDetails(
+      id: id,
+      loader: () async {
+        final response = await _api.get<dynamic>(
+          CatalogEndpoints.productDetails(id),
+        );
+        final data = response.data;
+        if (data is Map<String, dynamic>) {
+          final productJson = data['data'] is Map<String, dynamic>
+              ? data['data'] as Map<String, dynamic>
+              : data;
+          return HomeProductItem.fromJson(productJson);
+        }
+        return null;
+      },
+    );
   }
 
   @override

@@ -86,18 +86,18 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify categories rendered with doc_count
-    expect(find.text('أزياء راقية (15)'), findsOneWidget);
-    expect(find.text('أحذية رياضية (6)'), findsOneWidget);
+    expect(find.text('أزياء راقية'), findsOneWidget);
+    expect(find.text('أحذية رياضية'), findsOneWidget);
 
     // Verify brands rendered with doc_count
-    expect(find.text('رونق ديزاين (12)'), findsOneWidget);
-    expect(find.text('براند إيليت (9)'), findsOneWidget);
+    expect(find.text('رونق ديزاين'), findsOneWidget);
+    expect(find.text('براند إيليت'), findsOneWidget);
 
     // Verify attribute groups rendered
     expect(find.text('اللون'), findsOneWidget);
     expect(find.text('المقاس'), findsOneWidget);
-    expect(find.text('M (14)'), findsOneWidget);
-    expect(find.text('L (7)'), findsOneWidget);
+    expect(find.text('M'), findsOneWidget);
+    expect(find.text('L'), findsOneWidget);
 
     // Verify in stock and discount tiles
     expect(find.textContaining('المتوفر في المخزون فقط (18)'), findsOneWidget);
@@ -119,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Select category in draft
-    await tester.tap(find.text('أزياء راقية (15)'));
+    await tester.tap(find.text('أزياء راقية'));
     await tester.pumpAndSettle();
 
     // Tap Close (X) icon to cancel
@@ -143,15 +143,15 @@ void main() {
     await tester.pumpAndSettle();
 
     // Select a category
-    await tester.tap(find.text('أزياء راقية (15)'));
+    await tester.tap(find.text('أزياء راقية'));
     await tester.pumpAndSettle();
 
     // Select a brand
-    await tester.tap(find.text('رونق ديزاين (12)'));
+    await tester.tap(find.text('رونق ديزاين'));
     await tester.pumpAndSettle();
 
     // Select size attribute M (ensure visible in scrollable)
-    final sizeFinder = find.text('M (14)');
+    final sizeFinder = find.text('M');
     await tester.ensureVisible(sizeFinder);
     await tester.pumpAndSettle();
     await tester.tap(sizeFinder);

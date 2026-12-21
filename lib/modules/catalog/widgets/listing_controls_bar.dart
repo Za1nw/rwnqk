@@ -38,6 +38,8 @@ class ListingControlsBar extends StatelessWidget {
         return 'الأعلى سعراً';
       case ListingSort.discountHigh:
         return 'الأعلى خصماً';
+      case ListingSort.relevance:
+        return 'الأكثر صلة';
     }
   }
 

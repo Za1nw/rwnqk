@@ -22,6 +22,7 @@ class SearchResultsScreen extends ConsumerStatefulWidget {
 
 class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   late final TextEditingController _searchC;
+  late final ScrollController _scrollC;
 
   @override
   void initState() {
@@ -29,10 +30,21 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
     _searchC = TextEditingController(
       text: ref.read(productSearchProvider).query,
     );
+    _scrollC = ScrollController()..addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollC.hasClients) return;
+    final pos = _scrollC.position;
+    if (pos.pixels >= pos.maxScrollExtent - 250) {
+      ref.read(productSearchProvider.notifier).loadMore();
+    }
   }
 
   @override
   void dispose() {
+    _scrollC.removeListener(_onScroll);
+    _scrollC.dispose();
     _searchC.dispose();
     super.dispose();
   }
@@ -101,6 +113,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                         maxWidth: isWide ? 1200 : double.infinity,
                       ),
                       child: CustomScrollView(
+                        controller: _scrollC,
                         physics: const BouncingScrollPhysics(),
                         slivers: [
                           // Results Summary & Filter Toolbar
@@ -173,7 +186,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                                                         ),
                                                   ),
                                                   child: Text(
-                                                    '${searchState.results.length}',
+                                                    '${searchState.totalResults}',
                                                     style: TextStyle(
                                                       color: context.primary,
                                                       fontWeight:
@@ -223,7 +236,7 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                                   facets: searchState.facets,
                                   resultsCount: searchState.isLoading
                                       ? null
-                                      : searchState.results.length,
+                                      : searchState.totalResults,
                                   onUpdateFilter: notifier.setFilter,
                                   onClearAll: notifier.clearFilters,
                                   onOpenFilterSheet: () =>
@@ -256,13 +269,13 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                                 ),
                               ),
                             )
-                          else
+                          else ...[
                             SliverPadding(
                               padding: const EdgeInsetsDirectional.fromSTEB(
                                 16,
                                 6,
                                 16,
-                                24,
+                                12,
                               ),
                               sliver: SliverToBoxAdapter(
                                 child: ProductGridSection(
@@ -275,6 +288,43 @@ class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
                                 ),
                               ),
                             ),
+                            if (searchState.isLoadingMore)
+                              const SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 16),
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else if (searchState.hasMore)
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.fromSTEB(
+                                    16,
+                                    4,
+                                    16,
+                                    24,
+                                  ),
+                                  child: Center(
+                                    child: OutlinedButton(
+                                      onPressed: notifier.loadMore,
+                                      child: const Text('عرض المزيد'),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              const SliverToBoxAdapter(
+                                child: SizedBox(height: 16),
+                              ),
+                          ],
                         ],
                       ),
                     ),

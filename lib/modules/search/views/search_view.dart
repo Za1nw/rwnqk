@@ -8,6 +8,7 @@ import 'package:rwnaqk_frontend/core/widgets/common/app_section_header.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_grid_section.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_horizontal_list.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/shop_top_bar.dart';
+import 'package:rwnaqk_frontend/modules/search/models/search_suggestion_item.dart';
 import 'package:rwnaqk_frontend/modules/search/providers/search_providers.dart';
 import 'package:rwnaqk_frontend/modules/search/widgets/search_chip_group.dart';
 
@@ -35,18 +36,28 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
-  void _selectQuery(String value) {
+  void _selectQuery(String value, {String source = 'live_suggestion'}) {
     _searchC.text = value;
     _searchC.selection = TextSelection.fromPosition(
       TextPosition(offset: value.length),
     );
-    ref.read(productSearchProvider.notifier).submitSearch(value);
+    ref.read(productSearchProvider.notifier).onTapChip(value, source: source);
+  }
+
+  void _selectSuggestion(SearchSuggestionItem item) {
+    if (item.type == SearchSuggestionType.tag || !item.isStructured) {
+      _searchC.text = item.name;
+      _searchC.selection = TextSelection.fromPosition(
+        TextPosition(offset: item.name.length),
+      );
+    }
+    ref.read(productSearchProvider.notifier).onSelectSuggestionItem(item);
   }
 
   @override
   Widget build(BuildContext context) {
     final searchState = ref.watch(productSearchProvider);
-    final suggestions = ref.watch(searchSuggestionsProvider);
+    final suggestions = ref.watch(structuredSearchSuggestionsProvider);
     final notifier = ref.read(productSearchProvider.notifier);
     final trimmedQuery = searchState.query.trim();
 
@@ -95,7 +106,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         suggestions: suggestions,
                         onSubmitQuery: () =>
                             notifier.submitSearch(trimmedQuery),
-                        onSelectSuggestion: _selectQuery,
+                        onSelectSuggestion: _selectSuggestion,
                         onFillSuggestion: (value) {
                           _searchC.text = value;
                           _searchC.selection = TextSelection.fromPosition(
@@ -141,7 +152,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   child: SearchChipGroup(
                                     items: searchState.history,
                                     variant: SearchChipVariant.history,
-                                    onTap: _selectQuery,
+                                    onTap: (v) =>
+                                        _selectQuery(v, source: 'history'),
                                     onRemove: notifier.removeHistoryItem,
                                   ),
                                 )
@@ -156,7 +168,10 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   child: SearchChipGroup(
                                     items: searchState.recommendations,
                                     variant: SearchChipVariant.recommendation,
-                                    onTap: _selectQuery,
+                                    onTap: (v) => _selectQuery(
+                                      v,
+                                      source: 'recommendation',
+                                    ),
                                   ),
                                 )
                               : null;
@@ -323,9 +338,9 @@ class _SearchSectionCard extends StatelessWidget {
 
 class _LiveSuggestionsView extends StatelessWidget {
   final String query;
-  final List<String> suggestions;
+  final List<SearchSuggestionItem> suggestions;
   final VoidCallback onSubmitQuery;
-  final ValueChanged<String> onSelectSuggestion;
+  final ValueChanged<SearchSuggestionItem> onSelectSuggestion;
   final ValueChanged<String> onFillSuggestion;
 
   const _LiveSuggestionsView({
@@ -335,6 +350,53 @@ class _LiveSuggestionsView extends StatelessWidget {
     required this.onSelectSuggestion,
     required this.onFillSuggestion,
   });
+
+  Widget _buildLeading(BuildContext context, SearchSuggestionItem item) {
+    final imageUrl = item.imageUrl;
+    if (item.type == SearchSuggestionType.product &&
+        imageUrl != null &&
+        imageUrl.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.network(
+          imageUrl,
+          width: 34,
+          height: 34,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _iconBox(
+            context,
+            Icons.inventory_2_outlined,
+          ),
+        ),
+      );
+    }
+
+    final icon = switch (item.type) {
+      SearchSuggestionType.product => Icons.inventory_2_outlined,
+      SearchSuggestionType.category => Icons.category_outlined,
+      SearchSuggestionType.brand => Icons.verified_outlined,
+      SearchSuggestionType.tag => Icons.local_offer_outlined,
+      SearchSuggestionType.query => Icons.search_rounded,
+    };
+
+    return _iconBox(context, icon);
+  }
+
+  Widget _iconBox(BuildContext context, IconData icon) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: context.primary.withValues(alpha: context.isDark ? 0.16 : 0.08),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(
+        icon,
+        size: 18,
+        color: context.primary,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -425,22 +487,20 @@ class _LiveSuggestionsView extends StatelessWidget {
                             onTap: () => onSelectSuggestion(suggestions[i]),
                             child: Padding(
                               padding: const EdgeInsetsDirectional.fromSTEB(
-                                14,
                                 12,
                                 10,
-                                12,
+                                8,
+                                10,
                               ),
                               child: Row(
                                 children: [
-                                  Icon(
-                                    Icons.search_rounded,
-                                    size: 18,
-                                    color: context.mutedForeground,
-                                  ),
+                                  _buildLeading(context, suggestions[i]),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
-                                      suggestions[i],
+                                      suggestions[i].name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         color: context.foreground,
                                         fontWeight: FontWeight.w600,
@@ -448,9 +508,33 @@ class _LiveSuggestionsView extends StatelessWidget {
                                       ),
                                     ),
                                   ),
+                                  if (suggestions[i].type.isStructured) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: context.primary.withValues(
+                                          alpha: context.isDark ? 0.18 : 0.08,
+                                        ),
+                                        borderRadius:
+                                            BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        suggestions[i].type.badgeLabel,
+                                        style: TextStyle(
+                                          color: context.primary,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                   IconButton(
                                     onPressed: () =>
-                                        onFillSuggestion(suggestions[i]),
+                                        onFillSuggestion(suggestions[i].name),
                                     visualDensity: VisualDensity.compact,
                                     icon: Icon(
                                       Icons.north_west_rounded,

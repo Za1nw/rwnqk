@@ -143,6 +143,9 @@ typedef CategoryAncestorsLoader = Future<List<CategoryFacetItem>> Function(
 /// دالة تحميل العلامات التجارية عند عدم توفرها في استجابة الفاسيتس الأولية
 typedef BrandsLoader = Future<List<BrandFacetItem>> Function(String? search);
 
+/// دالة إعادة تحميل خيارات الفلترة ديناميكياً عند تغيير الفئة داخل الورقة
+typedef FacetsLoader = Future<FilterFacets?> Function(int? categoryId);
+
 /// ورقة فلترة متجرية نظيفة وواضحة بمجرد النظر مع شريط تنقل سريع للأقسام
 class AppFilterSheet extends StatefulWidget {
   const AppFilterSheet({
@@ -153,6 +156,7 @@ class AppFilterSheet extends StatefulWidget {
     this.onLoadCategories,
     this.onResolveCategoryAncestors,
     this.onLoadBrands,
+    this.onLoadFacets,
   });
 
   final AppFilterResult? initial;
@@ -161,6 +165,7 @@ class AppFilterSheet extends StatefulWidget {
   final CategoryChildrenLoader? onLoadCategories;
   final CategoryAncestorsLoader? onResolveCategoryAncestors;
   final BrandsLoader? onLoadBrands;
+  final FacetsLoader? onLoadFacets;
 
   @override
   State<AppFilterSheet> createState() => _AppFilterSheetState();
@@ -187,15 +192,18 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
   final GlobalKey _availabilitySortKey = GlobalKey();
 
   late AppFilterResult state;
+  FilterFacets? _activeFacets;
+  bool _loadingFacets = false;
+  int _facetsRequestSeq = 0;
   int _categoryResetEpoch = 0;
   final Map<int, String> _knownCategoryNames = {};
   List<BrandFacetItem> _lazyBrands = const [];
   bool _loadingLazyBrands = false;
 
-  double get _minBound => widget.facets?.priceRange.min ?? 0.0;
+  double get _minBound => _activeFacets?.priceRange.min ?? 0.0;
 
   double get _maxBound {
-    final facetMax = widget.facets?.priceRange.max;
+    final facetMax = _activeFacets?.priceRange.max;
     if (facetMax != null && facetMax > _minBound) {
       return facetMax;
     }
@@ -203,8 +211,10 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
   }
 
   List<BrandFacetItem> get _effectiveBrands {
-    final facetBrands = widget.facets?.brands;
-    if (facetBrands != null && facetBrands.isNotEmpty) {
+    // Distinguish between "facets not received yet" (null -> lazy fallback)
+    // and "server returned an authoritative empty list" (non-null -> keep empty).
+    final facetBrands = _activeFacets?.brands;
+    if (facetBrands != null) {
       return facetBrands;
     }
     return _lazyBrands;
@@ -213,6 +223,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
   @override
   void initState() {
     super.initState();
+    _activeFacets = widget.facets;
     _seedKnownCategoryNames();
     if (widget.initial != null) {
       state = widget.initial!;
@@ -220,15 +231,14 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
       state = AppFilterResult(priceRange: RangeValues(_minBound, _maxBound));
     }
 
-    if ((widget.facets?.brands.isEmpty ?? true) &&
-        widget.onLoadBrands != null) {
+    if (_activeFacets == null && widget.onLoadBrands != null) {
       _loadBrandsLazily();
     }
   }
 
   void _seedKnownCategoryNames() {
-    if (widget.facets != null) {
-      for (final c in widget.facets!.categories) {
+    if (_activeFacets != null) {
+      for (final c in _activeFacets!.categories) {
         _knownCategoryNames[c.id] = c.name;
       }
     }
@@ -237,6 +247,78 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
         _knownCategoryNames[c.id] = c.name;
       }
       _knownCategoryNames.addAll(widget.initial!.selectedCategoryNames);
+    }
+  }
+
+  Future<void> _refreshFacetsForCategories(Set<int> selectedCategories) async {
+    final loader = widget.onLoadFacets;
+    if (loader == null) return;
+
+    final seq = ++_facetsRequestSeq;
+    final int? targetCategoryId = selectedCategories.isNotEmpty
+        ? selectedCategories.first
+        : null;
+
+    setState(() => _loadingFacets = true);
+    try {
+      final nextFacets = await loader(targetCategoryId);
+      if (!mounted || seq != _facetsRequestSeq) return;
+
+      if (nextFacets == null) {
+        setState(() => _loadingFacets = false);
+        return;
+      }
+
+      setState(() {
+        _activeFacets = nextFacets;
+        _loadingFacets = false;
+
+        for (final c in nextFacets.categories) {
+          _knownCategoryNames[c.id] = c.name;
+        }
+
+        // Prune draft brand/attribute selections that are no longer valid for this category.
+        final validBrandIds = nextFacets.brands.map((b) => b.id).toSet();
+        final nextBrands = state.selectedBrandIds
+            .where(validBrandIds.contains)
+            .toSet();
+        final nextBrandNames = Map<int, String>.from(state.selectedBrandNames)
+          ..removeWhere((id, _) => !nextBrands.contains(id));
+
+        final validAttrValues = <int, Set<int>>{
+          for (final g in nextFacets.attributes)
+            g.id: g.values.map((v) => v.id).toSet(),
+        };
+        final nextAttrs = <int, Set<int>>{};
+        for (final entry in state.selectedAttributes.entries) {
+          final allowed = validAttrValues[entry.key];
+          if (allowed == null) continue;
+          final kept = entry.value.where(allowed.contains).toSet();
+          if (kept.isNotEmpty) {
+            nextAttrs[entry.key] = kept;
+          }
+        }
+
+        final newMin = _minBound;
+        final newMax = _maxBound;
+        final nextPrice =
+            (state.priceRange.end < newMin || state.priceRange.start > newMax)
+                ? RangeValues(newMin, newMax)
+                : RangeValues(
+                    state.priceRange.start.clamp(newMin, newMax),
+                    state.priceRange.end.clamp(newMin, newMax),
+                  );
+
+        state = state.copyWith(
+          selectedBrandIds: nextBrands,
+          selectedBrandNames: nextBrandNames,
+          selectedAttributes: nextAttrs,
+          priceRange: nextPrice,
+        );
+      });
+    } catch (_) {
+      if (!mounted || seq != _facetsRequestSeq) return;
+      setState(() => _loadingFacets = false);
     }
   }
 
@@ -311,6 +393,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
         selectedColorIndex: 0,
       );
     });
+    _refreshFacetsForCategories(const <int>{});
   }
 
   void _scrollToSection(GlobalKey key) {
@@ -340,6 +423,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
             : null,
       );
     });
+    _refreshFacetsForCategories(state.selectedCategories);
   }
 
   List<_ActiveFilterPill> _buildActivePills(bool isArabic) {
@@ -381,7 +465,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
       );
     }
 
-    final attrGroups = widget.facets?.attributes ?? const [];
+    final attrGroups = _activeFacets?.attributes ?? const [];
     final attrById = {for (final a in attrGroups) a.id: a};
     for (final entry in state.selectedAttributes.entries) {
       final group = attrById[entry.key];
@@ -479,7 +563,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     final maxH = MediaQuery.of(context).size.height * 0.92;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    final hasDynamicFacets = widget.facets != null;
+    final hasDynamicFacets = _activeFacets != null;
     final activeCount = _draftActiveCount;
     final activePills = _buildActivePills(isArabic);
 
@@ -490,11 +574,11 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     final brands = _effectiveBrands;
     final showCategoriesSection =
         widget.onLoadCategories != null ||
-        (hasDynamicFacets && widget.facets!.categories.isNotEmpty);
+        (hasDynamicFacets && _activeFacets!.categories.isNotEmpty);
     final showBrandsSection = _loadingLazyBrands || brands.isNotEmpty;
     final showAttributesSection =
         hasDynamicFacets &&
-        widget.facets!.attributes.any((a) => a.values.isNotEmpty);
+        _activeFacets!.attributes.any((a) => a.values.isNotEmpty);
 
     final selectedAttrsCount = state.selectedAttributes.values.fold<int>(
       0,
@@ -628,6 +712,9 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
               ),
             ),
 
+            if (_loadingFacets)
+              const LinearProgressIndicator(minHeight: 2),
+
             // Section Quick-Jump Rail
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -749,7 +836,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                             ),
                             const SizedBox(height: 10),
                             _HierarchicalCategoriesSection(
-                              categories: widget.facets?.categories ?? const [],
+                              categories: _activeFacets?.categories ?? const [],
                               selected: state.selectedCategories,
                               initialNavigationPath:
                                   state.categoryNavigationPath,
@@ -791,6 +878,9 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                                     selectedCategoryNames: nextNames,
                                   );
                                 });
+                                _refreshFacetsForCategories(
+                                  state.selectedCategories,
+                                );
                               },
                               onBatchUpdate: (next) {
                                 setState(() {
@@ -808,6 +898,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                                     selectedCategoryNames: nextNames,
                                   );
                                 });
+                                _refreshFacetsForCategories(next);
                               },
                             ),
                           ],
@@ -907,53 +998,49 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                             const SizedBox(height: 12),
                             for (
                               int idx = 0;
-                              idx < widget.facets!.attributes.length;
+                              idx < _activeFacets!.attributes.length;
                               idx++
                             ) ...[
-                              if (widget
-                                  .facets!
+                              if (_activeFacets!
                                   .attributes[idx]
                                   .values
                                   .isNotEmpty) ...[
                                 if (idx > 0) const SizedBox(height: 14),
                                 _AttributeSubheader(
-                                  title: widget.facets!.attributes[idx].name,
+                                  title: _activeFacets!.attributes[idx].name,
                                   selectedCount:
-                                      (state.selectedAttributes[widget
-                                                  .facets!
+                                      (state.selectedAttributes[_activeFacets!
                                                   .attributes[idx]
                                                   .id] ??
                                               const <int>{})
                                           .length,
                                 ),
                                 const SizedBox(height: 8),
-                                if (widget.facets!.attributes[idx].isColor)
+                                if (_activeFacets!.attributes[idx].isColor)
                                   _DynamicColorWrap(
                                     values:
-                                        widget.facets!.attributes[idx].values,
+                                        _activeFacets!.attributes[idx].values,
                                     selected:
-                                        state.selectedAttributes[widget
-                                            .facets!
+                                        state.selectedAttributes[_activeFacets!
                                             .attributes[idx]
                                             .id] ??
                                         const <int>{},
                                     onToggle: (valId) => _toggleAttribute(
-                                      widget.facets!.attributes[idx].id,
+                                      _activeFacets!.attributes[idx].id,
                                       valId,
                                     ),
                                   )
                                 else
                                   _DynamicChoiceWrap(
                                     values:
-                                        widget.facets!.attributes[idx].values,
+                                        _activeFacets!.attributes[idx].values,
                                     selected:
-                                        state.selectedAttributes[widget
-                                            .facets!
+                                        state.selectedAttributes[_activeFacets!
                                             .attributes[idx]
                                             .id] ??
                                         const <int>{},
                                     onToggle: (valId) => _toggleAttribute(
-                                      widget.facets!.attributes[idx].id,
+                                      _activeFacets!.attributes[idx].id,
                                       valId,
                                     ),
                                   ),
@@ -1113,7 +1200,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                                 title: isArabic
                                     ? 'المتوفر في المخزون فقط'
                                     : 'In Stock Only',
-                                count: widget.facets?.inStockCount,
+                                count: _activeFacets?.inStockCount,
                                 selected: state.inStockOnly,
                                 onTap: () => setState(
                                   () => state = state.copyWith(
@@ -2164,15 +2251,6 @@ class _HierarchicalCategoriesSectionState
                                 ),
                               ),
                             ),
-                            if (_currentParent!.docCount > 0)
-                              Text(
-                                '(${_currentParent!.docCount})',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: context.mutedForeground,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
                           ],
                         ),
                       ),
@@ -2340,7 +2418,7 @@ class _CategoryListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = cat.docCount > 0 ? '${cat.name} (${cat.docCount})' : cat.name;
+    final label = cat.name;
 
     return Material(
       color: isSelected
@@ -2596,9 +2674,7 @@ class _BrandChipTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = brand.docCount > 0
-        ? '${brand.name} (${brand.docCount})'
-        : brand.name;
+    final label = brand.name;
 
     return Material(
       color: selected ? context.primary : context.card,
@@ -2702,9 +2778,7 @@ class _DynamicChoiceWrap extends StatelessWidget {
       runSpacing: 8,
       children: values.map((val) {
         final isSelected = selected.contains(val.id);
-        final label = val.docCount > 0
-            ? '${val.name} (${val.docCount})'
-            : val.name;
+        final label = val.name;
         return Material(
           color: isSelected ? context.primary : context.card,
           shape: RoundedRectangleBorder(
@@ -2770,9 +2844,7 @@ class _DynamicColorWrap extends StatelessWidget {
       children: values.map((val) {
         final on = selected.contains(val.id);
         final col = _parseColor(val);
-        final label = val.docCount > 0
-            ? '${val.name} (${val.docCount})'
-            : val.name;
+        final label = val.name;
 
         return Material(
           color: on ? context.primary.withValues(alpha: 0.10) : context.card,

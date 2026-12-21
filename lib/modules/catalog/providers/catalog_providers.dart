@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -719,17 +720,12 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       final isFav = ref.read(wishlistProvider).isInWishlist(product.productId);
       state = state.copyWith(isFavorite: isFav);
 
-      final fetchedReviews = await _repo.getProductReviews(product.productId);
-      final similar = await _loadSimilarProducts(
-        categoryId: product.categoryId ?? initialItem?.categoryId,
-        fallback: fallbackSimilar,
-      );
-
+      // Render product details immediately without blocking on reviews & similar products.
       _initFromProduct(
         item: product,
-        reviews: fetchedReviews,
+        reviews: reviews,
         mostPopular: mostPopular,
-        recommended: similar,
+        recommended: fallbackSimilar,
         incomingColor: state.selectedColorId.isNotEmpty
             ? state.selectedColorId
             : (map['selectedColorId'] ?? map['selectedColor']),
@@ -737,6 +733,23 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
             ? state.selectedSize
             : map['selectedSize'],
         rawGroups: map['attributeGroups'],
+      );
+
+      // Fetch reviews and similar products in parallel in the background.
+      final results = await Future.wait<dynamic>([
+        _repo.getProductReviews(product.productId).catchError((_) => reviews),
+        _loadSimilarProducts(
+          categoryId: product.categoryId ?? initialItem?.categoryId,
+          fallback: fallbackSimilar,
+        ).catchError((_) => fallbackSimilar),
+      ]);
+      if (!ref.mounted) return;
+
+      final fetchedReviews = results[0] as List<ProductReview>;
+      final similar = results[1] as List<HomeProductItem>;
+      state = state.copyWith(
+        reviews: fetchedReviews,
+        recommended: similar,
       );
     } catch (_) {
       if (initialItem != null) {
@@ -1334,28 +1347,48 @@ class FlashSaleNotifier extends Notifier<FlashSaleState> {
   }
 
   Future<void> openFilters(BuildContext context) async {
-    final result = await showModalBottomSheet<AppFilterResult>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AppFilterSheet(
-        initial: state.filterResult,
-        facets: state.facets,
-        onLoadCategories: (parentId) => AppFilterUtils.loadCategoryLevel(
-          _repo,
-          parentId,
-          facetCounts: state.facets?.categories,
+    CancelToken? facetsCancelToken;
+    AppFilterResult? result;
+    try {
+      result = await showModalBottomSheet<AppFilterResult>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => AppFilterSheet(
+          initial: state.filterResult,
+          facets: state.facets,
+          onLoadCategories: (parentId) => AppFilterUtils.loadCategoryLevel(
+            _repo,
+            parentId,
+            facetCounts: state.facets?.categories,
+          ),
+          onResolveCategoryAncestors: (categoryId) =>
+              AppFilterUtils.loadCategoryAncestors(
+                _repo,
+                categoryId,
+                facetCounts: state.facets?.categories,
+              ),
+          onLoadBrands: (query) =>
+              AppFilterUtils.loadBrands(_repo, search: query),
+          onLoadFacets: (categoryId) async {
+            facetsCancelToken?.cancel();
+            final token = CancelToken();
+            facetsCancelToken = token;
+            final res = await _repo.getProductsWithFacets(
+              page: 1,
+              limit: 1,
+              categoryId: categoryId?.toString(),
+              isFlashSale: true,
+              skipFacets: false,
+              cancelToken: token,
+            );
+            return res.facets;
+          },
         ),
-        onResolveCategoryAncestors: (categoryId) =>
-            AppFilterUtils.loadCategoryAncestors(
-              _repo,
-              categoryId,
-              facetCounts: state.facets?.categories,
-            ),
-        onLoadBrands: (query) =>
-            AppFilterUtils.loadBrands(_repo, search: query),
-      ),
-    );
+      );
+    } finally {
+      facetsCancelToken?.cancel();
+    }
 
     if (result != null) {
       setFilter(result);
