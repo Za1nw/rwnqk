@@ -26,6 +26,7 @@ import 'package:rwnaqk_frontend/modules/checkout/views/shipping_screen.dart';
 
 // Catalog & Search Views
 import 'package:rwnaqk_frontend/modules/catalog/views/collection_details_view.dart';
+import 'package:rwnaqk_frontend/modules/catalog/views/categories_view.dart';
 import 'package:rwnaqk_frontend/modules/catalog/views/collections_list_view.dart';
 import 'package:rwnaqk_frontend/modules/catalog/views/flash_sale_view.dart';
 import 'package:rwnaqk_frontend/modules/catalog/views/product_details_view.dart';
@@ -88,6 +89,7 @@ abstract final class AppRouter {
     AppRoutes.product,
     AppRoutes.reviews,
     AppRoutes.listing,
+    AppRoutes.categories,
     AppRoutes.collections,
     AppRoutes.collectionDetails,
     AppRoutes.helpCenter,
@@ -323,6 +325,8 @@ abstract final class AppRouter {
         return (_) => const OrderTrackingScreen();
       case AppRoutes.listing:
         return (_) => const ProductsListingScreen();
+      case AppRoutes.categories:
+        return (_) => const CategoriesView();
       case AppRoutes.collections:
         return (_) => const CollectionsListView();
       case AppRoutes.collectionDetails:

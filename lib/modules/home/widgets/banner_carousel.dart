@@ -92,7 +92,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
         final viewportFraction = _viewportFractionForWidth(w);
         final controller = _ensureController(viewportFraction);
         final cardWidth = isSingle ? w.clamp(0.0, 680.0) : w * viewportFraction;
-        final h = (cardWidth * 0.48).clamp(180.0, 270.0);
+        final h = (cardWidth * 0.44).clamp(168.0, 210.0);
 
         Widget pageView = SizedBox(
           height: h,
@@ -285,68 +285,76 @@ class _BannerCard extends StatelessWidget {
                 Positioned.fill(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 14,
+                      horizontal: 16,
+                      vertical: 10,
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (badge.isNotEmpty) ...[
-                          _Badge(text: badge),
-                          const SizedBox(height: 8),
-                        ],
-                        if (title.isNotEmpty)
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 240),
-                            child: Text(
-                              title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 18,
-                                fontFamily: 'Cairo',
-                                height: 1.2,
-                                shadows: [
-                                  Shadow(
-                                    color: Colors.black87,
-                                    blurRadius: 6,
-                                    offset: Offset(0, 1),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (badge.isNotEmpty) ...[
+                              _Badge(text: badge),
+                              const SizedBox(height: 6),
+                            ],
+                            if (title.isNotEmpty)
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 240),
+                                child: Text(
+                                  title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 17,
+                                    fontFamily: 'Cairo',
+                                    height: 1.18,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black87,
+                                        blurRadius: 6,
+                                        offset: Offset(0, 1),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ),
-                        if (subtitle.isNotEmpty) ...[
-                          const SizedBox(height: 5),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 220),
-                            child: Text(
-                              subtitle,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.92),
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                                fontFamily: 'Cairo',
-                                height: 1.25,
-                                shadows: const [
-                                  Shadow(
-                                    color: Colors.black54,
-                                    blurRadius: 4,
-                                    offset: Offset(0, 1),
+                            if (subtitle.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 220),
+                                child: Text(
+                                  subtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.92),
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
+                                    fontFamily: 'Cairo',
+                                    height: 1.2,
+                                    shadows: const [
+                                      Shadow(
+                                        color: Colors.black54,
+                                        blurRadius: 4,
+                                        offset: Offset(0, 1),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                ),
                               ),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        _CtaButton(isDark: isDark),
-                      ],
+                            ],
+                            const SizedBox(height: 8),
+                            _CtaButton(isDark: isDark),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

@@ -416,8 +416,9 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     if (_hasModifiedPrice) {
       pills.add(
         _ActiveFilterPill(
-          label:
-              '\u2066\$${state.priceRange.start.toInt()} - \$${state.priceRange.end.toInt()}\u2069',
+          label: isArabic
+              ? '${state.priceRange.start.toInt()} - ${state.priceRange.end.toInt()} ر.ي'
+              : '${state.priceRange.start.toInt()} - ${state.priceRange.end.toInt()} YER',
           onRemove: () => setState(
             () => state = state.copyWith(
               priceRange: RangeValues(_minBound, _maxBound),
@@ -791,6 +792,23 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                                   );
                                 });
                               },
+                              onBatchUpdate: (next) {
+                                setState(() {
+                                  final nextNames = <int, String>{};
+                                  for (final id in next) {
+                                    final name =
+                                        _knownCategoryNames[id] ??
+                                        state.selectedCategoryNames[id];
+                                    if (name != null) {
+                                      nextNames[id] = name;
+                                    }
+                                  }
+                                  state = state.copyWith(
+                                    selectedCategories: next,
+                                    selectedCategoryNames: nextNames,
+                                  );
+                                });
+                              },
                             ),
                           ],
                         ),
@@ -1016,7 +1034,9 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  '\u2066\$${currentSliderValues.start.toInt()} - \$${currentSliderValues.end.toInt()}\u2069',
+                                  isArabic
+                                      ? '${currentSliderValues.start.toInt()} - ${currentSliderValues.end.toInt()} ر.ي'
+                                      : '${currentSliderValues.start.toInt()} - ${currentSliderValues.end.toInt()} YER',
                                   style: TextStyle(
                                     color: context.primary,
                                     fontSize: 13,
@@ -1041,8 +1061,12 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                                 alpha: 0.45,
                               ),
                               labels: RangeLabels(
-                                '\u2066\$${currentSliderValues.start.toInt()}\u2069',
-                                '\u2066\$${currentSliderValues.end.toInt()}\u2069',
+                              isArabic
+                                  ? '${currentSliderValues.start.toInt()} ر.ي'
+                                  : '${currentSliderValues.start.toInt()} YER',
+                              isArabic
+                                  ? '${currentSliderValues.end.toInt()} ر.ي'
+                                  : '${currentSliderValues.end.toInt()} YER',
                               ),
                               onChanged: (v) => setState(
                                 () => state = state.copyWith(priceRange: v),
@@ -1481,18 +1505,20 @@ class _PriceQuickPresets extends StatelessWidget {
     final presets = [
       (
         label: isArabic
-            ? 'حتى \u2066\$${p1.toInt()}\u2069'
-            : 'Up to \$${p1.toInt()}',
+            ? 'حتى ${p1.toInt()} ر.ي'
+            : 'Up to ${p1.toInt()} YER',
         range: RangeValues(minBound, p1),
       ),
       (
-        label: '\u2066\$${p1.toInt()} - \$${p2.toInt()}\u2069',
+        label: isArabic
+            ? '${p1.toInt()} - ${p2.toInt()} ر.ي'
+            : '${p1.toInt()} - ${p2.toInt()} YER',
         range: RangeValues(p1, p2),
       ),
       (
         label: isArabic
-            ? 'أكثر من \u2066\$${p2.toInt()}\u2069'
-            : '\$${p2.toInt()}+',
+            ? 'أكثر من ${p2.toInt()} ر.ي'
+            : '${p2.toInt()}+ YER',
         range: RangeValues(p2, maxBound),
       ),
     ];
@@ -1671,6 +1697,7 @@ class _HierarchicalCategoriesSection extends StatefulWidget {
   final int? initialCategoryContextId;
   final int resetEpoch;
   final ValueChanged<int> onToggle;
+  final ValueChanged<Set<int>>? onBatchUpdate;
   final ValueChanged<List<CategoryFacetItem>>? onNavigationPathChanged;
   final ValueChanged<List<CategoryFacetItem>>? onCategoriesResolved;
   final CategoryChildrenLoader? onLoadCategories;
@@ -1683,6 +1710,7 @@ class _HierarchicalCategoriesSection extends StatefulWidget {
     this.initialCategoryContextId,
     required this.resetEpoch,
     required this.onToggle,
+    this.onBatchUpdate,
     this.onNavigationPathChanged,
     this.onCategoriesResolved,
     this.onLoadCategories,
@@ -2064,65 +2092,93 @@ class _HierarchicalCategoriesSectionState
                 ),
               ),
 
-              Material(
-                color: widget.selected.contains(_currentParent!.id)
-                    ? context.primary.withValues(alpha: 0.10)
-                    : context.background.withValues(alpha: 0.75),
-                child: InkWell(
-                  onTap: () => widget.onToggle(_currentParent!.id),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 46),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: context.border.withValues(alpha: 0.5),
+              Builder(
+                builder: (context) {
+                  final allChildrenSelected =
+                      items.isNotEmpty &&
+                      items.every((c) => widget.selected.contains(c.id));
+                  final isAllChecked =
+                      widget.selected.contains(_currentParent!.id) ||
+                      allChildrenSelected;
+
+                  return Material(
+                    color: isAllChecked
+                        ? context.primary.withValues(alpha: 0.10)
+                        : context.background.withValues(alpha: 0.75),
+                    child: InkWell(
+                      onTap: () {
+                        if (widget.onBatchUpdate == null) {
+                          widget.onToggle(_currentParent!.id);
+                          return;
+                        }
+                        final next = Set<int>.from(widget.selected);
+                        if (isAllChecked) {
+                          next.remove(_currentParent!.id);
+                          for (final c in items) {
+                            next.remove(c.id);
+                          }
+                        } else {
+                          next.add(_currentParent!.id);
+                          for (final c in items) {
+                            next.add(c.id);
+                          }
+                        }
+                        widget.onBatchUpdate!(next);
+                      },
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 46),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: context.border.withValues(alpha: 0.5),
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isAllChecked
+                                  ? Icons.check_box_rounded
+                                  : Icons.check_box_outline_blank_rounded,
+                              color: isAllChecked
+                                  ? context.primary
+                                  : context.mutedForeground,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                isArabic
+                                    ? 'تحديد كل "${_currentParent!.name}" (يشمل الفروع)'
+                                    : 'Select all in "${_currentParent!.name}" (includes subcategories)',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: isAllChecked
+                                      ? context.primary
+                                      : context.foreground,
+                                ),
+                              ),
+                            ),
+                            if (_currentParent!.docCount > 0)
+                              Text(
+                                '(${_currentParent!.docCount})',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: context.mutedForeground,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          widget.selected.contains(_currentParent!.id)
-                              ? Icons.check_box_rounded
-                              : Icons.check_box_outline_blank_rounded,
-                          color: widget.selected.contains(_currentParent!.id)
-                              ? context.primary
-                              : context.mutedForeground,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            isArabic
-                                ? 'تحديد كل "${_currentParent!.name}" (يشمل الفروع)'
-                                : 'Select all in "${_currentParent!.name}" (includes subcategories)',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color:
-                                  widget.selected.contains(_currentParent!.id)
-                                  ? context.primary
-                                  : context.foreground,
-                            ),
-                          ),
-                        ),
-                        if (_currentParent!.docCount > 0)
-                          Text(
-                            '(${_currentParent!.docCount})',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: context.mutedForeground,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+                  );
+                },
               ),
             ],
 
@@ -2230,7 +2286,33 @@ class _HierarchicalCategoriesSectionState
             isSelected: widget.selected.contains(items[i].id),
             hasChildren: _hasChildren(items[i]),
             forwardIcon: forwardIcon,
-            onToggle: () => widget.onToggle(items[i].id),
+            onToggle: () {
+              if (widget.onBatchUpdate == null || _currentParent == null) {
+                widget.onToggle(items[i].id);
+                return;
+              }
+              final itemId = items[i].id;
+              final parentId = _currentParent!.id;
+              final next = Set<int>.from(widget.selected);
+              final wasParentSelected = next.contains(parentId);
+              final hadAnyChildSelected = items.any((c) => next.contains(c.id));
+
+              if (next.contains(itemId) || (wasParentSelected && !hadAnyChildSelected)) {
+                if (wasParentSelected && !hadAnyChildSelected) {
+                  for (final c in items) {
+                    if (c.id != itemId) next.add(c.id);
+                  }
+                }
+                next.remove(itemId);
+                next.remove(parentId);
+              } else {
+                next.add(itemId);
+                if (items.isNotEmpty && items.every((c) => next.contains(c.id))) {
+                  next.add(parentId);
+                }
+              }
+              widget.onBatchUpdate!(next);
+            },
             onDrillDown: () => _drillDown(items[i]),
           ),
         ],

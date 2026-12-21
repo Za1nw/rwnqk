@@ -57,10 +57,42 @@ final listingSubcategoriesProvider = FutureProvider.autoDispose
       return AppFilterUtils.loadCategoryLevel(repo, parentId);
     });
 
+/// موفر التصنيفات الرئيسية لشريط التصفح السريع في شاشة المنتجات [listingRootCategoriesProvider]
+final listingRootCategoriesProvider =
+    FutureProvider.autoDispose<List<CategoryFacetItem>>((ref) async {
+      final repo = ref.watch(productsRepositoryProvider);
+      final cats = await repo.getCategories(parentId: 'null');
+      final list = cats.isEmpty ? await repo.getCategories() : cats;
+      return list
+          .map(
+            (c) => CategoryFacetItem(
+              id: int.tryParse(c.id) ?? 0,
+              name: c.name,
+              parentId: c.parentId != null ? int.tryParse(c.parentId!) : null,
+              docCount: c.count,
+              hasChildren: c.hasChildren,
+            ),
+          )
+          .where((c) => c.id > 0)
+          .toList();
+    });
+
 /// موفر حالة قائمة المنتجات والكتالوج [productsListingProvider]
 final productsListingProvider =
     NotifierProvider<ProductsListingNotifier, ProductsListingState>(
       ProductsListingNotifier.new,
+    );
+
+/// موفر مستقل لحالة تبويب «منتجاتنا» في شريط التنقل السفلي لمنع تداخل حالته مع الشاشات الفرعية
+final tabProductsListingProvider =
+    NotifierProvider<ProductsListingNotifier, ProductsListingState>(
+      ProductsListingNotifier.new,
+    );
+
+/// موفر معزول لكل شاشة منتجات فرعية مكدسة في الملاح لمنع تداخل حالتها عند الرجوع
+final productsListingFamily = NotifierProvider.autoDispose
+    .family<ProductsListingNotifier, ProductsListingState, int>(
+      (_) => ProductsListingNotifier(),
     );
 
 /// متحكم حالة قائمة المنتجات المعتمد على Riverpod 3
@@ -150,6 +182,8 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       totalCount: isNewContext
           ? () => (initialList.isNotEmpty ? initialList.length : null)
           : null,
+      categoryPath: isNewContext ? const [] : state.categoryPath,
+      selectedLeafCategoryId: isNewContext ? () => null : null,
       errorMessage: () => null,
     );
 
@@ -180,9 +214,12 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
   }
 
   /// تحديث القائمة من البداية (Pull to refresh / Filter change)
-  Future<void> refreshList({bool forceRefresh = false}) async {
+  Future<void> refreshList({
+    bool forceRefresh = false,
+    bool showSkeleton = false,
+  }) async {
     state = state.copyWith(
-      isLoading: state.items.isEmpty || forceRefresh,
+      isLoading: state.items.isEmpty || forceRefresh || showSkeleton,
       errorMessage: () => null,
       page: 1,
       hasMore: true,
@@ -319,7 +356,200 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       facets: () => null,
       totalCount: () => null,
     );
-    await refreshList();
+    await refreshList(showSkeleton: true);
+  }
+
+  /// التفاعل مع الضغط على فئة في الشريط الخارجي (تبديل الفئات الفرعية أو التصفية المباشرة للفئة النهائية)
+  Future<void> onOuterCategoryTap(CategoryFacetItem category) async {
+    var hasSubcategories = category.hasChildren == true;
+    if (category.hasChildren == null) {
+      final children = await AppFilterUtils.loadCategoryLevel(
+        _repo,
+        category.id,
+      );
+      hasSubcategories = children.isNotEmpty;
+    }
+
+    if (hasSubcategories) {
+      final nextPath = [...state.categoryPath, category];
+      final nextFilter = _syncFilterCategory(
+        categoryId: category.id,
+        categoryName: category.name,
+        navPath: nextPath,
+      );
+      final count = nextFilter != null
+          ? AppFilterUtils.countActive(nextFilter, state.facets?.priceRange)
+          : 0;
+      state = state.copyWith(
+        categoryPath: nextPath,
+        selectedLeafCategoryId: () => null,
+        categoryId: () => category.id.toString(),
+        source: state.source == 'all' ? 'all' : 'category_${category.id}',
+        title: category.name,
+        filterResult: () => nextFilter,
+        activeFilterCount: count,
+        initialItems: const [],
+        facets: () => null,
+        totalCount: () => null,
+      );
+      await refreshList(showSkeleton: true);
+      return;
+    }
+
+    // فئة نهائية بدون أبناء: تتبدل حالة اللون من «الكل» إلى الفئة المحددة مع التصفية عليها
+    final nextFilter = _syncFilterCategory(
+      categoryId: category.id,
+      categoryName: category.name,
+      navPath: state.categoryPath,
+    );
+    final count = nextFilter != null
+        ? AppFilterUtils.countActive(nextFilter, state.facets?.priceRange)
+        : 0;
+    state = state.copyWith(
+      selectedLeafCategoryId: () => category.id,
+      categoryId: () => category.id.toString(),
+      source: state.source == 'all' ? 'all' : 'category_${category.id}',
+      title: category.name,
+      filterResult: () => nextFilter,
+      activeFilterCount: count,
+      initialItems: const [],
+      facets: () => null,
+      totalCount: () => null,
+    );
+    await refreshList(showSkeleton: true);
+  }
+
+  /// الضغط على زر «الكل» في شريط الفئات الخارجي
+  Future<void> onOuterAllCategoriesTap() async {
+    if (state.selectedLeafCategoryId == null && state.categoryPath.isEmpty) {
+      return;
+    }
+    if (state.categoryPath.isEmpty) {
+      final clearedFilter = _syncFilterCategory(
+        categoryId: null,
+        categoryName: null,
+        navPath: const [],
+      );
+      final count = clearedFilter != null
+          ? AppFilterUtils.countActive(clearedFilter, state.facets?.priceRange)
+          : 0;
+      state = state.copyWith(
+        selectedLeafCategoryId: () => null,
+        categoryId: () => null,
+        source: 'all',
+        title: 'منتجاتنا',
+        filterResult: () => clearedFilter,
+        activeFilterCount: count,
+        initialItems: const [],
+        facets: () => null,
+        totalCount: () => null,
+      );
+      await refreshList(showSkeleton: true);
+      return;
+    }
+
+    final parent = state.categoryPath.last;
+    final nextFilter = _syncFilterCategory(
+      categoryId: parent.id,
+      categoryName: parent.name,
+      navPath: state.categoryPath,
+    );
+    final count = nextFilter != null
+        ? AppFilterUtils.countActive(nextFilter, state.facets?.priceRange)
+        : 0;
+    state = state.copyWith(
+      selectedLeafCategoryId: () => null,
+      categoryId: () => parent.id.toString(),
+      source: state.source == 'all' ? 'all' : 'category_${parent.id}',
+      title: parent.name,
+      filterResult: () => nextFilter,
+      activeFilterCount: count,
+      initialItems: const [],
+      facets: () => null,
+      totalCount: () => null,
+    );
+    await refreshList(showSkeleton: true);
+  }
+
+  /// الرجوع مستوى واحد للأعلى عند التصفح داخل فئة تحتوي على فئات فرعية
+  Future<void> onOuterCategoryBack() async {
+    if (state.categoryPath.isEmpty) return;
+    final nextPath = state.categoryPath.sublist(
+      0,
+      state.categoryPath.length - 1,
+    );
+    if (nextPath.isEmpty) {
+      final clearedFilter = _syncFilterCategory(
+        categoryId: null,
+        categoryName: null,
+        navPath: const [],
+      );
+      final count = clearedFilter != null
+          ? AppFilterUtils.countActive(clearedFilter, state.facets?.priceRange)
+          : 0;
+      state = state.copyWith(
+        categoryPath: const [],
+        selectedLeafCategoryId: () => null,
+        categoryId: () => null,
+        source: 'all',
+        title: 'منتجاتنا',
+        filterResult: () => clearedFilter,
+        activeFilterCount: count,
+        initialItems: const [],
+        facets: () => null,
+        totalCount: () => null,
+      );
+      await refreshList(showSkeleton: true);
+      return;
+    }
+
+    final parent = nextPath.last;
+    final nextFilter = _syncFilterCategory(
+      categoryId: parent.id,
+      categoryName: parent.name,
+      navPath: nextPath,
+    );
+    final count = nextFilter != null
+        ? AppFilterUtils.countActive(nextFilter, state.facets?.priceRange)
+        : 0;
+    state = state.copyWith(
+      categoryPath: nextPath,
+      selectedLeafCategoryId: () => null,
+      categoryId: () => parent.id.toString(),
+      source: state.source == 'all' ? 'all' : 'category_${parent.id}',
+      title: parent.name,
+      filterResult: () => nextFilter,
+      activeFilterCount: count,
+      initialItems: const [],
+      facets: () => null,
+      totalCount: () => null,
+    );
+    await refreshList(showSkeleton: true);
+  }
+
+  AppFilterResult? _syncFilterCategory({
+    required int? categoryId,
+    required String? categoryName,
+    required List<CategoryFacetItem> navPath,
+  }) {
+    final existing = state.filterResult;
+    final priceFacet = state.facets?.priceRange;
+    final defaultRange = priceFacet != null
+        ? RangeValues(priceFacet.min, priceFacet.max)
+        : const RangeValues(0, 10000);
+    if (existing == null && categoryId == null && navPath.isEmpty) {
+      return null;
+    }
+    final base =
+        existing ?? AppFilterResult(priceRange: defaultRange);
+    return base.copyWith(
+      selectedCategories: categoryId != null ? {categoryId} : const <int>{},
+      selectedCategoryNames:
+          (categoryId != null && categoryName != null)
+              ? {categoryId: categoryName}
+              : const <int, String>{},
+      categoryNavigationPath: navPath,
+    );
   }
 
   /// تغيير ترتيب العناصر
@@ -328,31 +558,70 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     state = state.copyWith(sort: sort);
     _applySortAndFilter();
     if (state.initialItems.isEmpty) {
-      refreshList();
+      refreshList(showSkeleton: true);
     }
   }
 
-  /// تطبيق فلاتر البحث والأسعار
+  /// تطبيق فلاتر البحث والأسعار ومزامنة شريط الفئات الخارجي مع الـ Bottom Sheet
   void setFilter(AppFilterResult? filter) {
     final count = filter != null
         ? AppFilterUtils.countActive(filter, state.facets?.priceRange)
         : 0;
+    final selectedCats = filter?.selectedCategories ?? const <int>{};
+    final navPath = filter?.categoryNavigationPath ?? const <CategoryFacetItem>[];
+
+    List<CategoryFacetItem> nextPath = state.categoryPath;
+    int? nextLeafId = state.selectedLeafCategoryId;
+    String? nextCategoryId = state.categoryId;
+    String nextTitle = state.title;
+
+    if (selectedCats.isEmpty) {
+      nextPath = navPath;
+      nextLeafId = null;
+      if (state.source == 'all') {
+        nextCategoryId = navPath.isNotEmpty ? navPath.last.id.toString() : null;
+        nextTitle = navPath.isNotEmpty ? navPath.last.name : 'منتجاتنا';
+      }
+    } else {
+      final selId = selectedCats.first;
+      nextCategoryId = selId.toString();
+      nextTitle = filter?.selectedCategoryNames[selId] ?? state.title;
+      if (navPath.isNotEmpty && navPath.last.id == selId) {
+        nextPath = navPath;
+        nextLeafId = null;
+      } else {
+        nextPath = navPath;
+        nextLeafId = selId;
+      }
+    }
+
     state = state.copyWith(
       filterResult: () => filter,
       activeFilterCount: count,
+      categoryPath: nextPath,
+      selectedLeafCategoryId: () => nextLeafId,
+      categoryId: () => nextCategoryId,
+      title: nextTitle,
     );
     _applySortAndFilter();
     if (state.initialItems.isEmpty || filter != null) {
-      refreshList();
+      refreshList(showSkeleton: true);
     }
   }
 
   /// إعادة تعيين الفلاتر
   void clearFilters() {
-    state = state.copyWith(filterResult: () => null, activeFilterCount: 0);
+    state = state.copyWith(
+      filterResult: () => null,
+      activeFilterCount: 0,
+      categoryPath: const [],
+      selectedLeafCategoryId: () => null,
+      categoryId: () => state.source == 'all' ? null : state.categoryId,
+      title: state.source == 'all' ? 'منتجاتنا' : state.title,
+    );
     _applySortAndFilter();
     if (state.initialItems.isEmpty) {
-      refreshList();
+      refreshList(showSkeleton: true);
     }
   }
 

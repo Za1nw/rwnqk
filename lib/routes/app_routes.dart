@@ -37,6 +37,7 @@ abstract class AppRoutes {
   static const orderSuccess = '/order-success';
   static const orderTracking = '/order-tracking';
   static const listing = '/listing';
+  static const categories = '/categories';
   static const collections = '/collections';
   static const collectionDetails = '/collection-details';
 }

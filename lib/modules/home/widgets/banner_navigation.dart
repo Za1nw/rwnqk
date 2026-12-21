@@ -29,18 +29,7 @@ void handleBannerTap(HomeBannerItem banner, {BuildContext? context}) {
       if (banner.id.isNotEmpty) 'bannerId': banner.id,
     };
 
-    final currentRouteName = context != null
-        ? ModalRoute.of(context)?.settings.name
-        : null;
-    final isOnListing =
-        currentRouteName == AppRoutes.listing ||
-        (currentRouteName == null && AppNav.currentRoute == AppRoutes.listing);
-
-    if (isOnListing) {
-      AppNav.offNamed(AppRoutes.listing, arguments: arguments);
-    } else {
-      AppNav.toNamed(AppRoutes.listing, arguments: arguments);
-    }
+    AppNav.toNamed(AppRoutes.listing, arguments: arguments);
   }
 }
 

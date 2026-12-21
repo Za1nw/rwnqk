@@ -8,6 +8,7 @@ class LoginResult {
     required this.requiresTwoFactor,
     this.requiresPhoneVerification = false,
     this.isBanned = false,
+    this.deletionCancelled = false,
     this.message,
     this.token,
     this.customer,
@@ -19,6 +20,7 @@ class LoginResult {
   final bool requiresTwoFactor;
   final bool requiresPhoneVerification;
   final bool isBanned;
+  final bool deletionCancelled;
   final String? message;
   final String? token;
   final CustomerModel? customer;

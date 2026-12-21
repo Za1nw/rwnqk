@@ -9,6 +9,10 @@ class ListingTopBar extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onSearch;
   final VoidCallback onCart;
+  final VoidCallback? onWishlist;
+  final int wishlistCount;
+  final bool showWishlistInsteadOfCart;
+  final bool showBackButton;
 
   const ListingTopBar({
     super.key,
@@ -17,6 +21,10 @@ class ListingTopBar extends StatelessWidget {
     required this.onBack,
     required this.onSearch,
     required this.onCart,
+    this.onWishlist,
+    this.wishlistCount = 0,
+    this.showWishlistInsteadOfCart = false,
+    this.showBackButton = true,
   });
 
   @override
@@ -26,11 +34,17 @@ class ListingTopBar extends StatelessWidget {
       elevation: 0,
       backgroundColor: context.background,
       surfaceTintColor: context.background,
-      titleSpacing: 4,
-      leading: IconButton(
-        onPressed: onBack,
-        icon: Icon(Icons.arrow_back_ios_new_rounded, color: context.foreground),
-      ),
+      automaticallyImplyLeading: showBackButton,
+      titleSpacing: showBackButton ? 4 : 16,
+      leading: showBackButton
+          ? IconButton(
+              onPressed: onBack,
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: context.foreground,
+              ),
+            )
+          : null,
       title: Text(
         title,
         maxLines: 1,
@@ -56,15 +70,22 @@ class ListingTopBar extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             AppActionIconButton(
-              icon: Icons.shopping_bag_outlined,
-              onTap: onCart,
+              icon: (showWishlistInsteadOfCart && onWishlist != null)
+                  ? Icons.favorite_border_rounded
+                  : Icons.shopping_bag_outlined,
+              onTap: (showWishlistInsteadOfCart && onWishlist != null)
+                  ? onWishlist!
+                  : onCart,
               size: 38,
               iconSize: 19,
               backgroundColor: context.card,
               borderColor: context.border.withValues(alpha: 0.7),
               iconColor: context.foreground,
             ),
-            if (cartCount > 0)
+            if (((showWishlistInsteadOfCart && onWishlist != null)
+                    ? wishlistCount
+                    : cartCount) >
+                0)
               PositionedDirectional(
                 top: -2,
                 end: -2,
@@ -77,7 +98,12 @@ class ListingTopBar extends StatelessWidget {
                   ),
                   alignment: Alignment.center,
                   child: Text(
-                    cartCount > 99 ? '99+' : '$cartCount',
+                    ((showWishlistInsteadOfCart && onWishlist != null)
+                                ? wishlistCount
+                                : cartCount) >
+                            99
+                        ? '99+'
+                        : '${(showWishlistInsteadOfCart && onWishlist != null) ? wishlistCount : cartCount}',
                     style: TextStyle(
                       color: context.primaryForeground,
                       fontSize: 9.5,

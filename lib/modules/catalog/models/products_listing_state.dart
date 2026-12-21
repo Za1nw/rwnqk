@@ -30,6 +30,8 @@ class ProductsListingState {
     this.isFlashSale,
     this.facets,
     this.totalCount,
+    this.categoryPath = const [],
+    this.selectedLeafCategoryId,
   });
 
   final List<HomeProductItem> items;
@@ -54,6 +56,8 @@ class ProductsListingState {
   final bool? isFlashSale;
   final FilterFacets? facets;
   final int? totalCount;
+  final List<CategoryFacetItem> categoryPath;
+  final int? selectedLeafCategoryId;
 
   factory ProductsListingState.initial() {
     return const ProductsListingState(
@@ -79,6 +83,8 @@ class ProductsListingState {
       isFlashSale: null,
       facets: null,
       totalCount: null,
+      categoryPath: <CategoryFacetItem>[],
+      selectedLeafCategoryId: null,
     );
   }
 
@@ -105,6 +111,8 @@ class ProductsListingState {
     bool? Function()? isFlashSale,
     FilterFacets? Function()? facets,
     int? Function()? totalCount,
+    List<CategoryFacetItem>? categoryPath,
+    int? Function()? selectedLeafCategoryId,
   }) {
     return ProductsListingState(
       items: items ?? this.items,
@@ -133,6 +141,10 @@ class ProductsListingState {
       isFlashSale: isFlashSale != null ? isFlashSale() : this.isFlashSale,
       facets: facets != null ? facets() : this.facets,
       totalCount: totalCount != null ? totalCount() : this.totalCount,
+      categoryPath: categoryPath ?? this.categoryPath,
+      selectedLeafCategoryId: selectedLeafCategoryId != null
+          ? selectedLeafCategoryId()
+          : this.selectedLeafCategoryId,
     );
   }
 

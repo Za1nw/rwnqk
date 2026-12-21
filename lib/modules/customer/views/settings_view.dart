@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -290,6 +291,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   subtitle: 'اتصل على ${AppEnv.supportPhone}',
                   onTap: SupportContactActions.callCustomerService,
                 ),
+                if (kDebugMode)
+                  SettingsListTile(
+                    icon: Icons.auto_awesome_outlined,
+                    title: 'معاينة شاشة الترحيب (Debug)',
+                    subtitle: 'اختبار شاشة البداية دون حذف بيانات التطبيق',
+                    onTap: () => AppNav.toNamed(AppRoutes.onboarding),
+                  ),
               ],
             );
 

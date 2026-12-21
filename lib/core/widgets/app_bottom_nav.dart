@@ -56,10 +56,9 @@ class AppBottomNav extends StatelessWidget {
         label: Tk.navHome.tr, // 'الرئيسية'
       ),
       _NavItemSpec(
-        inactiveIcon: Icons.favorite_outline_rounded,
-        activeIcon: Icons.favorite_rounded,
-        label: Tk.navWishlist.tr, // 'المفضلة'
-        badgeCount: wishlistBadgeCount,
+        inactiveIcon: Icons.grid_view_outlined,
+        activeIcon: Icons.grid_view_rounded,
+        label: 'منتجاتنا',
       ),
       _NavItemSpec(
         inactiveIcon: Icons.inventory_2_outlined,

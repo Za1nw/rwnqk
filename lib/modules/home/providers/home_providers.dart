@@ -42,6 +42,12 @@ class MainNavigationNotifier extends Notifier<int> {
 // 2. HOME CONTENT STATE & NOTIFIER
 // ==========================================
 
+enum HomeDiscoverTab {
+  mostPopular,
+  newItems,
+  justForYou,
+}
+
 enum HomeSection {
   banners,
   categories,
@@ -65,6 +71,7 @@ class HomeContentState {
     this.justForYou = const [],
     this.searchResults = const [],
     this.bannerIndex = 0,
+    this.activeDiscoverTab = HomeDiscoverTab.mostPopular,
     this.hh = 0,
     this.mm = 36,
     this.ss = 58,
@@ -87,6 +94,7 @@ class HomeContentState {
   final List<HomeProductItem> justForYou;
   final List<HomeProductItem> searchResults;
   final int bannerIndex;
+  final HomeDiscoverTab activeDiscoverTab;
   final int hh;
   final int mm;
   final int ss;
@@ -122,6 +130,46 @@ class HomeContentState {
     return filtered;
   }
 
+  /// العروض المميزة القادمة من السيرفر مباشرة دون تصفية أو معالجة محلية
+  List<HomeProductItem> get featuredOffers => flashSale;
+
+  bool get hasFeaturedOffers =>
+      flashSale.isNotEmpty ||
+      bannersFor(BannerPlacements.homeSections).isNotEmpty;
+
+  /// تظهر التوصيات الشخصية فقط إذا أرسلها السيرفر فعلياً
+  bool get hasRealPersonalizedRecommendations => justForYou.isNotEmpty;
+
+  /// التبويبات المتاحة في قسم «اكتشف منتجاتنا» (لا تُعرض تبويبات فارغة بعد التحميل)
+  List<HomeDiscoverTab> get availableDiscoverTabs {
+    if (!hasLoaded) {
+      return const [HomeDiscoverTab.mostPopular, HomeDiscoverTab.newItems];
+    }
+    return [
+      if (mostPopular.isNotEmpty) HomeDiscoverTab.mostPopular,
+      if (newItems.isNotEmpty) HomeDiscoverTab.newItems,
+      if (hasRealPersonalizedRecommendations) HomeDiscoverTab.justForYou,
+    ];
+  }
+
+  HomeDiscoverTab get effectiveDiscoverTab {
+    final tabs = availableDiscoverTabs;
+    if (tabs.isEmpty) return activeDiscoverTab;
+    return tabs.contains(activeDiscoverTab) ? activeDiscoverTab : tabs.first;
+  }
+
+  /// إرجاع منتجات التبويب المحدد كما وردت من السيرفر مباشرة
+  List<HomeProductItem> discoverProductsFor(HomeDiscoverTab tab) {
+    switch (tab) {
+      case HomeDiscoverTab.mostPopular:
+        return mostPopular;
+      case HomeDiscoverTab.newItems:
+        return newItems;
+      case HomeDiscoverTab.justForYou:
+        return justForYou;
+    }
+  }
+
   HomeContentState copyWith({
     List<HomeBannerItem>? banners,
     Map<String, List<HomeBannerItem>>? bannerPlacements,
@@ -134,6 +182,7 @@ class HomeContentState {
     List<HomeProductItem>? justForYou,
     List<HomeProductItem>? searchResults,
     int? bannerIndex,
+    HomeDiscoverTab? activeDiscoverTab,
     int? hh,
     int? mm,
     int? ss,
@@ -156,6 +205,7 @@ class HomeContentState {
       justForYou: justForYou ?? this.justForYou,
       searchResults: searchResults ?? this.searchResults,
       bannerIndex: bannerIndex ?? this.bannerIndex,
+      activeDiscoverTab: activeDiscoverTab ?? this.activeDiscoverTab,
       hh: hh ?? this.hh,
       mm: mm ?? this.mm,
       ss: ss ?? this.ss,
@@ -236,16 +286,34 @@ class HomeContentNotifier extends Notifier<HomeContentState> {
     state = state.copyWith(bannerIndex: index);
   }
 
+  void selectDiscoverTab(HomeDiscoverTab tab) {
+    if (state.activeDiscoverTab == tab) return;
+    state = state.copyWith(activeDiscoverTab: tab);
+    if (!state.hasLoaded) return;
+
+    // تحميل التبويب عند الطلب فقط إذا كانت بياناته غير محملة بعد
+    switch (tab) {
+      case HomeDiscoverTab.mostPopular:
+        if (state.mostPopular.isEmpty &&
+            !state.isSectionLoading(HomeSection.mostPopular)) {
+          retrySection(HomeSection.mostPopular);
+        }
+        break;
+      case HomeDiscoverTab.newItems:
+        if (state.newItems.isEmpty &&
+            !state.isSectionLoading(HomeSection.newItems)) {
+          retrySection(HomeSection.newItems);
+        }
+        break;
+      case HomeDiscoverTab.justForYou:
+        break;
+    }
+  }
+
   void _applyBootstrap(
     HomeBootstrapPayload bootstrap, {
     bool isRefreshing = false,
   }) {
-    final topProductsList = bootstrap.topProducts.isNotEmpty
-        ? bootstrap.topProducts
-        : (bootstrap.popularItems.isNotEmpty
-              ? bootstrap.popularItems
-              : bootstrap.newItems);
-
     state = state.copyWith(
       isLoading: false,
       isRefreshing: isRefreshing,
@@ -255,11 +323,11 @@ class HomeContentNotifier extends Notifier<HomeContentState> {
       bannerPlacements: bootstrap.bannerPlacements,
       categories: bootstrap.categories,
       collections: bootstrap.collections,
-      topProducts: topProductsList,
+      topProducts: bootstrap.topProducts,
       newItems: bootstrap.newItems,
       flashSale: bootstrap.flashSale,
       mostPopular: bootstrap.popularItems,
-      justForYou: bootstrap.newItems,
+      justForYou: bootstrap.justForYou,
     );
   }
 
@@ -385,10 +453,6 @@ class HomeContentNotifier extends Notifier<HomeContentState> {
           .where((p) => p.isFlashSale || p.hasDiscount)
           .toList();
 
-      final topProductsList = ratedProducts.isNotEmpty
-          ? ratedProducts
-          : (popularProducts.isNotEmpty ? popularProducts : newestProducts);
-
       if (_disposed) return;
 
       state = state.copyWith(
@@ -400,17 +464,15 @@ class HomeContentNotifier extends Notifier<HomeContentState> {
         categories: fetchedCategories.isNotEmpty
             ? fetchedCategories
             : state.categories,
-        topProducts: topProductsList.isNotEmpty
-            ? topProductsList
+        topProducts: ratedProducts.isNotEmpty
+            ? ratedProducts
             : state.topProducts,
         newItems: newestProducts.isNotEmpty ? newestProducts : state.newItems,
         flashSale: flashSaleList.isNotEmpty ? flashSaleList : state.flashSale,
         mostPopular: popularProducts.isNotEmpty
             ? popularProducts
             : state.mostPopular,
-        justForYou: newestProducts.isNotEmpty
-            ? newestProducts
-            : state.justForYou,
+        justForYou: state.justForYou,
       );
     } catch (e, st) {
       if (_disposed) return;
@@ -512,14 +574,7 @@ class HomeContentNotifier extends Notifier<HomeContentState> {
   }
 
   void onSeeAllCategories() {
-    AppNav.toNamed(
-      AppRoutes.listing,
-      arguments: {
-        'title': Tk.homeCategories.tr,
-        'source': 'categories',
-        'items': <HomeProductItem>[],
-      },
-    );
+    AppNav.toNamed(AppRoutes.categories);
   }
 
   void onSeeAllNewItems() {

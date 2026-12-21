@@ -176,8 +176,6 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
       backgroundColor: context.background,
       appBar: _ProductDetailsAppBar(
         title: state.brand.isNotEmpty ? state.brand : state.title,
-        isFavorite: state.isFavorite,
-        onFavorite: () => notifier.toggleFavorite(context),
         onShare: notifier.shareProduct,
       ),
       bottomNavigationBar: state.isLoading || state.product == null
@@ -304,8 +302,6 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                             ? state.reviewsCount
                             : null,
                         infoText: state.stockText,
-                        isFavorite: state.isFavorite,
-                        onFavorite: () => notifier.toggleFavorite(context),
                         hasVariations: state.hasVariations,
                         selectedChips: state.selectedOptionChips,
                         attributeGroups: state.attributeGroups,
@@ -417,14 +413,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 class _ProductDetailsAppBar extends ConsumerWidget
     implements PreferredSizeWidget {
   final String title;
-  final bool isFavorite;
-  final VoidCallback onFavorite;
   final VoidCallback onShare;
 
   const _ProductDetailsAppBar({
     required this.title,
-    required this.isFavorite,
-    required this.onFavorite,
     required this.onShare,
   });
 
@@ -485,28 +477,6 @@ class _ProductDetailsAppBar extends ConsumerWidget
               Icons.share_rounded,
               size: 18,
               color: context.foreground,
-            ),
-          ),
-        ),
-        IconButton(
-          onPressed: () {
-            HapticFeedback.selectionClick();
-            onFavorite();
-          },
-          icon: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: context.card,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: context.border.withValues(alpha: 0.45)),
-            ),
-            child: Icon(
-              isFavorite
-                  ? Icons.favorite_rounded
-                  : Icons.favorite_border_rounded,
-              size: 18,
-              color: isFavorite ? context.destructive : context.mutedForeground,
             ),
           ),
         ),

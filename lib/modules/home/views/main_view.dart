@@ -8,12 +8,11 @@ import 'package:rwnaqk_frontend/core/widgets/app_bottom_nav.dart';
 import 'package:rwnaqk_frontend/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
 import 'package:rwnaqk_frontend/modules/cart/views/cart_view.dart';
+import 'package:rwnaqk_frontend/modules/catalog/views/products_listing_view.dart';
 import 'package:rwnaqk_frontend/modules/customer/views/settings_view.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
 import 'package:rwnaqk_frontend/modules/home/views/home_view.dart';
 import 'package:rwnaqk_frontend/modules/orders/views/orders_view.dart';
-import 'package:rwnaqk_frontend/modules/wishlist/providers/wishlist_providers.dart';
-import 'package:rwnaqk_frontend/modules/wishlist/views/wishlist_view.dart';
 
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
@@ -60,9 +59,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     _activatedTabs.add(currentIndex);
 
     final cartCount = ref.watch(cartProvider.select((s) => s.itemCount));
-    final wishlistCount = ref.watch(
-      wishlistProvider.select((s) => s.itemCount),
-    );
     final isAuthenticated =
         ref.watch(accountViewAccessProvider) ==
         AccountViewAccessState.authenticated;
@@ -72,8 +68,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
     final pages = [
       const HomeScreen(),
-      const WishlistScreen(),
-      const OrdersScreen(),
+      const ProductsListingScreen(
+        hasBottomNav: true,
+        initialArgs: {'title': 'منتجاتنا', 'source': 'all'},
+      ),
+      const OrdersScreen(hasBottomNav: true),
       const CartScreen(hasBottomNav: true),
       const SettingsScreen(),
     ];
@@ -119,7 +118,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 profileAvatarPath: '',
                 profileAvatarUrl: customer?.avatarUrl ?? '',
                 cartBadgeCount: cartCount,
-                wishlistBadgeCount: wishlistCount,
               ),
             ),
           ],

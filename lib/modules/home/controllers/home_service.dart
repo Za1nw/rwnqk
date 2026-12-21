@@ -19,6 +19,7 @@ class HomeBootstrapPayload {
   final List<HomeProductItem> popularItems;
   final List<HomeProductItem> topProducts;
   final List<HomeProductItem> flashSale;
+  final List<HomeProductItem> justForYou;
 
   const HomeBootstrapPayload({
     this.banners = const [],
@@ -29,6 +30,7 @@ class HomeBootstrapPayload {
     this.popularItems = const [],
     this.topProducts = const [],
     this.flashSale = const [],
+    this.justForYou = const [],
   });
 
   factory HomeBootstrapPayload.fromJson(Map<String, dynamic> json) {
@@ -80,6 +82,11 @@ class HomeBootstrapPayload {
         .map(HomeProductItem.fromJson)
         .toList();
 
+    final justForYou = (json['just_for_you'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(HomeProductItem.fromJson)
+        .toList();
+
     return HomeBootstrapPayload(
       banners: banners,
       bannerPlacements: bannerPlacements,
@@ -89,6 +96,7 @@ class HomeBootstrapPayload {
       popularItems: popularItems,
       topProducts: topProducts,
       flashSale: flashSale,
+      justForYou: justForYou,
     );
   }
 }

@@ -91,6 +91,9 @@ flutter:
     - assets/fonts/
     - assets/logos/light/
     - assets/logos/dark/
+    - assets/onboarding/
+    - assets/onboarding/light/
+    - assets/onboarding/dark/
     - .env
 
   fonts:

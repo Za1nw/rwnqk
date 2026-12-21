@@ -289,9 +289,10 @@ void main() {
 
     expect(find.text('18 منتج'), findsOneWidget);
     expect(find.byType(ListingBannersSlider), findsOneWidget);
-    final controlsBottom = tester.getBottomLeft(find.text('18 منتج')).dy;
-    final sliderTop = tester.getTopLeft(find.byType(ListingBannersSlider)).dy;
-    expect(sliderTop, greaterThanOrEqualTo(controlsBottom - 8));
+    final controlsTop = tester.getTopLeft(find.text('18 منتج')).dy;
+    final sliderBottom =
+        tester.getBottomLeft(find.byType(ListingBannersSlider)).dy;
+    expect(sliderBottom, lessThanOrEqualTo(controlsTop + 8));
     expect(tester.takeException(), isNull);
     await tester.binding.setSurfaceSize(null);
   });
@@ -435,7 +436,7 @@ void main() {
   });
 
   testWidgets(
-      'tapping offer banner inside ProductsListingScreen replaces current listing route instead of stacking and displays offer context',
+      'tapping offer banner inside ProductsListingScreen pushes banner listing and back returns to previous listing screen',
       (tester) async {
     final repo = _FakeListingRepo();
     const offerBanner = HomeBannerItem(
@@ -498,9 +499,9 @@ void main() {
     await tester.tap(find.text('عرض نهاية الأسبوع'));
     await tester.pumpAndSettle();
 
-    // Replaced current listing route rather than pushing a second listing screen
-    expect(replacedRoutes, contains(AppRoutes.listing));
-    expect(pushedRoutes, isEmpty);
+    // Pushed a new listing route so Back returns to the previous listing screen
+    expect(pushedRoutes, contains(AppRoutes.listing));
+    expect(replacedRoutes, isEmpty);
 
     // Offer experience header is visible and unrelated listing banners slider is hidden
     expect(find.byType(ListingExperienceHeader), findsOneWidget);
@@ -509,7 +510,13 @@ void main() {
     expect(find.byType(ListingBannersSlider), findsNothing);
     expect(repo.requestedProductCategories.last, '99');
 
-    // Single back pop returns to home root, proving no stack accumulation
+    // First back pop returns to the previous listing screen ('الرجال')
+    AppNav.back();
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductsListingScreen), findsOneWidget);
+    expect(find.text('الرجال'), findsOneWidget);
+
+    // Second back pop returns to home root
     AppNav.back();
     await tester.pumpAndSettle();
     expect(find.byType(ProductsListingScreen), findsNothing);

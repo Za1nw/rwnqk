@@ -11,7 +11,9 @@ import 'package:rwnaqk_frontend/modules/home/widgets/banner_navigation.dart';
 /// سلايدر ترويجي فاخر ببطاقة صورة كاملة وتدرج سفلي داكن وزر إجراء زجاجي
 /// مع مؤشر تقدم مقسّم ومقاسات متجاوبة للهاتف والتابلت.
 class HomeInlineBannersSection extends ConsumerStatefulWidget {
-  const HomeInlineBannersSection({super.key});
+  final bool showHeader;
+
+  const HomeInlineBannersSection({super.key, this.showHeader = true});
 
   @override
   ConsumerState<HomeInlineBannersSection> createState() =>
@@ -69,56 +71,58 @@ class _HomeInlineBannersSectionState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Row(
-            children: [
-              Container(
-                width: 4,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: context.primary,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'مختارات وعروض مميزة',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.foreground,
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              if (banners.length > 1) ...[
-                const SizedBox(width: 8),
+        if (widget.showHeader) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Row(
+              children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
+                  width: 4,
+                  height: 18,
                   decoration: BoxDecoration(
-                    color: context.primary.withValues(alpha: 0.10),
+                    color: context.primary,
                     borderRadius: BorderRadius.circular(99),
                   ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    '${(safeCurrent + 1).toString().padLeft(2, '0')} / ${banners.length.toString().padLeft(2, '0')}',
+                    'مختارات وعروض مميزة',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: context.primary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                      color: context.foreground,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
+                if (banners.length > 1) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: context.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      '${(safeCurrent + 1).toString().padLeft(2, '0')} / ${banners.length.toString().padLeft(2, '0')}',
+                      style: TextStyle(
+                        color: context.primary,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
+        ],
         LayoutBuilder(
           builder: (context, constraints) {
             final w = constraints.maxWidth;

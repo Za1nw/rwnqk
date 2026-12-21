@@ -6,22 +6,18 @@ import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_breakpoints.dart';
-import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
 import 'package:rwnaqk_frontend/modules/customer/providers/addresses_providers.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_banner_item.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/home_banner_section.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/home_categories_section.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/home_collections_section.dart';
-import 'package:rwnaqk_frontend/modules/home/widgets/home_flash_sale_section.dart';
-import 'package:rwnaqk_frontend/modules/home/widgets/home_inline_banners_section.dart';
-import 'package:rwnaqk_frontend/modules/home/widgets/home_just_for_you_section.dart';
+import 'package:rwnaqk_frontend/modules/home/widgets/home_discover_section.dart';
+import 'package:rwnaqk_frontend/modules/home/widgets/home_featured_offers_section.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/home_layout.dart';
-import 'package:rwnaqk_frontend/modules/home/widgets/home_most_popular_section.dart';
-import 'package:rwnaqk_frontend/modules/home/widgets/home_new_items_section.dart';
-import 'package:rwnaqk_frontend/modules/home/widgets/home_top_products_section.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/shop_top_bar.dart';
 import 'package:rwnaqk_frontend/modules/search/providers/search_providers.dart';
+import 'package:rwnaqk_frontend/modules/wishlist/providers/wishlist_providers.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -30,11 +26,13 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(homeContentProvider.notifier);
-    final cartCount = ref.watch(cartProvider).itemCount;
-    final hasFlashSale = ref.watch(
+    final wishlistCount = ref.watch(
+      wishlistProvider.select((s) => s.itemCount),
+    );
+    final hasFeaturedOffers = ref.watch(
       homeContentProvider.select(
         (s) =>
-            s.flashSale.isNotEmpty || s.isSectionLoading(HomeSection.flashSale),
+            s.hasFeaturedOffers || s.isSectionLoading(HomeSection.flashSale),
       ),
     );
     final hasTopBanners = ref.watch(
@@ -42,11 +40,6 @@ class HomeScreen extends ConsumerWidget {
         (s) =>
             s.bannersFor(BannerPlacements.homeTop).isNotEmpty ||
             s.isSectionLoading(HomeSection.banners),
-      ),
-    );
-    final hasSectionBanners = ref.watch(
-      homeContentProvider.select(
-        (s) => s.bannersFor(BannerPlacements.homeSections).isNotEmpty,
       ),
     );
     final hasCollections = ref.watch(
@@ -139,69 +132,40 @@ class HomeScreen extends ConsumerWidget {
                                   ?.value
                                   .unreadCount ??
                               0,
-                          onCart: () => AppNav.toNamed(AppRoutes.cart),
-                          cartCount: cartCount,
+                          onWishlist: () => AppNav.toNamed(AppRoutes.wishlist),
+                          wishlistCount: wishlistCount,
                         ),
 
                         if (hasTopBanners) ...[
                           const SizedBox(height: 14),
-
-                          // 2. Promotional Banners Carousel (Hero Stage)
+                          // 2. البانر الرئيسي
                           const HomeBannerSection(),
-                        ],
-
-                        const SizedBox(height: 14),
-
-                        // 4. Quick Category Story Pills
-                        const HomeCategoriesSection(),
-
-                        if (hasCollections) ...[
-                          const SizedBox(height: 18),
-                          const HomeCollectionsSection(),
                         ],
 
                         const SizedBox(height: 18),
 
-                        // 5. Flash Sale (يظهر فقط في حال وجود عروض تخفيضات سريعة)
-                        if (hasFlashSale) ...[
-                          HomeFlashSaleSection(
+                        // 3. تسوق حسب الفئة (مختصرة 6-8 فئات)
+                        const HomeCategoriesSection(),
+
+                        if (hasCollections) ...[
+                          const SizedBox(height: 22),
+                          // 4. تشكيلات رونقك
+                          const HomeCollectionsSection(),
+                        ],
+
+                        if (hasFeaturedOffers) ...[
+                          const SizedBox(height: 22),
+                          // 5. عروض مميزة (مدمجة بدون تكرار)
+                          HomeFeaturedOffersSection(
                             itemWidth: productW,
                             height: horizontalListH,
                           ),
-                          const SizedBox(height: 22),
-                        ],
-
-                        // 6. Top Ranked Products Showcase (Ranked #1, #2, #3 Best Products)
-                        HomeTopProductsSection(
-                          itemWidth: productW,
-                          height: horizontalListH,
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        // 9. New Arrivals
-                        HomeNewItemsSection(
-                          itemWidth: productW,
-                          height: horizontalListH,
-                        ),
-
-                        if (hasSectionBanners) ...[
-                          const SizedBox(height: 22),
-                          const HomeInlineBannersSection(),
                         ],
 
                         const SizedBox(height: 22),
 
-                        // 10. Most Popular Items
-                        HomeMostPopularSection(
-                          itemWidth: productW,
-                          height: horizontalListH,
-                        ),
-
-                        const SizedBox(height: 22),
-
-                        // 11. Personalized Recommendations Grid
-                        HomeJustForYouSection(crossAxisCount: justCols),
+                        // 6. اكتشف منتجاتنا (تبويبات منظمة)
+                        HomeDiscoverSection(crossAxisCount: justCols),
                       ],
                     ),
                   ),

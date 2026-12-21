@@ -5,15 +5,15 @@ const Map<String, String> enAuthTranslations = {
   'onboarding.have_account': 'I already have an account',
   'onboarding.skip': 'Skip',
   'onboarding.next': 'Next',
-  'onboarding.s1_title': 'Your style, all in one place',
+  'onboarding.s1_title': 'Exceptional elegance that suits you',
   'onboarding.s1_subtitle':
-      'Explore fashion, beauty, and everyday essentials with ease.',
-  'onboarding.s2_title': 'Stay close to every order',
+      'Explore our carefully curated collection to add a touch of luxury to your look.',
+  'onboarding.s2_title': 'Secure delivery to your door',
   'onboarding.s2_subtitle':
-      'Follow delivery updates and see what happens at every step.',
-  'onboarding.s3_title': 'Offers to enjoy every day',
+      'We care about every detail to ensure your orders arrive quickly and safely.',
+  'onboarding.s3_title': 'The final touches for your luxury',
   'onboarding.s3_subtitle':
-      'Find deals across the collections you love.',
+      'From luxurious handbags to delicate accessories, we give you everything you need to shine.',
   'login.title': 'Welcome Back',
   'login.subtitle': 'Sign in to continue',
   'login.email.label': 'Email',
@@ -122,12 +122,15 @@ const Map<String, String> arAuthTranslations = {
   'onboarding.have_account': 'لدي حساب بالفعل',
   'onboarding.skip': 'تخطي',
   'onboarding.next': 'التالي',
-  'onboarding.s1_title': 'اختيارات متنوعة لكل الأذواق',
-  'onboarding.s1_subtitle': 'تصفّح الأزياء والجمال والاحتياجات اليومية بكل سهولة.',
-  'onboarding.s2_title': 'متابعة واضحة لكل طلب',
-  'onboarding.s2_subtitle': 'اطّلاع مستمر على حالة الطلب والتوصيل في كل خطوة.',
-  'onboarding.s3_title': 'عروض متجددة طوال الوقت',
-  'onboarding.s3_subtitle': 'تخفيضات وفرص مميزة عبر المجموعات المفضلة.',
+  'onboarding.s1_title': 'تسوّق أحدث صيحات الموضة',
+  'onboarding.s1_subtitle':
+      'اكتشف مجموعتنا الحصرية من الأزياء والقطع المختارة لتتألق بإطلالةٍ لا تُنسى.',
+  'onboarding.s2_title': 'استلم وادفع باللي يريحك',
+  'onboarding.s2_subtitle':
+      'نوفر لك خيارات دفع مرنة وآمنة لتتمتع بتجربة تسوق مريحة من بدايتها لنهايتها.',
+  'onboarding.s3_title': 'توصيلٌ آمنٌ لغايةِ بابِك',
+  'onboarding.s3_subtitle':
+      'نحن نهتم بأدق التفاصيل لضمان وصول طلباتكم بكل أمانٍ وسرعة لغاية باب منزلك.',
   'login.title': 'مرحبًا بعودتك',
   'login.subtitle': 'سجّل دخولك للمتابعة',
   'login.email.label': 'البريد الإلكتروني',

@@ -28,6 +28,8 @@ class AccountDeletionRequestModel {
   final List<String> blockedReasons;
   final List<String> blockingMessages;
   final bool canCancel;
+  final DateTime? scheduledAt;
+  final int? daysRemaining;
 
   const AccountDeletionRequestModel({
     required this.id,
@@ -35,11 +37,14 @@ class AccountDeletionRequestModel {
     required this.blockedReasons,
     required this.blockingMessages,
     required this.canCancel,
+    this.scheduledAt,
+    this.daysRemaining,
   });
 
   factory AccountDeletionRequestModel.fromJson(Map<String, dynamic> json) {
     final rawReasons = json['blocked_reasons'];
     final rawMessages = json['blocking_messages'];
+    final rawScheduledAt = json['scheduled_at']?.toString();
     return AccountDeletionRequestModel(
       id: (json['id'] as num?)?.toInt() ?? 0,
       status: (json['status'] ?? '').toString(),
@@ -50,6 +55,10 @@ class AccountDeletionRequestModel {
           ? rawMessages.map((e) => e.toString()).toList()
           : const [],
       canCancel: json['can_cancel'] == true,
+      scheduledAt: rawScheduledAt != null && rawScheduledAt.isNotEmpty
+          ? DateTime.tryParse(rawScheduledAt)
+          : null,
+      daysRemaining: (json['days_remaining'] as num?)?.toInt(),
     );
   }
 }

@@ -48,6 +48,10 @@ class _AccountDeletionScreenState extends ConsumerState<AccountDeletionScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(accountDeletionProvider);
     final notifier = ref.read(accountDeletionProvider.notifier);
+    final customerPhone = ref.watch(currentCustomerProvider)?.phone?.trim() ?? '';
+    if (_phoneController.text.isEmpty && customerPhone.isNotEmpty) {
+      _phoneController.text = customerPhone;
+    }
 
     return Scaffold(
       appBar: AppBar(title: const Text('حذف الحساب')),
@@ -90,16 +94,19 @@ class _AccountDeletionScreenState extends ConsumerState<AccountDeletionScreen> {
                     const SizedBox(height: 16),
                     TextField(
                       controller: _phoneController,
+                      readOnly: true,
+                      enabled: false,
                       keyboardType: TextInputType.phone,
                       textDirection: TextDirection.ltr,
                       decoration: const InputDecoration(
                         labelText: 'رقم الهاتف المسجل',
                         border: OutlineInputBorder(),
+                        suffixIcon: Icon(Icons.lock_outline_rounded, size: 18),
                       ),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: state.isLoading
+                      onPressed: state.isLoading || _phoneController.text.trim().isEmpty
                           ? null
                           : () => notifier.requestOtp(_phoneController.text),
                       child: state.isLoading
@@ -153,8 +160,13 @@ class _AccountDeletionScreenState extends ConsumerState<AccountDeletionScreen> {
                           : const Text('تأكيد الرمز'),
                     ),
                     TextButton(
-                      onPressed: state.isLoading ? null : notifier.backToIntro,
-                      child: const Text('تغيير رقم الهاتف'),
+                      onPressed: state.isLoading
+                          ? null
+                          : () {
+                              _otpController.clear();
+                              notifier.backToIntro();
+                            },
+                      child: const Text('إلغاء'),
                     ),
                   ] else if (state.step == AccountDeletionStep.review) ...[
                     const Text(
@@ -166,8 +178,9 @@ class _AccountDeletionScreenState extends ConsumerState<AccountDeletionScreen> {
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      '• سيتم حذف وإخفاء بياناتك الشخصية (الاسم، الهاتف، البريد، الصورة، العناوين غير المرتبطة بطلبات، السلة، المفضلة).\n'
-                      '• تحتفظ الشركة بالسجلات التجارية والمحاسبية (أرقام الطلبات، الفواتير، المدفوعات، المحفظة) دون بياناتك الشخصية لأغراض الامتثال المحاسبي.',
+                      '• سيتم تسجيل خروجك من جميع الأجهزة وإيقاف الإشعارات التلقائية فوراً، وجدولة حذف حسابك وبياناتك الشخصية نهائياً بعد 30 يوماً (الاسم، رقم الهاتف، البريد الإلكتروني، الصورة، العناوين غير المرتبطة بطلبات، السلة، والمفضلة).\n'
+                      '• إذا قمت بتسجيل الدخول مجدداً قبل انتهاء الـ 30 يوماً، سيُلغى طلب الحذف تلقائياً ويعود حسابك نشطاً.\n'
+                      '• قد يتم الاحتفاظ بالسجلات التجارية والمحاسبية فقط (أرقام الطلبات، الفواتير، المدفوعات، والمحفظة) بعد إزالة بياناتك الشخصية منها، وذلك لأغراض الامتثال القانوني والمحاسبي.',
                     ),
                     if (!state.canDeleteImmediately &&
                         state.blockingMessages.isNotEmpty) ...[
@@ -217,6 +230,8 @@ class _AccountDeletionScreenState extends ConsumerState<AccountDeletionScreen> {
                       status: state.currentRequest?.status ?? '',
                       messages:
                           state.currentRequest?.blockingMessages ?? const [],
+                      scheduledAt: state.currentRequest?.scheduledAt,
+                      daysRemaining: state.currentRequest?.daysRemaining,
                       canCancel: state.currentRequest?.canCancel == true,
                       isLoading: state.isLoading,
                       onRefresh: notifier.refreshStatus,
@@ -236,6 +251,8 @@ class _AccountDeletionScreenState extends ConsumerState<AccountDeletionScreen> {
 class _ResultView extends StatelessWidget {
   final String status;
   final List<String> messages;
+  final DateTime? scheduledAt;
+  final int? daysRemaining;
   final bool canCancel;
   final bool isLoading;
   final VoidCallback onRefresh;
@@ -244,6 +261,8 @@ class _ResultView extends StatelessWidget {
   const _ResultView({
     required this.status,
     required this.messages,
+    this.scheduledAt,
+    this.daysRemaining,
     required this.canCancel,
     required this.isLoading,
     required this.onRefresh,
@@ -252,12 +271,14 @@ class _ResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isScheduled = status == 'scheduled';
     final isPending = status == 'pending_orders';
     final isCancelled = status == 'cancelled';
     final isCompleted = status == 'completed';
 
     const statusLabels = {
       'pending_verification': 'بانتظار التحقق',
+      'scheduled': 'مجدول للحذف خلال 30 يوماً',
       'pending_orders': 'بانتظار اكتمال الطلبات',
       'ready_for_deletion': 'جاهز للتنفيذ',
       'processing': 'جاري تنفيذ الحذف',
@@ -267,12 +288,19 @@ class _ResultView extends StatelessWidget {
     };
 
     final title = isCompleted
-        ? 'تم حذف الحساب بنجاح'
+        ? 'تم حذف الحساب نهائياً بنجاح'
+        : isScheduled
+        ? 'تم جدولة حذف حسابك بعد 30 يوماً'
         : isPending
         ? 'طلب الحذف بانتظار اكتمال الطلبات'
         : isCancelled
         ? 'تم إلغاء طلب حذف الحساب'
         : 'حالة طلب الحذف: ${statusLabels[status] ?? status}';
+
+    final localScheduled = scheduledAt?.toLocal();
+    final dateText = localScheduled != null
+        ? '${localScheduled.year}-${localScheduled.month.toString().padLeft(2, '0')}-${localScheduled.day.toString().padLeft(2, '0')}'
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -281,6 +309,16 @@ class _ResultView extends StatelessWidget {
           title,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
+        if (isScheduled) ...[
+          const SizedBox(height: 10),
+          Text(
+            dateText != null
+                ? 'سيتم حذف حسابك وبياناتك الشخصية نهائياً بتاريخ $dateText'
+                      '${daysRemaining != null ? ' (المتبقي: $daysRemaining يوم)' : ''}. '
+                      'إذا سجّلت الدخول مجدداً قبل هذا التاريخ سيُلغى طلب الحذف تلقائياً.'
+                : 'تم إيقاف حسابك وجدولته للحذف النهائي بعد 30 يوماً. إذا سجّلت الدخول مجدداً قبل انتهاء المدة سيُلغى طلب الحذف تلقائياً.',
+          ),
+        ],
         const SizedBox(height: 12),
         if (messages.isNotEmpty) ...[
           ...messages.map(
@@ -291,7 +329,7 @@ class _ResultView extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        if (isPending) ...[
+        if (isPending || isScheduled) ...[
           OutlinedButton(
             onPressed: isLoading ? null : onRefresh,
             child: const Text('تحديث الحالة'),

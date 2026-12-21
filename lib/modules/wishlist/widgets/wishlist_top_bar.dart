@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
+import 'package:rwnaqk_frontend/core/widgets/common/app_action_icon_button.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
 import 'package:rwnaqk_frontend/modules/wishlist/providers/wishlist_providers.dart';
 
@@ -20,13 +21,21 @@ class WishlistTopBar extends ConsumerWidget {
     final cartCount = ref.watch(cartProvider.select((s) => s.itemCount));
     final notifier = ref.read(wishlistProvider.notifier);
     final isDark = context.isDark;
+    final canPop = Navigator.of(context).canPop();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Top Header Row: Title + Count Badge + Quick Cart Button
+        // Top Header Row: Back + Title + Count Badge + Quick Cart Button
         Row(
           children: [
+            if (canPop) ...[
+              AppActionIconButton(
+                icon: Icons.arrow_back_ios_new_rounded,
+                onTap: () => Navigator.of(context).maybePop(),
+              ),
+              const SizedBox(width: 10),
+            ],
             // Title
             Text(
               title,

@@ -81,7 +81,8 @@ class AccountDeletionNotifier extends Notifier<AccountDeletionState> {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final request = await _repo.getStatus();
-      if (request.status == 'pending_orders' ||
+      if (request.status == 'scheduled' ||
+          request.status == 'pending_orders' ||
           request.status == 'ready_for_deletion') {
         state = state.copyWith(
           isLoading: false,
@@ -135,6 +136,7 @@ class AccountDeletionNotifier extends Notifier<AccountDeletionState> {
         code: code,
       );
       final alreadySubmitted =
+          res.request.status == 'scheduled' ||
           res.request.status == 'pending_orders' ||
           res.request.status == 'ready_for_deletion' ||
           res.request.status == 'processing';
@@ -176,7 +178,8 @@ class AccountDeletionNotifier extends Notifier<AccountDeletionState> {
         step: AccountDeletionStep.result,
       );
 
-      if (res.request.status == 'completed') {
+      if (res.request.status == 'scheduled' ||
+          res.request.status == 'completed') {
         await ref
             .read(authSessionProvider.notifier)
             .terminateDeletedAccountSession();

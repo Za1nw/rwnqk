@@ -5,6 +5,7 @@ import 'package:rwnaqk_frontend/core/di/core_providers.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/core/utils/app_filter_utils.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
+import 'package:rwnaqk_frontend/modules/catalog/models/products_listing_state.dart';
 import 'package:rwnaqk_frontend/modules/catalog/providers/catalog_providers.dart';
 import 'package:rwnaqk_frontend/modules/catalog/widgets/active_filters_strip.dart';
 import 'package:rwnaqk_frontend/modules/catalog/widgets/app_filter_sheet.dart';
@@ -20,10 +21,18 @@ import 'package:rwnaqk_frontend/modules/catalog/widgets/listing_top_bar.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_banner_item.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/banner_navigation.dart';
+import 'package:rwnaqk_frontend/modules/wishlist/providers/wishlist_providers.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
 class ProductsListingScreen extends ConsumerStatefulWidget {
-  const ProductsListingScreen({super.key});
+  final bool hasBottomNav;
+  final Map<String, dynamic>? initialArgs;
+
+  const ProductsListingScreen({
+    super.key,
+    this.hasBottomNav = false,
+    this.initialArgs,
+  });
 
   @override
   ConsumerState<ProductsListingScreen> createState() =>
@@ -33,6 +42,12 @@ class ProductsListingScreen extends ConsumerStatefulWidget {
 class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _initialized = false;
+  late final int _instanceId = identityHashCode(this);
+
+  NotifierProvider<ProductsListingNotifier, ProductsListingState>
+  get _listingProvider => widget.hasBottomNav
+      ? tabProductsListingProvider
+      : productsListingFamily(_instanceId);
 
   @override
   void initState() {
@@ -45,9 +60,11 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
     super.didChangeDependencies();
     if (!_initialized) {
       _initialized = true;
-      final args = ModalRoute.of(context)?.settings.arguments;
+      final args =
+          widget.initialArgs ?? ModalRoute.of(context)?.settings.arguments;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(productsListingProvider.notifier).initFromArgs(args);
+        if (!mounted) return;
+        ref.read(_listingProvider.notifier).initFromArgs(args);
       });
     }
   }
@@ -56,7 +73,7 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
     if (!_scrollController.hasClients) return;
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 240) {
-      ref.read(productsListingProvider.notifier).loadMore();
+      ref.read(_listingProvider.notifier).loadMore();
     }
   }
 
@@ -67,7 +84,7 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
   }
 
   Future<void> _openFilters(BuildContext context) async {
-    final state = ref.read(productsListingProvider);
+    final state = ref.read(_listingProvider);
     final repo = ref.read(productsRepositoryProvider);
     final result = await showModalBottomSheet<AppFilterResult>(
       context: context,
@@ -95,15 +112,15 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
     );
 
     if (result != null) {
-      ref.read(productsListingProvider.notifier).setFilter(result);
+      ref.read(_listingProvider.notifier).setFilter(result);
     }
   }
 
   Future<void> _openSort(BuildContext context) async {
-    final current = ref.read(productsListingProvider).sort;
+    final current = ref.read(_listingProvider).sort;
     final selected = await ListingSortSheet.show(context, current: current);
     if (selected != null) {
-      ref.read(productsListingProvider.notifier).setSort(selected);
+      ref.read(_listingProvider.notifier).setSort(selected);
     }
   }
 
@@ -126,9 +143,12 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(productsListingProvider);
-    final notifier = ref.read(productsListingProvider.notifier);
+    final state = ref.watch(_listingProvider);
+    final notifier = ref.read(_listingProvider.notifier);
     final cartCount = ref.watch(cartProvider.select((s) => s.itemCount));
+    final wishlistCount = widget.hasBottomNav
+        ? ref.watch(wishlistProvider.select((s) => s.itemCount))
+        : 0;
     final rawListingBanners = ref.watch(
       homeContentProvider.select(
         (s) => s.bannersFor(BannerPlacements.productsListing),
@@ -139,13 +159,15 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
       excludeCategoryId: state.categoryId,
     );
 
-    final currentCategoryInt = state.categoryId != null
-        ? int.tryParse(state.categoryId!)
-        : null;
-    final subcategoriesAsync = currentCategoryInt != null
-        ? ref.watch(listingSubcategoriesProvider(currentCategoryInt))
-        : null;
-    final subcategories = subcategoriesAsync?.value ?? const [];
+    final activeParentId = state.categoryPath.isNotEmpty
+        ? state.categoryPath.last.id
+        : (state.selectedLeafCategoryId == null && state.categoryId != null
+              ? int.tryParse(state.categoryId!)
+              : null);
+    final outerCategoriesAsync = activeParentId != null
+        ? ref.watch(listingSubcategoriesProvider(activeParentId))
+        : ref.watch(listingRootCategoriesProvider);
+    final outerCategories = outerCategoriesAsync.value ?? const [];
 
     final isLoading = state.isLoading;
     final error = state.errorMessage;
@@ -157,7 +179,8 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
         listingBanners.isNotEmpty &&
         error == null;
 
-    final hasExperienceHeader = ListingExperienceHeader.supports(state.source);
+    final hasExperienceHeader =
+        !widget.hasBottomNav && ListingExperienceHeader.supports(state.source);
 
     return Scaffold(
       backgroundColor: context.background,
@@ -196,20 +219,36 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
                         ListingTopBar(
                           title: state.title,
                           cartCount: cartCount,
+                          wishlistCount: wishlistCount,
+                          showWishlistInsteadOfCart: widget.hasBottomNav,
+                          showBackButton: !widget.hasBottomNav,
                           onBack: () => Navigator.of(context).pop(),
                           onSearch: () => AppNav.toNamed(AppRoutes.search),
                           onCart: () => AppNav.toNamed(AppRoutes.cart),
+                          onWishlist: () => AppNav.toNamed(AppRoutes.wishlist),
                         ),
-                      if (subcategories.isNotEmpty)
+                      if (outerCategories.isNotEmpty ||
+                          state.categoryPath.isNotEmpty ||
+                          outerCategoriesAsync.isLoading)
                         SliverToBoxAdapter(
                           child: ListingSubcategoriesBar(
-                            categories: subcategories,
-                            onSelect: (cat) {
-                              notifier.selectCategory(
-                                cat.id.toString(),
-                                title: cat.name,
-                              );
-                            },
+                            categories: outerCategories,
+                            showAllPill: true,
+                            showBackButton: state.categoryPath.isNotEmpty,
+                            isLoading: outerCategoriesAsync.isLoading,
+                            selectedCategoryId: state.selectedLeafCategoryId,
+                            onSelect: notifier.onOuterCategoryTap,
+                            onSelectAll: notifier.onOuterAllCategoriesTap,
+                            onBack: notifier.onOuterCategoryBack,
+                          ),
+                        ),
+                      if (showListingBanners)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 6, bottom: 8),
+                            child: ListingBannersSlider(
+                              banners: listingBanners,
+                            ),
                           ),
                         ),
                       SliverToBoxAdapter(
@@ -244,15 +283,6 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
                           ),
                         ),
                       const SliverToBoxAdapter(child: SizedBox(height: 8)),
-                      if (showListingBanners)
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 14),
-                            child: ListingBannersSlider(
-                              banners: listingBanners,
-                            ),
-                          ),
-                        ),
                       if (isLoading)
                         const ListingSkeletonSliver()
                       else if (error != null)
@@ -274,7 +304,11 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
                         ListingLoadingMoreSliver(
                           isLoadingMore: state.isLoadingMore,
                         ),
-                      const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: widget.hasBottomNav ? 110 : 24,
+                        ),
+                      ),
                     ],
                   ),
                 ),

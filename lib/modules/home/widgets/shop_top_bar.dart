@@ -22,6 +22,8 @@ class ShopTopBar extends StatelessWidget {
   final VoidCallback? onLocationTap;
   final VoidCallback? onNotifications;
   final int unreadNotificationsCount;
+  final VoidCallback? onWishlist;
+  final int wishlistCount;
   final VoidCallback? onCart;
   final int cartCount;
 
@@ -41,6 +43,8 @@ class ShopTopBar extends StatelessWidget {
     this.onLocationTap,
     this.onNotifications,
     this.unreadNotificationsCount = 0,
+    this.onWishlist,
+    this.wishlistCount = 0,
     this.onCart,
     this.cartCount = 0,
   });
@@ -194,6 +198,14 @@ class ShopTopBar extends StatelessWidget {
                   onTap: onNotifications!,
                   badgeCount: unreadNotificationsCount,
                 ),
+              if (onWishlist != null) ...[
+                const SizedBox(width: 8),
+                _HeaderBadgeIconButton(
+                  icon: Icons.favorite_border_rounded,
+                  onTap: onWishlist!,
+                  badgeCount: wishlistCount,
+                ),
+              ],
               if (onCart != null) ...[
                 const SizedBox(width: 8),
                 _HeaderBadgeIconButton(

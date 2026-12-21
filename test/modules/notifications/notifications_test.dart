@@ -585,10 +585,10 @@ void main() {
     expect(lastPushed?.name, AppRoutes.collectionDetails);
     expect(lastPushed?.arguments, 'summer-sale');
 
-    // 4. order -> AppRoutes.orderDetails with order argument
+    // 4. order -> AppRoutes.orderTracking with order argument
     await service.openItem(orderItem);
     await tester.pumpAndSettle();
-    expect(lastPushed?.name, AppRoutes.orderDetails);
+    expect(lastPushed?.name, AppRoutes.orderTracking);
     expect(lastPushed?.arguments, order);
 
     // 5. cart -> tab index 3 on mainNavigationProvider

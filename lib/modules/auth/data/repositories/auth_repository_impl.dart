@@ -100,6 +100,7 @@ class AuthRepositoryImpl implements IAuthRepository {
       return LoginResult(
         isSuccess: token != null && token.isNotEmpty,
         requiresTwoFactor: false,
+        deletionCancelled: data['deletion_cancelled'] == true,
         message: data['message'] as String?,
         token: token,
         customer: customer,

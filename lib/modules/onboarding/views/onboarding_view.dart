@@ -3,21 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
-import 'package:rwnaqk_frontend/core/constants/app_dimensions.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/core/services/auth/providers/auth_session_providers.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_button.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_toggles.dart';
-import 'package:rwnaqk_frontend/modules/auth/widgets/auth_blob_background.dart';
 import 'package:rwnaqk_frontend/modules/onboarding/controllers/onboarding_service.dart';
 import 'package:rwnaqk_frontend/modules/onboarding/providers/onboarding_providers.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
-/// شاشة التهيئة الترحيبية للعميل [OnboardingScreen].
-///
-/// تمت هجرتها بنجاح إلى Riverpod 3 مع الحفاظ التام على دورة حياة المتحكمات والتصميم.
+/// شاشة التهيئة الترحيبية [OnboardingScreen] بتصميم القوس البوتيكي وحركة انتقال ثلاثية الأبعاد 3D.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -28,11 +24,36 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   late final PageController _pageCtrl;
   int _pageIndex = 0;
+  bool _didPrecache = false;
 
   @override
   void initState() {
     super.initState();
     _pageCtrl = PageController();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didPrecache) return;
+    _didPrecache = true;
+
+    final slides = ref.read(onboardingServiceProvider).slides;
+    for (final slide in slides) {
+      for (final path in [slide.lightImageAsset, slide.darkImageAsset]) {
+        precacheImage(
+          ResizeImage.resizeIfNeeded(1024, null, AssetImage(path)),
+          context,
+        );
+      }
+    }
+
+    for (final logoPath in const [
+      'assets/logos/light/Primary Logo.png',
+      'assets/logos/dark/Primary Logo.png',
+    ]) {
+      precacheImage(AssetImage(logoPath), context);
+    }
   }
 
   @override
@@ -59,8 +80,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
 
     _pageCtrl.nextPage(
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOut,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -92,276 +113,176 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       currentIndex: _pageIndex,
       totalSlides: slides.length,
     );
+    final isDark = context.isDark;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return Scaffold(
       backgroundColor: context.background,
       body: SafeArea(
-        child: AuthBlobBackground(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppDimensions.radius24),
-              child: Material(
-                color: Colors.transparent,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: context.card.withValues(
-                      alpha: context.isDark ? .76 : .86,
-                    ),
-                    borderRadius: BorderRadius.circular(AppDimensions.radius24),
-                    border: Border.all(
-                      color: context.border.withValues(
-                        alpha: context.isDark ? .30 : .50,
-                      ),
-                    ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final h = constraints.maxHeight;
+            final isLandscape = w > h && w >= 480;
+            final hPadding = w >= 720 ? 36.0 : 22.0;
+
+            return Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: hPadding,
+                    vertical: isLandscape ? 4 : 10,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                    child: Column(
-                      children: [
-                        _TopBar(isLast: isLast, onSkip: _onSkip),
-                        const SizedBox(height: 8),
-                        Expanded(
-                          child: _Content(
-                            pageCtrl: _pageCtrl,
-                            slides: slides,
-                            onPageChanged: _onPageChanged,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        _BottomBar(
-                          pageIndex: _pageIndex,
-                          totalSlides: slides.length,
-                          isLast: isLast,
-                          onNext: () => _onNext(isLast),
-                          onHaveAccount: _onHaveAccount,
-                        ),
-                      ],
-                    ),
+                  child: _TopHeader(isLast: isLast, onSkip: _onSkip),
+                ),
+                Expanded(
+                  child: PageView.builder(
+                    controller: _pageCtrl,
+                    onPageChanged: _onPageChanged,
+                    itemCount: slides.length,
+                    clipBehavior: Clip.none,
+                    physics: const BouncingScrollPhysics(),
+                    itemBuilder: (context, index) {
+                      final slideWidget = _ArchOnboardingSlide(
+                        slide: slides[index],
+                        isDark: isDark,
+                      );
+
+                      return AnimatedBuilder(
+                        animation: _pageCtrl,
+                        child: slideWidget,
+                        builder: (context, child) {
+                          double diff = 0.0;
+                          if (_pageCtrl.hasClients &&
+                              _pageCtrl.position.haveDimensions) {
+                            diff =
+                                (_pageCtrl.page ??
+                                    _pageIndex.toDouble()) -
+                                index;
+                          } else {
+                            diff = (_pageIndex - index).toDouble();
+                          }
+
+                          final clamped = diff.clamp(-1.0, 1.0);
+                          final absDiff = clamped.abs();
+                          final rtlSign = isRtl ? -1.0 : 1.0;
+
+                          final scale = (1.0 - (absDiff * 0.12))
+                              .clamp(0.88, 1.0);
+                          final rotationY =
+                              clamped * -0.35 * rtlSign;
+                          final translationX =
+                              clamped * 24.0 * rtlSign;
+                          final opacity = (1.0 - (absDiff * 0.35))
+                              .clamp(0.5, 1.0);
+
+                          final matrix = Matrix4.identity()
+                            ..setEntry(3, 2, 0.0014)
+                            ..multiply(
+                              Matrix4.translationValues(
+                                translationX,
+                                0.0,
+                                0.0,
+                              ),
+                            )
+                            ..multiply(Matrix4.rotationY(rotationY))
+                            ..multiply(
+                              Matrix4.diagonal3Values(
+                                scale,
+                                scale,
+                                1.0,
+                              ),
+                            );
+
+                          return Transform(
+                            transform: matrix,
+                            alignment: Alignment.center,
+                            child: Opacity(
+                              opacity: opacity,
+                              child: child,
+                            ),
+                          );
+                        },
+                      );
+                    },
                   ),
                 ),
-              ),
-            ),
-          ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    hPadding,
+                    isLandscape ? 4 : 10,
+                    hPadding,
+                    isLandscape ? 8 : 20,
+                  ),
+                  child: _BottomControls(
+                    pageIndex: _pageIndex,
+                    totalSlides: slides.length,
+                    isLast: isLast,
+                    isCompact: isLandscape,
+                    onNext: () => _onNext(isLast),
+                    onHaveAccount: _onHaveAccount,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
   }
 }
 
-/// الشريط العلوي: أزرار التبديل + زر التخطي
-class _TopBar extends StatelessWidget {
+class _TopHeader extends StatelessWidget {
   final bool isLast;
   final VoidCallback onSkip;
 
-  const _TopBar({required this.isLast, required this.onSkip});
+  const _TopHeader({required this.isLast, required this.onSkip});
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+
     return Row(
       children: [
         const AppToggles(alignment: Alignment.centerLeft, enableShadow: false),
         const SizedBox(width: 8),
         Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                Tk.onboardingTitle.tr,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: context.foreground,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              Text(
-                Tk.onboardingSubtitle.tr,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: context.mutedForeground,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 4),
-        if (!isLast)
-          TextButton(
-            onPressed: onSkip,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 40),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              splashFactory: NoSplash.splashFactory,
-              foregroundColor: context.mutedForeground,
-            ),
-            child: Text(
-              Tk.onboardingSkip.tr,
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// المحتوى الرئيسي: PageView للشرائح
-class _Content extends StatelessWidget {
-  final PageController pageCtrl;
-  final List<OnboardingSlide> slides;
-  final ValueChanged<int> onPageChanged;
-
-  const _Content({
-    required this.pageCtrl,
-    required this.slides,
-    required this.onPageChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, c) {
-        final h = c.maxHeight;
-
-        final compact = h < 520;
-        final veryCompact = h < 360;
-        final iconSize = veryCompact ? 84.0 : (compact ? 112.0 : 148.0);
-        final innerSize = veryCompact ? 64.0 : (compact ? 88.0 : 116.0);
-        final titleSize = veryCompact ? 22.0 : (compact ? 25.0 : 30.0);
-        final subSize = veryCompact ? 12.5 : (compact ? 13.5 : 15.0);
-
-        return PageView.builder(
-          controller: pageCtrl,
-          onPageChanged: onPageChanged,
-          itemCount: slides.length,
-          physics: const BouncingScrollPhysics(),
-          itemBuilder: (_, i) {
-            final s = slides[i];
-
-            return _OnboardingPage(
-              icon: s.icon,
-              title: s.titleKey.tr,
-              subtitle: s.subtitleKey.tr,
-              step:
-                  '${(i + 1).toString().padLeft(2, '0')} / ${slides.length.toString().padLeft(2, '0')}',
-              availableHeight: h,
-              veryCompact: veryCompact,
-              iconWrap: iconSize,
-              iconInner: innerSize,
-              titleSize: titleSize,
-              subtitleSize: subSize,
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class _OnboardingPage extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String step;
-  final double availableHeight;
-  final bool veryCompact;
-
-  final double iconWrap;
-  final double iconInner;
-  final double titleSize;
-  final double subtitleSize;
-
-  const _OnboardingPage({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.step,
-    required this.availableHeight,
-    required this.veryCompact,
-    required this.iconWrap,
-    required this.iconInner,
-    required this.titleSize,
-    required this.subtitleSize,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: availableHeight),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
+          child: Center(
+            child: IndexedStack(
+              index: isDark ? 1 : 0,
+              alignment: Alignment.center,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: context.primary.withValues(
-                      alpha: context.isDark ? .18 : .08,
-                    ),
-                    borderRadius: BorderRadius.circular(30),
-                    border: Border.all(
-                      color: context.primary.withValues(
-                        alpha: context.isDark ? .28 : .16,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Text(
-                          step,
-                          style: TextStyle(
-                            color: context.primary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: .7,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: veryCompact ? 8 : 14),
-                _IconBadge(icon: icon, size: iconWrap, inner: iconInner),
-                SizedBox(height: veryCompact ? 14 : 22),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: titleSize,
-                    fontWeight: FontWeight.w900,
-                    color: context.foreground,
-                    height: 1.10,
-                  ),
-                ),
-                SizedBox(height: veryCompact ? 8 : 12),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(
-                    subtitle,
-                    textAlign: TextAlign.center,
-                    maxLines: 3,
+                Image.asset(
+                  'assets/logos/light/Primary Logo.png',
+                  height: 34,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => Text(
+                    Tk.onboardingTitle.tr,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: subtitleSize,
-                      height: 1.55,
-                      color: context.mutedForeground,
-                      fontWeight: FontWeight.w600,
+                      color: context.primary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: 'Cairo',
+                    ),
+                  ),
+                ),
+                Image.asset(
+                  'assets/logos/dark/Primary Logo.png',
+                  height: 34,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => Text(
+                    Tk.onboardingTitle.tr,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.primary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: 'Cairo',
                     ),
                   ),
                 ),
@@ -369,128 +290,248 @@ class _OnboardingPage extends StatelessWidget {
             ),
           ),
         ),
-      ),
+        const SizedBox(width: 8),
+        if (!isLast)
+          TextButton(
+            onPressed: onSkip,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(999),
+                side: BorderSide(
+                  color: context.border.withValues(alpha: 0.6),
+                ),
+              ),
+              backgroundColor: context.card.withValues(
+                alpha: isDark ? 0.6 : 0.9,
+              ),
+              foregroundColor: context.mutedForeground,
+            ),
+            child: Text(
+              Tk.onboardingSkip.tr,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                fontFamily: 'Cairo',
+              ),
+            ),
+          )
+        else
+          const SizedBox(width: 56),
+      ],
     );
   }
 }
 
-class _IconBadge extends StatelessWidget {
-  final IconData icon;
-  final double size;
-  final double inner;
+class _ArchOnboardingSlide extends StatelessWidget {
+  final OnboardingSlide slide;
+  final bool isDark;
 
-  const _IconBadge({
-    required this.icon,
-    required this.size,
-    required this.inner,
+  const _ArchOnboardingSlide({
+    required this.slide,
+    required this.isDark,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: BrandGradients.royalBurgundy,
-        border: Border.all(
-          color: BrandColors.gold.withValues(alpha: context.isDark ? .62 : .48),
-          width: 1.4,
-        ),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: inner,
-            height: inner,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: .08),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: .20),
-                width: 1.2,
+    // Use the constructor parameter directly - no context.isDark queries
+    // This prevents image flicker/disappear when switching between light/dark modes
+    final bool useDark = isDark;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final available = constraints.maxHeight;
+        final isLandscape =
+            constraints.maxWidth > available && constraints.maxWidth >= 480;
+        final isCompact = available < 460;
+        final titleSize = isLandscape ? 23.0 : (isCompact ? 24.0 : 26.0);
+        final subtitleSize = isLandscape ? 14.5 : (isCompact ? 15.0 : 16.0);
+        final gapAfterImage = isCompact ? 12.0 : 18.0;
+        final bottomGap = isCompact ? 10.0 : 20.0;
+
+        final imageWidget = IndexedStack(
+          index: useDark ? 1 : 0,
+          alignment: Alignment.center,
+          sizing: StackFit.expand,
+          children: [
+            Image.asset(
+              slide.lightImageAsset,
+              fit: BoxFit.contain,
+              cacheWidth: 1024,
+              gaplessPlayback: true,
+            ),
+            Image.asset(
+              slide.darkImageAsset,
+              fit: BoxFit.contain,
+              cacheWidth: 1024,
+              gaplessPlayback: true,
+            ),
+          ],
+        );
+
+        final textWidget = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment:
+              isLandscape ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          children: [
+            Text(
+              slide.titleKey.tr,
+              textAlign: isLandscape ? TextAlign.start : TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: useDark ? Colors.white : const Color(0xFF1A1018),
+                fontSize: titleSize,
+                fontWeight: FontWeight.w800,
+                fontFamily: 'Cairo',
+                height: 1.3,
               ),
             ),
-            child: Icon(icon, color: BrandColors.gold, size: inner * 0.48),
+            const SizedBox(height: 10),
+            Text(
+              slide.subtitleKey.tr,
+              textAlign: isLandscape ? TextAlign.start : TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: useDark
+                    ? Colors.white.withValues(alpha: 0.72)
+                    : const Color(0xFF5A5258),
+                fontSize: subtitleSize,
+                fontWeight: FontWeight.w500,
+                fontFamily: 'Cairo',
+                height: 1.55,
+              ),
+            ),
+          ],
+        );
+
+        if (isLandscape) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  flex: 5,
+                  child: imageWidget,
+                ),
+                const SizedBox(width: 24),
+                Expanded(
+                  flex: 5,
+                  child: Center(
+                    child: SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: textWidget,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: imageWidget,
+                ),
+              ),
+              SizedBox(height: gapAfterImage),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: textWidget,
+              ),
+              SizedBox(height: bottomGap),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
-/// الشريط السفلي: نقاط المؤشر + زر الإجراء الرئيسي + رابط تسجيل الدخول
-class _BottomBar extends StatelessWidget {
+class _BottomControls extends StatelessWidget {
   final int pageIndex;
   final int totalSlides;
   final bool isLast;
+  final bool isCompact;
   final VoidCallback onNext;
   final VoidCallback onHaveAccount;
 
-  const _BottomBar({
+  const _BottomControls({
     required this.pageIndex,
     required this.totalSlides,
     required this.isLast,
+    required this.isCompact,
     required this.onNext,
     required this.onHaveAccount,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final activeColor = isDark ? BrandColors.gold : BrandColors.burgundy;
+
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        _Dots(count: totalSlides, index: pageIndex),
-        const SizedBox(height: 14),
-        AppButton(
-          text: (isLast ? Tk.onboardingGetStarted : Tk.onboardingNext).tr,
-          onPressed: onNext,
-          enableShadow: false,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(totalSlides, (i) {
+            final active = i == pageIndex;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              margin: const EdgeInsetsDirectional.only(end: 6),
+              width: active ? 24 : 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: active
+                    ? activeColor
+                    : context.border.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(999),
+              ),
+            );
+          }),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: isCompact ? 8 : 14),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: AppButton(
+            text: (isLast ? Tk.onboardingGetStarted : Tk.onboardingNext).tr,
+            onPressed: onNext,
+            enableShadow: true,
+          ),
+        ),
+        SizedBox(height: isCompact ? 2 : 6),
         TextButton(
           onPressed: onHaveAccount,
           style: TextButton.styleFrom(
             foregroundColor: context.mutedForeground,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            minimumSize: isCompact ? const Size(0, 32) : null,
+            tapTargetSize:
+                isCompact ? MaterialTapTargetSize.shrinkWrap : null,
+            padding: EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: isCompact ? 4 : 6,
+            ),
           ),
           child: Text(
             Tk.onboardingHaveAccount.tr,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              fontFamily: 'Cairo',
+            ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _Dots extends StatelessWidget {
-  final int count;
-  final int index;
-
-  const _Dots({required this.count, required this.index});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: List.generate(count, (i) {
-        final active = i == index;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          margin: const EdgeInsetsDirectional.only(end: 7),
-          width: active ? 22 : 7,
-          height: 7,
-          decoration: BoxDecoration(
-            color: active
-                ? context.primary
-                : context.border.withValues(alpha: .55),
-            borderRadius: BorderRadius.circular(99),
-          ),
-        );
-      }),
     );
   }
 }

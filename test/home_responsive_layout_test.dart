@@ -58,7 +58,44 @@ void main() {
 
         final pageViewSize = tester.getSize(find.byType(PageView));
         expect(pageViewSize.width, lessThanOrEqualTo(680));
-        expect(pageViewSize.height, inInclusiveRange(180, 270));
+        expect(pageViewSize.height, inInclusiveRange(168, 210));
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'BannerCarousel renders long badge, 2-line title and subtitle on compact 360px phone without overflow',
+      (tester) async {
+        const denseBanner = [
+          HomeBannerItem(
+            id: 'dense-1',
+            titleKey: 'تشكيلة الموسم الفاخرة بخصومات استثنائية',
+            subtitleKey: 'تسوقي الآن واستمتعي بعروض حصرية لفترة محدودة جداً',
+            badgeKey: 'عرض حصري',
+            imageUrl: '',
+            placements: [BannerPlacements.homeTop],
+          ),
+        ];
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Scaffold(
+                body: SizedBox(
+                  width: 324,
+                  child: BannerCarousel(
+                    items: denseBanner,
+                    index: 0,
+                    onChanged: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
         expect(tester.takeException(), isNull);
       },
     );

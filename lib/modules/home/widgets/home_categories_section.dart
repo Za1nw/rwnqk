@@ -9,11 +9,16 @@ import 'package:rwnaqk_frontend/modules/home/widgets/home_layout.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/home_skeletons.dart';
 
 class HomeCategoriesSection extends ConsumerWidget {
+  static const int maxHomeCategories = 8;
+
   const HomeCategoriesSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(homeContentProvider.select((s) => s.categories));
+    final visibleCategories = categories.length > maxHomeCategories
+        ? categories.take(maxHomeCategories).toList()
+        : categories;
     final isLoading = ref.watch(
       homeContentProvider.select((s) => s.isSectionLoading(HomeSection.categories)),
     );
@@ -30,8 +35,8 @@ class HomeCategoriesSection extends ConsumerWidget {
         const SizedBox(height: HomeLayout.innerGap),
         if (isLoading && categories.isEmpty)
           const HomeCategoriesSkeleton()
-        else if (categories.isNotEmpty)
-          CategoryGrid(items: categories, onTap: notifier.openCategory)
+        else if (visibleCategories.isNotEmpty)
+          CategoryGrid(items: visibleCategories, onTap: notifier.openCategory)
         else
           HomeSectionEmptyWidget(
             message: 'لا توجد تصنيفات متاحة حالياً',

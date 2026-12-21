@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(Tk.navHome.tr), findsOneWidget);
-    expect(find.text(Tk.navWishlist.tr), findsOneWidget);
+    expect(find.text('منتجاتنا'), findsOneWidget);
     expect(find.text(Tk.navOrders.tr), findsOneWidget);
     expect(find.text(Tk.cartTitle.tr), findsOneWidget);
     expect(find.text(Tk.navAccount.tr), findsOneWidget);
@@ -51,7 +51,6 @@ void main() {
           child: Scaffold(
             bottomNavigationBar: AppBottomNav(
               currentIndex: 1,
-              wishlistBadgeCount: 3,
               cartBadgeCount: 12,
               onChanged: (_) {},
             ),
@@ -62,8 +61,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text(Tk.navWishlist.tr), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
+    expect(find.text('منتجاتنا'), findsOneWidget);
+    expect(find.text(Tk.navOrders.tr), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
   });
 
@@ -77,7 +76,6 @@ void main() {
           home: Scaffold(
             bottomNavigationBar: AppBottomNav(
               currentIndex: 3,
-              wishlistBadgeCount: 2,
               cartBadgeCount: 5,
               onChanged: (_) {},
             ),
@@ -92,11 +90,11 @@ void main() {
       expect(homeSemantics.flagsCollection.isSelected, Tristate.isFalse);
       expect(homeSemantics.flagsCollection.isButton, isTrue);
 
-      final wishlistSemantics = tester.getSemantics(
-        find.bySemanticsLabel('${Tk.navWishlist.tr} (2)'),
+      final ordersSemantics = tester.getSemantics(
+        find.bySemanticsLabel(Tk.navOrders.tr),
       );
-      expect(wishlistSemantics.flagsCollection.isSelected, Tristate.isFalse);
-      expect(wishlistSemantics.flagsCollection.isButton, isTrue);
+      expect(ordersSemantics.flagsCollection.isSelected, Tristate.isFalse);
+      expect(ordersSemantics.flagsCollection.isButton, isTrue);
 
       final cartSemantics = tester.getSemantics(
         find.bySemanticsLabel('${Tk.cartTitle.tr} (5)'),

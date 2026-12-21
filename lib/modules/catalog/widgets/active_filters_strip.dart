@@ -233,7 +233,7 @@ class ActiveFiltersStrip extends StatelessWidget {
       chips.add(
         _StripChipData(
           label:
-              '\$${filter.priceRange.start.toInt()} - \$${filter.priceRange.end.toInt()}',
+              '${filter.priceRange.start.toInt()} - ${filter.priceRange.end.toInt()} ر.ي',
           onRemove: () => _applyOrClear(
             filter.copyWith(priceRange: RangeValues(minBound, maxBound)),
           ),

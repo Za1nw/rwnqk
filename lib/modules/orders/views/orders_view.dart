@@ -7,6 +7,7 @@ import 'package:rwnaqk_frontend/core/services/auth/providers/auth_session_provid
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_breakpoints.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
+import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
 import 'package:rwnaqk_frontend/modules/orders/providers/orders_providers.dart';
 import 'package:rwnaqk_frontend/modules/orders/widgets/order_card.dart';
 import 'package:rwnaqk_frontend/modules/orders/widgets/orders_filter_tabs.dart';
@@ -14,7 +15,9 @@ import 'package:rwnaqk_frontend/routes/app_route_args.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
 class OrdersScreen extends ConsumerStatefulWidget {
-  const OrdersScreen({super.key});
+  final bool hasBottomNav;
+
+  const OrdersScreen({super.key, this.hasBottomNav = false});
 
   @override
   ConsumerState<OrdersScreen> createState() => _OrdersScreenState();
@@ -31,6 +34,13 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         ref.read(ordersProvider.notifier).loadOrders();
       }
     });
+  }
+
+  void _browseProducts(BuildContext context) {
+    ref.read(mainNavigationProvider.notifier).changeTab(1);
+    if (!widget.hasBottomNav && Navigator.of(context).canPop()) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
   }
 
   @override
@@ -139,7 +149,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                             ? const Center(child: CircularProgressIndicator())
                             : filteredOrders.isEmpty
                             ? _OrdersEmptyState(
-                                onExplore: () => AppNav.toNamed(AppRoutes.main),
+                                onExplore: () => _browseProducts(context),
                               )
                             : cols == 1
                             ? ListView.separated(

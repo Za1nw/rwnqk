@@ -226,6 +226,15 @@ class LoginFormNotifier extends Notifier<LoginFormState> {
         );
       }
 
+      if (result.deletionCancelled) {
+        AppNotifier.success(
+          result.message?.trim().isNotEmpty == true
+              ? result.message!.trim()
+              : 'تم تسجيل الدخول وإلغاء طلب حذف حسابك بنجاح، وعاد حسابك نشطاً.',
+          isKey: false,
+        );
+      }
+
       _navigateAfterSuccessfulAuth();
     } catch (error) {
       AppNotifier.errorFrom(error);
@@ -1045,6 +1054,15 @@ class TwoFactorChallengeFlowNotifier extends Notifier<TwoFactorChallengeState> {
             'تم تسجيل الدخول، لكن لم نتمكن من حفظ الدخول بالبصمة.',
           );
         }
+      }
+
+      if (result.deletionCancelled) {
+        AppNotifier.success(
+          result.message?.trim().isNotEmpty == true
+              ? result.message!.trim()
+              : 'تم تسجيل الدخول وإلغاء طلب حذف حسابك بنجاح، وعاد حسابك نشطاً.',
+          isKey: false,
+        );
       }
 
       _navigateAfterSuccessfulAuth();

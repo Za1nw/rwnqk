@@ -431,7 +431,7 @@ class FcmNotificationService {
         final order = await ref.read(ordersRepositoryProvider).getOrderById(id);
         if (order == null) throw StateError('Order unavailable');
         return NotificationDestination(
-          AppRoutes.orderDetails,
+          AppRoutes.orderTracking,
           arguments: order,
         );
       default:

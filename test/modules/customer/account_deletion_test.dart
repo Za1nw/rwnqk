@@ -130,4 +130,21 @@ void main() {
     expect(await notifier.requestOtp('771234567'), isFalse);
     expect(container.read(accountDeletionProvider).errorMessage, isNotNull);
   });
+
+  test('AccountDeletionRequestModel parses scheduled_at and days_remaining', () {
+    final model = AccountDeletionRequestModel.fromJson({
+      'id': 5,
+      'status': 'scheduled',
+      'blocked_reasons': ['active_orders'],
+      'blocking_messages': ['يوجد طلبات حالية.'],
+      'can_cancel': true,
+      'scheduled_at': '2027-01-19T12:00:00Z',
+      'days_remaining': 30,
+    });
+
+    expect(model.status, 'scheduled');
+    expect(model.daysRemaining, 30);
+    expect(model.scheduledAt, DateTime.utc(2027, 1, 19, 12));
+    expect(model.canCancel, isTrue);
+  });
 }
