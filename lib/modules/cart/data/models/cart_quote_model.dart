@@ -15,6 +15,7 @@ class CartQuoteModel {
     required this.couponDiscountTotal,
     required this.shippingFee,
     required this.grandTotal,
+    this.deliveryCompanies = const [],
     this.deliveryOptions = const [],
     this.selectedDeliveryType,
     required this.shippingOptions,
@@ -37,6 +38,7 @@ class CartQuoteModel {
   final double couponDiscountTotal;
   final double shippingFee;
   final double grandTotal;
+  final List<CartDeliveryCompanyModel> deliveryCompanies;
   final List<CartDeliveryOptionModel> deliveryOptions;
   final CartDeliveryOptionModel? selectedDeliveryType;
   final List<CartShippingOptionModel> shippingOptions;
@@ -50,6 +52,39 @@ class CartQuoteModel {
   double get effectiveGrossSubtotal => grossSubtotal ?? subtotal;
 
   CartDeliveryOptionModel? get activeDeliveryOption => selectedDeliveryType;
+
+  /// الشركات المؤهلة لتغطية العنوان، مع تجميع احتياطي من deliveryOptions عند غياب الحقل من خادم قديم
+  List<CartDeliveryCompanyModel> get effectiveDeliveryCompanies {
+    if (deliveryCompanies.isNotEmpty) return deliveryCompanies;
+    if (deliveryOptions.isEmpty) return const [];
+
+    final grouped = <int, List<CartDeliveryOptionModel>>{};
+    for (final option in deliveryOptions) {
+      grouped.putIfAbsent(option.logisticId, () => []).add(option);
+    }
+
+    return grouped.entries.map((entry) {
+      final types = entry.value;
+      final first = types.first;
+      return CartDeliveryCompanyModel(
+        logisticId: first.logisticId,
+        logisticName: first.logisticName.trim().isEmpty
+            ? first.displayName
+            : first.logisticName,
+        featureImage: first.logisticImage ?? '',
+        typesCount: types.length,
+        hasMultipleTypes: types.length > 1,
+        defaultDeliveryTypeId: first.deliveryTypeId,
+        shippingFeeFinal: first.shippingFeeFinal,
+        formattedFee: first.shippingFeeFinal <= 0
+            ? 'مجاناً'
+            : '${first.shippingFeeFinal} ${first.currencySymbol}',
+        durationText: first.formattedDuration,
+        durationMinutes: first.minDuration > 0 ? first.minDuration : 0,
+        deliveryTypes: types,
+      );
+    }).toList();
+  }
 
   factory CartQuoteModel.fromJson(Map<String, dynamic> json) {
     final subtotal = _toDouble(json['subtotal']);
@@ -86,6 +121,12 @@ class CartQuoteModel {
       couponDiscountTotal: _toDouble(json['coupon_discount_total']),
       shippingFee: _toDouble(json['shipping_fee']),
       grandTotal: _toDouble(json['grand_total']),
+      deliveryCompanies:
+          (json['delivery_companies'] as List<dynamic>?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(CartDeliveryCompanyModel.fromJson)
+              .toList() ??
+          const [],
       deliveryOptions:
           (json['delivery_options'] as List<dynamic>?)
               ?.whereType<Map<String, dynamic>>()
@@ -218,6 +259,7 @@ class CartDeliveryOptionModel {
     required this.deliveryTypeId,
     required this.logisticId,
     required this.logisticName,
+    this.logisticImage,
     required this.code,
     required this.displayName,
     required this.pricingType,
@@ -241,6 +283,7 @@ class CartDeliveryOptionModel {
   final int deliveryTypeId;
   final int logisticId;
   final String logisticName;
+  final String? logisticImage;
   final String code;
   final String displayName;
   final String pricingType;
@@ -283,6 +326,7 @@ class CartDeliveryOptionModel {
           int.tryParse(json['delivery_type_id']?.toString() ?? '0') ?? 0,
       logisticId: int.tryParse(json['logistic_id']?.toString() ?? '0') ?? 0,
       logisticName: (json['logistic_name'] ?? '').toString(),
+      logisticImage: json['logistic_image']?.toString(),
       code: (json['code'] ?? '').toString(),
       displayName: (json['display_name'] ?? fallbackName).toString(),
       pricingType: (json['pricing_type'] ?? 'fixed').toString(),
@@ -318,6 +362,7 @@ class CartDeliveryOptionModel {
     'delivery_type_id': deliveryTypeId,
     'logistic_id': logisticId,
     'logistic_name': logisticName,
+    'logistic_image': logisticImage,
     'code': code,
     'display_name': displayName,
     'pricing_type': pricingType,
@@ -337,6 +382,70 @@ class CartDeliveryOptionModel {
     'currency_code': currencyCode,
     'currency_symbol': currencySymbol,
   };
+}
+
+/// شركة توصيل مجمّعة من السيرفر ضمن delivery_companies لتسهيل العرض حسب المنطقة
+class CartDeliveryCompanyModel {
+  const CartDeliveryCompanyModel({
+    required this.logisticId,
+    required this.logisticName,
+    required this.featureImage,
+    required this.typesCount,
+    required this.hasMultipleTypes,
+    required this.defaultDeliveryTypeId,
+    required this.shippingFeeFinal,
+    required this.formattedFee,
+    required this.durationText,
+    required this.durationMinutes,
+    required this.deliveryTypes,
+  });
+
+  final int logisticId;
+  final String logisticName;
+  final String featureImage;
+  final int typesCount;
+  final bool hasMultipleTypes;
+  final int defaultDeliveryTypeId;
+  final double shippingFeeFinal;
+  final String formattedFee;
+  final String durationText;
+  final int durationMinutes;
+  final List<CartDeliveryOptionModel> deliveryTypes;
+
+  CartDeliveryOptionModel? get defaultOption {
+    for (final option in deliveryTypes) {
+      if (option.deliveryTypeId == defaultDeliveryTypeId) return option;
+    }
+    return deliveryTypes.isNotEmpty ? deliveryTypes.first : null;
+  }
+
+  factory CartDeliveryCompanyModel.fromJson(Map<String, dynamic> json) {
+    final rawTypes = (json['delivery_types'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(CartDeliveryOptionModel.fromJson)
+            .toList() ??
+        const <CartDeliveryOptionModel>[];
+    final count = int.tryParse(json['types_count']?.toString() ?? '') ??
+        rawTypes.length;
+    final defaultId =
+        int.tryParse(json['default_delivery_type_id']?.toString() ?? '') ??
+            (rawTypes.isNotEmpty ? rawTypes.first.deliveryTypeId : 0);
+
+    return CartDeliveryCompanyModel(
+      logisticId: int.tryParse(json['logistic_id']?.toString() ?? '0') ?? 0,
+      logisticName: (json['logistic_name'] ?? '').toString(),
+      featureImage: (json['feature_image'] ?? '').toString(),
+      typesCount: count,
+      hasMultipleTypes: json['has_multiple_types'] == true || count > 1,
+      defaultDeliveryTypeId: defaultId,
+      shippingFeeFinal: CartQuoteModel._toDouble(json['shipping_fee_final']),
+      formattedFee: (json['formatted_fee'] ?? '').toString(),
+      durationText: (json['duration_text'] ?? '').toString(),
+      durationMinutes:
+          int.tryParse(json['duration_minutes']?.toString() ?? '0') ?? 0,
+      deliveryTypes: rawTypes,
+    );
+  }
 }
 
 /// سياسة الدفع عند الاستلام المقررة من السيرفر للعميل الحالي

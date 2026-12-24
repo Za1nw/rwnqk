@@ -60,6 +60,7 @@ class _ShippingScreenState extends ConsumerState<ShippingScreen> {
         ref.watch(selectedAddressProvider) ?? ref.watch(defaultAddressProvider);
     final addressId = int.tryParse(address?.id.trim() ?? '');
     final options = quote.deliveryOptions;
+    final companies = quote.deliveryCompanies;
     final selected = quote.deliveryOptions
         .cast<CartDeliveryOptionModel?>()
         .firstWhere(
@@ -183,7 +184,7 @@ class _ShippingScreenState extends ConsumerState<ShippingScreen> {
                                   ),
                                   const SizedBox(height: 8),
                                   _CarrierGroupedList(
-                                    options: options,
+                                    companies: companies,
                                     selected: selected,
                                     netSubtotal: netProducts,
                                     onSelect: (option) => ref
@@ -203,13 +204,14 @@ class _ShippingScreenState extends ConsumerState<ShippingScreen> {
                                       .read(cartQuoteProvider.notifier)
                                       .ensureFreshQuote(addressId: addressId),
                                 )
-                              else if (options.isEmpty && !quote.isLoading)
+                              else if (companies.isEmpty && !quote.isLoading)
                                 const _NoticeCard(
-                                  message: 'لا تتوفر خيارات توصيل لهذا العنوان حالياً.',
+                                  message:
+                                      'لا توجد شركات توصيل تغطي هذا العنوان حالياً.',
                                 )
                               else
                                 _CarrierGroupedList(
-                                  options: options,
+                                  companies: companies,
                                   selected: selected,
                                   netSubtotal: netProducts,
                                   onSelect: (option) => ref
@@ -304,142 +306,144 @@ class _ShippingScreenState extends ConsumerState<ShippingScreen> {
 
 class _CarrierGroupedList extends StatelessWidget {
   const _CarrierGroupedList({
-    required this.options,
+    required this.companies,
     required this.selected,
     required this.netSubtotal,
     required this.onSelect,
   });
 
-  final List<CartDeliveryOptionModel> options;
+  final List<CartDeliveryCompanyModel> companies;
   final CartDeliveryOptionModel? selected;
   final double netSubtotal;
   final ValueChanged<CartDeliveryOptionModel> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final groups = <String, List<CartDeliveryOptionModel>>{};
-    for (final option in options) {
-      final key = option.logisticName.trim().isEmpty
-          ? option.displayName
-          : option.logisticName;
-      groups.putIfAbsent(key, () => []).add(option);
-    }
-    final cheapest = options.isEmpty
+    final allOptions = <CartDeliveryOptionModel>[
+      for (final company in companies) ...company.deliveryTypes,
+    ];
+    final cheapest = allOptions.isEmpty
         ? null
-        : options.reduce(
+        : allOptions.reduce(
             (a, b) => a.shippingFeeFinal <= b.shippingFeeFinal ? a : b,
           );
-    final fastest = options.isEmpty
+    final fastest = allOptions.isEmpty
         ? null
-        : options.reduce((a, b) => _duration(a) <= _duration(b) ? a : b);
+        : allOptions.reduce((a, b) => _duration(a) <= _duration(b) ? a : b);
 
     return Column(
       children: [
-        for (final entry in groups.entries) ...[
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: context.card,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: context.border),
-              boxShadow: context.isDark
-                  ? const []
-                  : [
-                      BoxShadow(
-                        color: context.shadow.withValues(alpha: .04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
+        for (final company in companies) ...[
+          if (!company.hasMultipleTypes && company.defaultOption != null)
+            _SingleTypeCompanyCard(
+              company: company,
+              option: company.defaultOption!,
+              selected: selected?.code == company.defaultOption!.code,
+              cheapest: cheapest?.code == company.defaultOption!.code,
+              fastest: fastest?.code == company.defaultOption!.code,
+              netSubtotal: netSubtotal,
+              onTap: () => onSelect(company.defaultOption!),
+            )
+          else
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: context.card,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: context.border),
+                boxShadow: context.isDark
+                    ? const []
+                    : [
+                        BoxShadow(
+                          color: context.shadow.withValues(alpha: .04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      _CompanyLogo(
+                        imageUrl: company.featureImage,
+                        size: 34,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          company.logisticName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: context.foreground,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: context.border.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        child: Text(
+                          '${company.typesCount}',
+                          style: TextStyle(
+                            color: context.mutedForeground,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
                       ),
                     ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: context.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(9),
+                  ),
+                  const SizedBox(height: 10),
+                  if (company.deliveryTypes.length <= 3)
+                    for (final option in company.deliveryTypes)
+                      _DeliveryOptionTile(
+                        option: option,
+                        selected: selected?.code == option.code,
+                        cheapest: cheapest?.code == option.code,
+                        fastest: fastest?.code == option.code,
+                        netSubtotal: netSubtotal,
+                        onTap: () => onSelect(option),
+                      )
+                  else ...[
+                    if (selected != null &&
+                        company.deliveryTypes.any(
+                          (e) => e.code == selected!.code,
+                        ))
+                      _DeliveryOptionTile(
+                        option: selected!,
+                        selected: true,
+                        cheapest: cheapest?.code == selected!.code,
+                        fastest: fastest?.code == selected!.code,
+                        netSubtotal: netSubtotal,
+                        onTap: () =>
+                            _showOptions(context, company.deliveryTypes),
                       ),
-                      child: Icon(
-                        Icons.local_shipping_outlined,
-                        size: 16,
-                        color: context.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        entry.key,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: context.foreground,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
-                          fontFamily: 'Cairo',
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.border.withValues(alpha: 0.25),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        '${entry.value.length}',
-                        style: TextStyle(
-                          color: context.mutedForeground,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11,
-                          fontFamily: 'Cairo',
-                        ),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () =>
+                            _showOptions(context, company.deliveryTypes),
+                        child: const Text('عرض جميع الأنواع'),
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 10),
-                if (entry.value.length <= 3)
-                  for (final option in entry.value)
-                    _DeliveryOptionTile(
-                      option: option,
-                      selected: selected?.code == option.code,
-                      cheapest: cheapest?.code == option.code,
-                      fastest: fastest?.code == option.code,
-                      netSubtotal: netSubtotal,
-                      onTap: () => onSelect(option),
-                    )
-                else ...[
-                  if (selected != null &&
-                      entry.value.any((e) => e.code == selected!.code))
-                    _DeliveryOptionTile(
-                      option: selected!,
-                      selected: true,
-                      cheapest: cheapest?.code == selected!.code,
-                      fastest: fastest?.code == selected!.code,
-                      netSubtotal: netSubtotal,
-                      onTap: () => _showOptions(context, entry.value),
-                    ),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton(
-                      onPressed: () => _showOptions(context, entry.value),
-                      child: const Text('عرض جميع الأنواع'),
-                    ),
-                  ),
                 ],
-              ],
+              ),
             ),
-          ),
         ],
       ],
     );
@@ -479,6 +483,233 @@ class _CarrierGroupedList extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// بطاقة شركة توصيل بنوع خدمة واحد: تعرض الشركة والمدة والسعر مباشرة دون قائمة أنواع
+class _SingleTypeCompanyCard extends StatelessWidget {
+  const _SingleTypeCompanyCard({
+    required this.company,
+    required this.option,
+    required this.selected,
+    required this.cheapest,
+    required this.fastest,
+    required this.netSubtotal,
+    required this.onTap,
+  });
+
+  final CartDeliveryCompanyModel company;
+  final CartDeliveryOptionModel option;
+  final bool selected;
+  final bool cheapest;
+  final bool fastest;
+  final double netSubtotal;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final accent = context.primary;
+    final isFree = option.shippingFeeFinal <= 0;
+    final emerald = context.success;
+    final duration = company.durationText.trim().isNotEmpty
+        ? company.durationText.trim()
+        : option.formattedDuration;
+
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: company.logisticName,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: selected
+                ? accent.withValues(alpha: isDark ? 0.14 : 0.06)
+                : context.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected ? accent : context.border,
+              width: selected ? 1.5 : 1,
+            ),
+            boxShadow: isDark
+                ? const []
+                : [
+                    BoxShadow(
+                      color: context.shadow.withValues(alpha: .04),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    color: selected ? accent : context.mutedForeground,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  _CompanyLogo(imageUrl: company.featureImage, size: 38),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              company.logisticName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: context.foreground,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 14.5,
+                                fontFamily: 'Cairo',
+                                height: 1.2,
+                              ),
+                            ),
+                            if (cheapest) const _Badge(text: 'الأوفر'),
+                            if (fastest) const _Badge(text: 'الأسرع'),
+                          ],
+                        ),
+                        if (duration.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.schedule_rounded,
+                                size: 13,
+                                color: context.mutedForeground,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  duration,
+                                  style: TextStyle(
+                                    color: context.mutedForeground,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'Cairo',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isFree ? 8 : 0,
+                          vertical: isFree ? 2 : 0,
+                        ),
+                        decoration: isFree
+                            ? BoxDecoration(
+                                color: emerald.withValues(
+                                  alpha: isDark ? 0.20 : 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              )
+                            : null,
+                        child: Text(
+                          isFree
+                              ? 'مجاناً'
+                              : AppMoneyUtils.riyal(option.shippingFeeFinal),
+                          style: TextStyle(
+                            color: isFree ? emerald : context.foreground,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13.5,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                      ),
+                      if (option.shippingFeeOriginal > option.shippingFeeFinal)
+                        Text(
+                          AppMoneyUtils.riyal(option.shippingFeeOriginal),
+                          style: TextStyle(
+                            color: context.mutedForeground,
+                            fontSize: 10.5,
+                            decoration: TextDecoration.lineThrough,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+              _DeliveryOfferStatusPill(
+                option: option,
+                netSubtotal: netSubtotal,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// شعار شركة التوصيل مع أيقونة احتياطية عند غياب الصورة أو فشل تحميلها
+class _CompanyLogo extends StatelessWidget {
+  const _CompanyLogo({required this.imageUrl, required this.size});
+
+  final String imageUrl;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = imageUrl.trim();
+    final hasRealImage =
+        trimmed.isNotEmpty && !trimmed.contains('ui-avatars.com');
+
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: context.primary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(size * 0.28),
+        border: Border.all(color: context.border.withValues(alpha: 0.35)),
+      ),
+      child: hasRealImage
+          ? Image.network(
+              trimmed,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Icon(
+                Icons.local_shipping_outlined,
+                size: size * 0.52,
+                color: context.primary,
+              ),
+            )
+          : Icon(
+              Icons.local_shipping_outlined,
+              size: size * 0.52,
+              color: context.primary,
+            ),
     );
   }
 }

@@ -258,9 +258,10 @@ void main() {
       expect(find.text('صافي المنتجات مؤقتاً'), findsOneWidget);
       expect(find.text('يحدَّد بعد تواصل الإدارة معك'), findsOneWidget);
 
-      // 3) خيار fixed ما زال ظاهراً وقابلاً للاختيار يدوياً
-      expect(find.text('توصيل عادي'), findsOneWidget);
-      await tester.tap(find.text('توصيل عادي'));
+      // 3) عند وجود نوع واحد فقط للشركة: تظهر بطاقة الشركة (رونقك) دون قائمة الأنواع وقابلة للاختيار يدوياً
+      expect(find.text('رونقك'), findsOneWidget);
+      expect(find.text('توصيل عادي'), findsNothing);
+      await tester.tap(find.text('رونقك'));
       await tester.pumpAndSettle();
 
       // 4) الضغط على خيار fixed يرسل معرفه (20) للخادم ويؤكد رسوم 1500

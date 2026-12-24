@@ -127,6 +127,9 @@ class CartQuoteState {
           double.infinity,
         );
 
+  List<CartDeliveryCompanyModel> get deliveryCompanies =>
+      quote?.effectiveDeliveryCompanies ?? const [];
+
   List<CartDeliveryOptionModel> get deliveryOptions =>
       quote?.deliveryOptions ?? const [];
 
