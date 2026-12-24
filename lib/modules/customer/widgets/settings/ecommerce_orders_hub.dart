@@ -35,16 +35,18 @@ class EcommerceOrdersHub extends StatelessWidget {
         color: context.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: context.border.withValues(alpha: isDark ? 0.35 : 0.45),
+          color: context.border,
           width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        boxShadow: isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Column(
         children: [
@@ -61,14 +63,13 @@ class EcommerceOrdersHub extends StatelessWidget {
                     height: 32,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: (isDark ? AppColors.gold : AppColors.burgundy)
-                          .withValues(alpha: 0.12),
+                      color: context.muted,
                     ),
                     child: Center(
                       child: Icon(
                         Icons.receipt_long_rounded,
                         size: 17,
-                        color: isDark ? AppColors.gold : AppColors.burgundy,
+                        color: context.primary,
                       ),
                     ),
                   ),
@@ -81,9 +82,7 @@ class EcommerceOrdersHub extends StatelessWidget {
                       style: AppTextTheme.cairo(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
-                        color: isDark
-                            ? AppColors.textPrimaryDark
-                            : AppColors.textPrimaryLight,
+                        color: context.foreground,
                       ),
                     ),
                   ),
@@ -98,14 +97,14 @@ class EcommerceOrdersHub extends StatelessWidget {
                         style: AppTextTheme.cairo(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: isDark ? AppColors.gold : AppColors.burgundy,
+                          color: context.primary,
                         ),
                       ),
                       const SizedBox(width: 4),
                       Icon(
                         Icons.arrow_back_ios_new_rounded,
                         size: 11,
-                        color: isDark ? AppColors.gold : AppColors.burgundy,
+                        color: context.primary,
                       ),
                     ],
                   ),
@@ -119,8 +118,7 @@ class EcommerceOrdersHub extends StatelessWidget {
             thickness: 0.8,
             indent: 14,
             endIndent: 14,
-            color: (isDark ? AppColors.borderDark : AppColors.borderLight)
-                .withValues(alpha: 0.5),
+            color: context.border.withValues(alpha: 0.6),
           ),
 
           // المراحل الأربع القياسية للطلبات في التجارة الإلكترونية
@@ -187,10 +185,7 @@ class _OrderStatusItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = isHighlighted
-        ? (isDark ? AppColors.gold : AppColors.burgundy)
-        : (isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight);
+    final color = isHighlighted ? context.primary : context.foreground;
 
     return InkWell(
       onTap: onTap,
@@ -209,15 +204,11 @@ class _OrderStatusItem extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: isHighlighted
-                        ? (isDark ? AppColors.gold : AppColors.burgundy)
-                              .withValues(alpha: isDark ? 0.20 : 0.10)
-                        : (isDark
-                              ? const Color(0xFF2E1626)
-                              : const Color(0xFFF7EFF3)),
+                        ? context.primary.withValues(alpha: 0.14)
+                        : context.muted,
                     border: Border.all(
                       color: isHighlighted
-                          ? (isDark ? AppColors.gold : AppColors.burgundy)
-                                .withValues(alpha: 0.4)
+                          ? context.primary.withValues(alpha: 0.35)
                           : Colors.transparent,
                       width: 1,
                     ),
@@ -231,7 +222,7 @@ class _OrderStatusItem extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: isDark ? AppColors.gold : AppColors.burgundy,
+                        color: context.primary,
                         shape: BoxShape.circle,
                         border: Border.all(color: context.card, width: 1.5),
                       ),
@@ -243,9 +234,7 @@ class _OrderStatusItem extends StatelessWidget {
                         child: Text(
                           '$badgeCount',
                           style: TextStyle(
-                            color: isDark
-                                ? const Color(0xFF1E0A17)
-                                : Colors.white,
+                            color: context.primaryForeground,
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
                             height: 1,

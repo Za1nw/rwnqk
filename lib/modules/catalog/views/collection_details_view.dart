@@ -85,35 +85,28 @@ class _CollectionDetailsViewState extends ConsumerState<CollectionDetailsView> {
                     decoration: BoxDecoration(
                       color: context.background,
                       border: Border(
-                        top: BorderSide(
-                          color: context.isDark
-                              ? BrandColors.gold.withValues(alpha: 0.14)
-                              : context.border.withValues(alpha: 0.5),
-                        ),
+                        top: BorderSide(color: context.border),
                       ),
                     ),
                     child: SizedBox(
                       height: 48,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: BrandGradients.royalBurgundy,
+                          color: context.primary,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: BrandColors.gold.withValues(alpha: 0.45),
-                          ),
                         ),
                         child: FilledButton.icon(
                           onPressed: _scrollToProducts,
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.arrow_downward_rounded,
                             size: 18,
-                            color: BrandColors.gold,
+                            color: context.primaryForeground,
                           ),
                           label: Text(
                             Tk.collectionsShopAction.tr,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                              color: context.primaryForeground,
                             ),
                           ),
                           style: FilledButton.styleFrom(
@@ -282,8 +275,6 @@ class _CollectionDetailsViewState extends ConsumerState<CollectionDetailsView> {
                                                     url: collection.imageUrl!,
                                                     fit: BoxFit.cover,
                                                     alignment: Alignment.center,
-                                                    errorWidget:
-                                                        const _CollectionFallbackArt(),
                                                   )
                                                 : const _CollectionFallbackArt(),
                                           ),
@@ -553,11 +544,9 @@ class _CollectionDetailsViewState extends ConsumerState<CollectionDetailsView> {
                     onTap: () => Navigator.of(context).maybePop(),
                     size: 38,
                     iconSize: 18,
-                    backgroundColor: BrandColors.burgundyDark.withValues(
-                      alpha: 0.62,
-                    ),
-                    borderColor: BrandColors.gold.withValues(alpha: 0.45),
-                    iconColor: Colors.white,
+                    backgroundColor: context.background.withValues(alpha: 0.85),
+                    borderColor: context.border,
+                    iconColor: context.foreground,
                   ),
                 ),
                 flexibleSpace: FlexibleSpaceBar(
@@ -572,7 +561,6 @@ class _CollectionDetailsViewState extends ConsumerState<CollectionDetailsView> {
                                 url: collection.imageUrl!,
                                 fit: BoxFit.cover,
                                 alignment: Alignment.center,
-                                errorWidget: const _CollectionFallbackArt(),
                               )
                             : const _CollectionFallbackArt(),
                       ),
@@ -583,7 +571,7 @@ class _CollectionDetailsViewState extends ConsumerState<CollectionDetailsView> {
                             end: Alignment.bottomCenter,
                             stops: const [0.0, 0.58, 1.0],
                             colors: [
-                              BrandColors.burgundyDark.withValues(alpha: 0.30),
+                              Colors.black.withValues(alpha: 0.25),
                               Colors.transparent,
                               context.background,
                             ],
@@ -610,7 +598,7 @@ class _CollectionDetailsViewState extends ConsumerState<CollectionDetailsView> {
                         width: 4,
                         height: 18,
                         decoration: BoxDecoration(
-                          gradient: BrandGradients.luxuryGold,
+                          color: context.primary,
                           borderRadius: BorderRadius.circular(99),
                         ),
                       ),
@@ -635,11 +623,7 @@ class _CollectionDetailsViewState extends ConsumerState<CollectionDetailsView> {
                           decoration: BoxDecoration(
                             color: context.card,
                             borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: context.isDark
-                                  ? BrandColors.gold.withValues(alpha: 0.25)
-                                  : context.border,
-                            ),
+                            border: Border.all(color: context.border),
                           ),
                           child: Text(
                             Tk.collectionsProductsCount.trParams({
@@ -647,9 +631,7 @@ class _CollectionDetailsViewState extends ConsumerState<CollectionDetailsView> {
                                   '${collection.productsCount > 0 ? collection.productsCount : state.products.length}',
                             }),
                             style: TextStyle(
-                              color: context.isDark
-                                  ? BrandColors.gold
-                                  : context.primary,
+                              color: context.primary,
                               fontSize: 11.5,
                               fontWeight: FontWeight.w800,
                             ),
@@ -755,7 +737,7 @@ class _EditorialCollectionInfo extends StatelessWidget {
             Text(
               Tk.collectionsProductsCount.trParams({'count': '$count'}),
               style: TextStyle(
-                color: context.isDark ? BrandColors.gold : context.primary,
+                color: context.primary,
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
               ),
@@ -775,15 +757,15 @@ class _EditorialCollectionInfo extends StatelessWidget {
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsetsDirectional.only(start: 10),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 border: BorderDirectional(
-                  start: BorderSide(color: BrandColors.gold, width: 3),
+                  start: BorderSide(color: context.primary, width: 3),
                 ),
               ),
               child: Text(
                 promo,
                 style: TextStyle(
-                  color: context.isDark ? BrandColors.gold : context.primary,
+                  color: context.primary,
                   fontSize: 14.5,
                   fontWeight: FontWeight.w700,
                   height: 1.4,
@@ -804,12 +786,7 @@ class _EditorialCollectionInfo extends StatelessWidget {
           ],
           if (showDivider) ...[
             const SizedBox(height: 18),
-            Divider(
-              height: 1,
-              color: context.isDark
-                  ? BrandColors.gold.withValues(alpha: 0.16)
-                  : context.border.withValues(alpha: 0.6),
-            ),
+            Divider(height: 1, color: context.border),
           ],
         ],
       ),

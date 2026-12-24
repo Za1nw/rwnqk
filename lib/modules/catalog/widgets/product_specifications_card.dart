@@ -17,7 +17,6 @@ class ProductSpecificationsCard extends StatefulWidget {
 }
 
 class _ProductSpecificationsCardState extends State<ProductSpecificationsCard> {
-  bool _isExpanded = true;
   bool _isTextExpanded = false;
 
   static final RegExp _htmlTagRegex = RegExp(r'<[a-zA-Z][^>]*>');
@@ -109,134 +108,120 @@ class _ProductSpecificationsCardState extends State<ProductSpecificationsCard> {
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.border.withValues(alpha: 0.45)),
-        boxShadow: [
-          BoxShadow(
-            color: context.shadow.withValues(
-              alpha: context.isDark ? 0.12 : 0.04,
-            ),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: context.border),
+        boxShadow: context.isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: context.shadow.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          InkWell(
-            onTap: () => setState(() => _isExpanded = !_isExpanded),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: context.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.format_list_bulleted_rounded,
-                      color: context.primary,
-                      size: 18,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: context.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.format_list_bulleted_rounded,
+                    color: context.primary,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    Tk.productDetailsSpecifications.tr,
+                    style: TextStyle(
+                      color: context.foreground,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      Tk.productDetailsSpecifications.tr,
-                      style: TextStyle(
-                        color: context.foreground,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
-                      ),
-                    ),
-                  ),
-                  AnimatedRotation(
-                    turns: _isExpanded ? 0.5 : 0.0,
-                    duration: const Duration(milliseconds: 200),
-                    child: Icon(
-                      Icons.keyboard_arrow_down_rounded,
-                      color: context.mutedForeground,
-                      size: 22,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-          if (_isExpanded) ...[
-            Divider(
-              height: 1,
-              thickness: 0.7,
-              color: context.border.withValues(alpha: 0.35),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: isEmpty
-                  ? Text(
-                      'لا توجد مواصفات إضافية لهذا المنتج.',
-                      style: TextStyle(
-                        color: context.mutedForeground,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (isHtml)
-                          _HtmlBlocksRenderer(
-                            blocks: _isTextExpanded
-                                ? htmlBlocks
-                                : htmlBlocks.take(6).toList(),
-                          )
-                        else
-                          _buildSpecificationsContent(context, specItems),
-                        if (canCollapseLong) ...[
-                          const SizedBox(height: 10),
-                          InkWell(
-                            onTap: () => setState(
-                              () => _isTextExpanded = !_isTextExpanded,
+          Divider(
+            height: 1,
+            thickness: 0.7,
+            color: context.border.withValues(alpha: 0.35),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: isEmpty
+                ? Text(
+                    'لا توجد مواصفات إضافية لهذا المنتج.',
+                    style: TextStyle(
+                      color: context.mutedForeground,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (isHtml)
+                        _HtmlBlocksRenderer(
+                          blocks: _isTextExpanded
+                              ? htmlBlocks
+                              : htmlBlocks.take(6).toList(),
+                        )
+                      else
+                        _buildSpecificationsContent(context, specItems),
+                      if (canCollapseLong) ...[
+                        const SizedBox(height: 10),
+                        InkWell(
+                          onTap: () => setState(
+                            () => _isTextExpanded = !_isTextExpanded,
+                          ),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 4,
+                              horizontal: 6,
                             ),
-                            borderRadius: BorderRadius.circular(8),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 4,
-                                horizontal: 6,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _isTextExpanded
-                                        ? Tk.productDetailsReadLess.tr
-                                        : Tk.productDetailsReadMore.tr,
-                                    style: TextStyle(
-                                      color: context.primary,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Icon(
-                                    _isTextExpanded
-                                        ? Icons.keyboard_arrow_up_rounded
-                                        : Icons.keyboard_arrow_down_rounded,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _isTextExpanded
+                                      ? Tk.productDetailsReadLess.tr
+                                      : Tk.productDetailsReadMore.tr,
+                                  style: TextStyle(
                                     color: context.primary,
-                                    size: 18,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
                                   ),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  _isTextExpanded
+                                      ? Icons.keyboard_arrow_up_rounded
+                                      : Icons.keyboard_arrow_down_rounded,
+                                  color: context.primary,
+                                  size: 18,
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ],
-                    ),
-            ),
-          ],
+                    ],
+                  ),
+          ),
         ],
       ),
     );

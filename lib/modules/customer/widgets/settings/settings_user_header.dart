@@ -7,9 +7,8 @@ import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/modules/customer/widgets/profile_avatar.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
-/// بطاقة العضوية الملكية الفاخرة للعميل (Executive VIP Membership Card)
-/// مصممة وفق أرقى معايير المتاجر الفاخرة العالمية (Farfetch, Harrods VIP, Noon VIP)
-/// تتميز بتوزيع بصري رحب يمنع أي ازدحام، مع إبراز الاسم بدون أي قص
+/// بطاقة الملف الشخصي الموحدة للوضعين النهاري والليلي
+/// تصميم هادئ بدون توهج أو ظلال أو إطار ذهبي، بنفس الهوية في جميع الأوضاع
 class SettingsUserHeader extends StatelessWidget {
   final String name;
   final String phone;
@@ -32,197 +31,213 @@ class SettingsUserHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final trimmedName = name.trim();
     final firstOnly = trimmedName.split(RegExp(r'\s+')).first;
-    final displayName = firstOnly.isEmpty
-        ? 'مستخدم رَوْنَقُك'
-        : firstOnly;
+    final displayName = firstOnly.isEmpty ? 'مستخدم رَوْنَقُك' : firstOnly;
     final displayPhone = phone.trim().isEmpty
         ? 'لم يتم ربط رقم الهاتف'
         : phone.trim();
+    final hasPhone = phone.trim().isNotEmpty;
 
     return Material(
       color: Colors.transparent,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    const Color(0xFF4A0A26),
-                    const Color(0xFF300619),
-                    const Color(0xFF1B030E),
-                  ]
-                : [
-                    const Color(0xFF750135),
-                    const Color(0xFF540126),
-                    const Color(0xFF330016),
-                  ],
-          ),
-          border: Border.all(
-            color: BrandColors.gold.withValues(alpha: isDark ? 0.45 : 0.40),
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF6E0131)
-                  .withValues(alpha: isDark ? 0.35 : 0.22),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          decoration: BoxDecoration(
+            color: BrandColors.burgundy,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.12),
+              width: 1.0,
             ),
-          ],
-        ),
-        child: InkWell(
-          onTap: onTap ?? () => AppNav.toNamed(AppRoutes.profile),
-          borderRadius: BorderRadius.circular(22),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. الصف العلوي: الصورة الشخصية والاسم ورقم الهاتف وزر التعديل
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    // الصورة الشخصية مع إطار ذهبي مصقول وخلفية لؤلؤية عالية التباين
-                    ProfileAvatar(
-                      name: displayName,
-                      imagePath: avatarPath,
-                      imageUrl: avatarUrl,
-                      size: 56,
-                      fontSize: 22,
-                      backgroundColor: const Color(0xFF560026),
-                      textColor: BrandColors.gold,
-                      showBorder: true,
+          ),
+          child: Stack(
+            children: [
+              // لمسة هندسية هادئة مسطحة (بدون توهج أو ضبابية)
+              PositionedDirectional(
+                top: -28,
+                end: -24,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 108,
+                    height: 108,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.05),
                     ),
-                    const SizedBox(width: 12),
+                  ),
+                ),
+              ),
+              PositionedDirectional(
+                bottom: -36,
+                end: 26,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        width: 1.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
 
-                    // الاسم ورقم الهاتف في مساحة كاملة تمنع أي قص
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextTheme.cairo(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              height: 1.2,
-                            ),
+              InkWell(
+                onTap: onTap ?? () => AppNav.toNamed(AppRoutes.profile),
+                borderRadius: BorderRadius.circular(20),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      // الصورة الشخصية داخل حلقة بيضاء خفيفة متناسقة
+                      Container(
+                        padding: const EdgeInsets.all(2.5),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.28),
+                            width: 1.2,
                           ),
-                          const SizedBox(height: 3),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.phone_iphone_rounded,
-                                size: 13,
-                                color: Colors.white.withValues(alpha: 0.75),
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  displayPhone,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTextTheme.cairo(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white.withValues(alpha: 0.85),
+                        ),
+                        child: ProfileAvatar(
+                          name: displayName,
+                          imagePath: avatarPath,
+                          imageUrl: avatarUrl,
+                          size: 54,
+                          fontSize: 21,
+                          backgroundColor: BrandColors.burgundyDark,
+                          textColor: Colors.white,
+                          showBorder: false,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+
+                      // الاسم مع علامة التوثيق ورقم الهاتف باتجاه LTR واضح
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTextTheme.cairo(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                      height: 1.2,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              if (isVerified && phone.trim().isNotEmpty) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
-                                    vertical: 1.5,
+                                if (isVerified && hasPhone) ...[
+                                  const SizedBox(width: 6),
+                                  const Icon(
+                                    Icons.verified_rounded,
+                                    size: 16,
+                                    color: Color(0xFF6EE7B7),
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF10B981)
-                                        .withValues(alpha: 0.22),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(
-                                        Icons.check_rounded,
-                                        size: 10,
-                                        color: Color(0xFF34D399),
-                                      ),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                        'موثق',
-                                        style: AppTextTheme.cairo(
-                                          fontSize: 9,
-                                          fontWeight: FontWeight.w800,
-                                          color: const Color(0xFF34D399),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.phone_iphone_rounded,
+                                  size: 13.5,
+                                  color: Colors.white.withValues(alpha: 0.72),
+                                ),
+                                const SizedBox(width: 5),
+                                Flexible(
+                                  child: Directionality(
+                                    textDirection: hasPhone
+                                        ? TextDirection.ltr
+                                        : Directionality.of(context),
+                                    child: Text(
+                                      displayPhone,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: AppTextTheme.cairo(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.84,
                                         ),
+                                        letterSpacing: hasPhone ? 0.3 : 0,
                                       ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                               ],
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-
-                    // زر تعديل الملف الشخصي الأنيق والمريح للنقر
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap:
-                            onEdit ?? () => AppNav.toNamed(AppRoutes.editProfile),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.25),
-                              width: 0.9,
                             ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.edit_outlined,
-                                size: 14,
-                                color: Colors.white,
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+
+                      // زر تعديل الحساب المسطح بألوان ثابتة عالية التباين
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap:
+                              onEdit ??
+                              () => AppNav.toNamed(AppRoutes.editProfile),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 11,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.18),
+                                width: 0.9,
                               ),
-                              const SizedBox(width: 4),
-                              Text(
-                                Tk.commonEdit.tr,
-                                style: AppTextTheme.cairo(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.edit_outlined,
+                                  size: 14,
                                   color: Colors.white,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 4),
+                                Text(
+                                  Tk.commonEdit.tr,
+                                  style: AppTextTheme.cairo(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

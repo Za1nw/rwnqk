@@ -55,31 +55,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
   BoxDecoration _podDecoration(BuildContext context, bool isDark) {
     return BoxDecoration(
-      color: isDark
-          ? AppColors.surfaceDark.withValues(alpha: 0.94)
-          : Colors.white,
+      color: context.card,
       borderRadius: BorderRadius.circular(22),
       border: Border.all(
-        color: isDark
-            ? AppColors.borderDark.withValues(alpha: 0.6)
-            : AppColors.borderLight,
-        width: 1.2,
+        color: context.border,
+        width: 1.0,
       ),
-      boxShadow: isDark
-          ? [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ]
-          : [
-              BoxShadow(
-                color: context.shadow.withValues(alpha: 0.05),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
     );
   }
 
@@ -103,35 +84,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                   children: [
                     const SizedBox(height: 28),
 
-                    // 1. أيقونة الهوية الملكية العصرية لتسجيل الدخول
+                    // 1. أيقونة تسجيل الدخول
                     Center(
                       child: Container(
                         width: 62,
                         height: 62,
                         decoration: BoxDecoration(
-                          gradient: BrandGradients.royalBurgundy,
+                          color: context.card,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: BrandColors.gold.withValues(
-                              alpha: isDark ? 0.45 : 0.35,
-                            ),
-                            width: 1.4,
+                            color: context.border,
+                            width: 1.0,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: BrandColors.burgundy.withValues(
-                                alpha: isDark ? 0.38 : 0.18,
-                              ),
-                              blurRadius: 20,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Icon(
                             Icons.lock_open_rounded,
-                            size: 30,
-                            color: BrandColors.gold,
+                            size: 28,
+                            color: context.primary,
                           ),
                         ),
                       ),
@@ -146,14 +116,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? const Color(0xFF330C20)
-                              : AppColors.burgundy50,
+                          color: context.muted,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: context.primary.withValues(
-                              alpha: isDark ? 0.30 : 0.14,
-                            ),
+                            color: context.border,
                             width: 1,
                           ),
                         ),
@@ -169,9 +135,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                             Text(
                               'تسجيل الدخول الآمن',
                               style: AppTextTheme.cairo(
-                                color: context.primary,
+                                color: context.foreground,
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -363,10 +329,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: context.primary.withValues(alpha: isDark ? 0.18 : 0.08),
+            color: context.muted,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: context.primary.withValues(alpha: isDark ? 0.3 : 0.2),
+              color: context.border,
               width: 1,
             ),
           ),
@@ -417,11 +383,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: context.primary.withValues(alpha: isDark ? 0.10 : 0.04),
+            color: context.card,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: context.primary.withValues(alpha: isDark ? 0.32 : 0.18),
-              width: 1.1,
+              color: context.border,
+              width: 1.0,
             ),
           ),
           child: Row(
@@ -431,9 +397,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                 height: 34,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: context.primary.withValues(
-                    alpha: isDark ? 0.22 : 0.10,
-                  ),
+                  color: context.muted,
                 ),
                 child: Icon(
                   Icons.explore_outlined,

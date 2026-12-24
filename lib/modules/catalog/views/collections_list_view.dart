@@ -149,19 +149,11 @@ class _CollectionsListViewState extends ConsumerState<CollectionsListView> {
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(
-                                color: context.isDark
-                                    ? BrandColors.gold.withValues(alpha: 0.28)
-                                    : context.border,
-                              ),
+                              borderSide: BorderSide(color: context.border),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
-                              borderSide: BorderSide(
-                                color: context.isDark
-                                    ? BrandColors.gold.withValues(alpha: 0.28)
-                                    : context.border,
-                              ),
+                              borderSide: BorderSide(color: context.border),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -474,7 +466,6 @@ class _LeadEditorialCoverCard extends StatelessWidget {
             url: item.imageUrl!,
             fit: BoxFit.cover,
             alignment: Alignment.center,
-            errorWidget: const _CollectionFallbackArt(),
           )
         : const _CollectionFallbackArt();
 
@@ -495,18 +486,18 @@ class _LeadEditorialCoverCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(22),
               border: Border.all(
-                color: BrandColors.gold.withValues(alpha: 0.35),
-                width: 0.9,
+                color: context.border,
+                width: 1.0,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: BrandColors.burgundyDark.withValues(
-                    alpha: context.isDark ? 0.36 : 0.12,
-                  ),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              boxShadow: context.isDark
+                  ? const []
+                  : [
+                      BoxShadow(
+                        color: context.shadow.withValues(alpha: 0.08),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(21),
@@ -524,8 +515,8 @@ class _LeadEditorialCoverCard extends StatelessWidget {
                           stops: const [0.0, 0.42, 1.0],
                           colors: [
                             Colors.transparent,
-                            BrandColors.burgundyDark.withValues(alpha: 0.14),
-                            BrandColors.burgundyDark.withValues(alpha: 0.92),
+                            Colors.black.withValues(alpha: 0.14),
+                            Colors.black.withValues(alpha: 0.78),
                           ],
                         ),
                       ),
@@ -586,15 +577,15 @@ class _LeadEditorialCoverCard extends StatelessWidget {
                           Container(
                             width: 38,
                             height: 38,
-                            decoration: const BoxDecoration(
-                              gradient: BrandGradients.luxuryGold,
+                            decoration: BoxDecoration(
+                              color: context.primary,
                               shape: BoxShape.circle,
                             ),
                             alignment: Alignment.center,
-                            child: const Icon(
+                            child: Icon(
                               Icons.arrow_forward_rounded,
                               size: 18,
-                              color: BrandColors.lightText,
+                              color: context.primaryForeground,
                             ),
                           ),
                         ],
@@ -671,20 +662,18 @@ class _SquareEditorialTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: context.isDark
-                    ? BrandColors.gold.withValues(alpha: 0.28)
-                    : BrandColors.burgundy.withValues(alpha: 0.14),
-                width: 0.9,
+                color: context.border,
+                width: 1.0,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(
-                    alpha: context.isDark ? 0.24 : 0.06,
-                  ),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
+              boxShadow: context.isDark
+                  ? const []
+                  : [
+                      BoxShadow(
+                        color: context.shadow.withValues(alpha: 0.06),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(19),
@@ -698,7 +687,6 @@ class _SquareEditorialTile extends StatelessWidget {
                             url: item.imageUrl!,
                             fit: BoxFit.cover,
                             alignment: Alignment.center,
-                            errorWidget: const _CollectionFallbackArt(),
                           )
                         : const _CollectionFallbackArt(),
                     DecoratedBox(
@@ -709,8 +697,8 @@ class _SquareEditorialTile extends StatelessWidget {
                           stops: const [0.35, 0.72, 1.0],
                           colors: [
                             Colors.transparent,
-                            BrandColors.burgundyDark.withValues(alpha: 0.38),
-                            BrandColors.burgundyDark.withValues(alpha: 0.92),
+                            Colors.black.withValues(alpha: 0.28),
+                            Colors.black.withValues(alpha: 0.78),
                           ],
                         ),
                       ),

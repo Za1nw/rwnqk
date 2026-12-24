@@ -27,21 +27,21 @@ class AddInfoCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.16)
-              : const Color(0xFFEDE3EA),
+          color: context.border,
           width: 1.1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: context.shadow.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
@@ -50,15 +50,15 @@ class AddInfoCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: isDark
-                    ? BrandColors.gold.withValues(alpha: 0.12)
-                    : BrandColors.burgundy.withValues(alpha: 0.08),
+                color: context.primary.withValues(
+                  alpha: isDark ? 0.12 : 0.08,
+                ),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.add_location_alt_rounded,
                 size: 20,
-                color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                color: context.primary,
               ),
             ),
 
@@ -71,7 +71,7 @@ class AddInfoCard extends StatelessWidget {
                   Text(
                     title,
                     style: TextStyle(
-                      color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                      color: context.foreground,
                       fontWeight: FontWeight.w800,
                       fontSize: 13,
                       fontFamily: 'Cairo',
@@ -82,9 +82,7 @@ class AddInfoCard extends StatelessWidget {
                     Text(
                       hint!,
                       style: TextStyle(
-                        color: isDark
-                            ? Colors.white60
-                            : const Color(0xFF7E6674),
+                        color: context.mutedForeground,
                         fontWeight: FontWeight.w600,
                         fontSize: 12,
                         fontFamily: 'Cairo',

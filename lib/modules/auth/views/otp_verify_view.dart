@@ -317,33 +317,16 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
       height: 76,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? [const Color(0xFF380C23), const Color(0xFF1B0713)]
-              : [Colors.white, AppColors.burgundy50],
-        ),
+        color: context.card,
         border: Border.all(
-          color: (isDark ? BrandColors.gold : BrandColors.burgundy).withValues(
-            alpha: 0.28,
-          ),
-          width: 1.4,
+          color: context.border,
+          width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                .withValues(alpha: isDark ? 0.22 : 0.10),
-            blurRadius: 22,
-            spreadRadius: 1,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Center(
         child: Icon(
           Icons.lock_outline_rounded,
-          size: 34,
+          size: 32,
           color: context.primary,
         ),
       ),
@@ -360,12 +343,10 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.surfaceDark.withValues(alpha: 0.85)
-            : context.primary.withValues(alpha: 0.05),
+        color: context.card,
         borderRadius: BorderRadius.circular(30),
         border: Border.all(
-          color: context.primary.withValues(alpha: isDark ? 0.24 : 0.12),
+          color: context.border,
           width: 1,
         ),
       ),
@@ -692,20 +673,14 @@ class _LuxurySplitOtpGridState extends State<_LuxurySplitOtpGrid>
   Widget _buildBox(int index, double boxWidth, double boxHeight) {
     final isFocused = _focusNodes[index].hasFocus;
     final hasValue = _controllers[index].text.isNotEmpty;
-    final isDark = context.isDark;
 
-    // ألوان راقية بتدرج فاخر وانعكاس هادئ
     final Color borderColor = isFocused
         ? context.primary
         : (hasValue
-              ? context.primary.withValues(alpha: 0.6)
-              : (isDark ? const Color(0xFF3B1E32) : const Color(0xFFE5D5DE)));
+              ? context.primary.withValues(alpha: 0.5)
+              : context.border);
 
-    final Color bgColor = isFocused
-        ? (isDark ? const Color(0xFF2E1225) : const Color(0xFFFFF7FB))
-        : (hasValue
-              ? (isDark ? AppColors.surfaceDark : Colors.white)
-              : (isDark ? const Color(0xFF1B0B18) : const Color(0xFFFCF8FA)));
+    final Color bgColor = context.card;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
@@ -715,26 +690,7 @@ class _LuxurySplitOtpGridState extends State<_LuxurySplitOtpGrid>
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: isFocused ? 2.0 : 1.2),
-        boxShadow: isFocused
-            ? [
-                BoxShadow(
-                  color: context.primary.withValues(alpha: 0.24),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : (hasValue
-                  ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.28 : 0.05,
-                        ),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : null),
+        border: Border.all(color: borderColor, width: isFocused ? 1.8 : 1.0),
       ),
       child: Stack(
         alignment: Alignment.center,

@@ -208,7 +208,6 @@ class _WideVisualBannerCard extends StatelessWidget {
                     url: banner.imageUrl,
                     fit: BoxFit.cover,
                     backgroundColor: BrandColors.burgundyDark,
-                    errorWidget: const BannerImagePlaceholder(),
                   )
                 else
                   const BannerImagePlaceholder(),

@@ -160,27 +160,27 @@ class _CollectionCardState extends State<_CollectionCard> {
     switch (widget.index % 4) {
       case 0:
         cardGradient = isDark
-            ? [const Color(0xFF450320), const Color(0xFF280112)]
+            ? [DarkColors.muted, DarkColors.card]
             : [const Color(0xFFFFF0F5), const Color(0xFFFDE1EB)];
-        accentColor = BrandColors.burgundy;
+        accentColor = isDark ? DarkColors.primary : BrandColors.burgundy;
         break;
       case 1:
         cardGradient = isDark
-            ? [const Color(0xFF33230A), const Color(0xFF1E1405)]
+            ? [DarkColors.muted, DarkColors.card]
             : [const Color(0xFFFFFBEB), const Color(0xFFFEF3C7)];
-        accentColor = BrandColors.gold;
+        accentColor = isDark ? DarkColors.primary : BrandColors.gold;
         break;
       case 2:
         cardGradient = isDark
-            ? [const Color(0xFF22112C), const Color(0xFF140A1A)]
+            ? [DarkColors.muted, DarkColors.card]
             : [const Color(0xFFFBF4FF), const Color(0xFFF3E4FC)];
-        accentColor = const Color(0xFF9333EA);
+        accentColor = isDark ? DarkColors.primary : const Color(0xFF9333EA);
         break;
       default:
         cardGradient = isDark
-            ? [const Color(0xFF11222C), const Color(0xFF09141A)]
+            ? [DarkColors.muted, DarkColors.card]
             : [const Color(0xFFF0FDF4), const Color(0xFFDCFCE7)];
-        accentColor = const Color(0xFF16A34A);
+        accentColor = isDark ? DarkColors.primary : const Color(0xFF16A34A);
     }
 
     return GestureDetector(
@@ -200,12 +200,12 @@ class _CollectionCardState extends State<_CollectionCard> {
               colors: cardGradient,
             ),
             border: Border.all(
-              color: accentColor.withValues(alpha: isDark ? 0.35 : 0.45),
+              color: accentColor.withValues(alpha: isDark ? 0.18 : 0.45),
               width: 1.0,
             ),
             boxShadow: [
               BoxShadow(
-                color: accentColor.withValues(alpha: isDark ? 0.16 : 0.08),
+                color: accentColor.withValues(alpha: isDark ? 0.0 : 0.08),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),

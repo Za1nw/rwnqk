@@ -10,8 +10,6 @@ class AddressEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
@@ -22,21 +20,17 @@ class AddressEmptyState extends StatelessWidget {
               width: 90,
               height: 90,
               decoration: BoxDecoration(
-                color: isDark
-                    ? BrandColors.gold.withValues(alpha: 0.10)
-                    : BrandColors.burgundy.withValues(alpha: 0.06),
+                color: context.muted,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isDark
-                      ? BrandColors.gold.withValues(alpha: 0.25)
-                      : BrandColors.burgundy.withValues(alpha: 0.12),
-                  width: 1.5,
+                  color: context.border,
+                  width: 1.2,
                 ),
               ),
               child: Icon(
                 Icons.location_off_outlined,
                 size: 42,
-                color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                color: context.primary,
               ),
             ),
             const SizedBox(height: 18),
@@ -45,7 +39,7 @@ class AddressEmptyState extends StatelessWidget {
               style: AppTextTheme.cairo(
                 fontSize: 17,
                 fontWeight: FontWeight.w900,
-                color: isDark ? Colors.white : AppColors.textPrimaryLight,
+                color: context.foreground,
               ),
             ),
             const SizedBox(height: 6),
@@ -55,9 +49,7 @@ class AddressEmptyState extends StatelessWidget {
               style: AppTextTheme.cairo(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: isDark
-                    ? AppColors.textSecondaryDark
-                    : AppColors.textSecondaryLight,
+                color: context.mutedForeground,
                 height: 1.5,
               ),
             ),
@@ -73,12 +65,8 @@ class AddressEmptyState extends StatelessWidget {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: isDark
-                    ? BrandColors.gold
-                    : BrandColors.burgundy,
-                foregroundColor: isDark
-                    ? const Color(0xFF1E0A17)
-                    : Colors.white,
+                backgroundColor: context.primary,
+                foregroundColor: context.primaryForeground,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 22,
                   vertical: 12,

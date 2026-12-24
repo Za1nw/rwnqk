@@ -20,7 +20,7 @@ class OrderDetailsItemsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final accentColor = isDark ? BrandColors.gold : BrandColors.burgundy;
+    final accentColor = context.primary;
 
     return OrderDetailsSectionCard(
       child: Column(
@@ -46,7 +46,7 @@ class OrderDetailsItemsCard extends StatelessWidget {
                 child: Text(
                   Tk.ordersDetailsItems.tr,
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                    color: context.foreground,
                     fontSize: 14.5,
                     fontWeight: FontWeight.w900,
                     fontFamily: 'Cairo',
@@ -116,15 +116,9 @@ class OrderDetailsItemsCard extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.04)
-                        : const Color(0xFFFAF6F9),
+                    color: context.background,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.07)
-                          : BrandColors.burgundy.withValues(alpha: 0.07),
-                    ),
+                    border: Border.all(color: context.border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,15 +133,9 @@ class OrderDetailsItemsCard extends StatelessWidget {
                               width: 68,
                               height: 74,
                               decoration: BoxDecoration(
-                                color: isDark
-                                    ? const Color(0xFF1B0B17)
-                                    : Colors.white,
+                                color: context.muted,
                                 borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: accentColor.withValues(
-                                    alpha: isDark ? 0.18 : 0.10,
-                                  ),
-                                ),
+                                border: Border.all(color: context.border),
                               ),
                               child: (item.imageUrl ?? '').trim().isNotEmpty
                                   ? AppNetworkImage(
@@ -174,9 +162,7 @@ class OrderDetailsItemsCard extends StatelessWidget {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: isDark
-                                        ? Colors.white
-                                        : const Color(0xFF1E0A17),
+                                    color: context.foreground,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 13.5,
                                     fontFamily: 'Cairo',
@@ -318,12 +304,7 @@ class OrderDetailsItemsCard extends StatelessWidget {
                       ),
 
                       const SizedBox(height: 10),
-                      Divider(
-                        height: 1,
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.07)
-                            : BrandColors.burgundy.withValues(alpha: 0.07),
-                      ),
+                      Divider(height: 1, color: context.border),
                       const SizedBox(height: 8),
 
                       // Bottom Row: Line Total (Before & After Discount) + Review CTA
@@ -338,9 +319,7 @@ class OrderDetailsItemsCard extends StatelessWidget {
                                 Text(
                                   'الإجمالي:',
                                   style: TextStyle(
-                                    color: isDark
-                                        ? Colors.white60
-                                        : const Color(0xFF6E5664),
+                                    color: context.mutedForeground,
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12,
                                     fontFamily: 'Cairo',

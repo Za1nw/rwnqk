@@ -36,21 +36,21 @@ class EditableInfoCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.16)
-              : const Color(0xFFEDE3EA),
+          color: context.border,
           width: 1.1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: context.shadow.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
@@ -64,15 +64,15 @@ class EditableInfoCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? BrandColors.gold.withValues(alpha: 0.12)
-                        : BrandColors.burgundy.withValues(alpha: 0.08),
+                    color: context.primary.withValues(
+                      alpha: isDark ? 0.12 : 0.08,
+                    ),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.location_on_rounded,
                     size: 18,
-                    color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                    color: context.primary,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -82,7 +82,7 @@ class EditableInfoCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                      color: context.foreground,
                       fontWeight: FontWeight.w800,
                       fontSize: 13.5,
                       fontFamily: 'Cairo',
@@ -96,12 +96,10 @@ class EditableInfoCard extends StatelessWidget {
                     TextButton.icon(
                       onPressed: onEdit,
                       style: TextButton.styleFrom(
-                        foregroundColor: isDark
-                            ? BrandColors.gold
-                            : BrandColors.burgundy,
-                        backgroundColor:
-                            (isDark ? BrandColors.gold : BrandColors.burgundy)
-                                .withValues(alpha: isDark ? 0.14 : 0.08),
+                        foregroundColor: context.primary,
+                        backgroundColor: context.primary.withValues(
+                          alpha: isDark ? 0.14 : 0.08,
+                        ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 5,
@@ -145,9 +143,7 @@ class EditableInfoCard extends StatelessWidget {
                         maxLines: maxLines,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: isDark
-                              ? Colors.white70
-                              : const Color(0xFF6E5664),
+                          color: context.mutedForeground,
                           fontWeight: FontWeight.w600,
                           fontSize: 12.2,
                           fontFamily: 'Cairo',
@@ -166,31 +162,23 @@ class EditableInfoCard extends StatelessWidget {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : const Color(0xFFFAF6F8),
+                  color: context.background,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isDark
-                        ? BrandColors.gold.withValues(alpha: 0.14)
-                        : const Color(0xFFEDE3EA),
-                  ),
+                  border: Border.all(color: context.border),
                 ),
                 child: Row(
                   children: [
                     Icon(
                       Icons.phone_outlined,
                       size: 15,
-                      color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                      color: context.primary,
                     ),
                     const SizedBox(width: 6),
                     if (phoneHint.isNotEmpty) ...[
                       Text(
                         '$phoneHint:',
                         style: TextStyle(
-                          color: isDark
-                              ? Colors.white70
-                              : const Color(0xFF6E5664),
+                          color: context.mutedForeground,
                           fontWeight: FontWeight.w700,
                           fontSize: 11.5,
                           fontFamily: 'Cairo',
@@ -208,9 +196,7 @@ class EditableInfoCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF1E0A17),
+                              color: context.foreground,
                               fontWeight: FontWeight.w800,
                               fontSize: 12.5,
                               fontFamily: 'Cairo',

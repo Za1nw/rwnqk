@@ -35,20 +35,9 @@ class CartCheckoutStepper extends StatelessWidget {
             vertical: isWide ? 7 : 10,
           ),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF24111F) : Colors.white,
-            borderRadius: BorderRadius.circular(isWide ? 14 : 18),
-            border: Border.all(
-              color: isDark ? AppColors.borderDark : const Color(0xFFEDE3EA),
-            ),
-            boxShadow: isDark
-                ? const []
-                : [
-                    BoxShadow(
-                      color: BrandColors.burgundy.withValues(alpha: .04),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
+            color: context.card,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: context.border),
           ),
           child: Row(
             children: [
@@ -66,13 +55,13 @@ class CartCheckoutStepper extends StatelessWidget {
                 ),
                 if (i < titles.length - 1)
                   Container(
-                    width: isWide ? 18 : 10,
-                    height: 2,
+                    width: isWide ? 24 : 16,
+                    height: 1.5,
                     margin: EdgeInsets.only(bottom: isWide ? 0 : 17),
                     decoration: BoxDecoration(
                       color: currentStep > i + 1
-                          ? const Color(0xFF059669)
-                          : context.border.withValues(alpha: .5),
+                          ? context.success
+                          : context.border,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -105,12 +94,11 @@ class _StepItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = dark ? BrandColors.gold : BrandColors.burgundy;
+    final accent = context.primary;
+    final successColor = context.success;
     final textColor = active
         ? accent
-        : (completed
-              ? const Color(0xFF059669)
-              : (dark ? const Color(0xFFC8B9C1) : const Color(0xFF78606C)));
+        : (completed ? successColor : context.mutedForeground);
 
     final badge = Container(
       width: inline ? 26 : 30,
@@ -118,22 +106,17 @@ class _StepItem extends StatelessWidget {
       decoration: BoxDecoration(
         color: active
             ? accent
-            : (completed
-                  ? const Color(0xFF059669)
-                  : (dark
-                        ? Colors.white.withValues(alpha: .08)
-                        : const Color(0xFFF3ECF0))),
+            : (completed ? successColor : context.muted),
         shape: BoxShape.circle,
-        border: active
-            ? Border.all(color: accent.withValues(alpha: .35), width: 2)
-            : null,
       ),
       child: Icon(
         completed ? Icons.check_rounded : icon,
         size: inline ? 13 : 15,
         color: active
-            ? (dark ? BrandColors.deepNight : Colors.white)
-            : (completed ? Colors.white : textColor),
+            ? context.primaryForeground
+            : (completed
+                  ? (dark ? AppColors.deepNight : Colors.white)
+                  : textColor),
       ),
     );
 
@@ -145,7 +128,7 @@ class _StepItem extends StatelessWidget {
       style: TextStyle(
         color: textColor,
         fontSize: inline ? 12 : 10,
-        fontWeight: active ? FontWeight.w900 : FontWeight.w700,
+        fontWeight: active ? FontWeight.w800 : FontWeight.w700,
         fontFamily: 'Cairo',
         height: 1.1,
       ),

@@ -82,17 +82,7 @@ class OrderTrackingHorizontalProgress extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: context.border.withValues(alpha: isDark ? 0.35 : 0.45),
-          width: 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: context.shadow.withValues(alpha: isDark ? 0.16 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: context.border, width: 1.0),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,25 +168,21 @@ class OrderTrackingHorizontalProgress extends StatelessWidget {
               FontWeight textWeight;
 
               if (isDone) {
-                circleBg = const Color(0xFF10B981);
-                circleBorder = const Color(0xFF10B981);
-                iconColor = Colors.white;
+                circleBg = context.success;
+                circleBorder = context.success;
+                iconColor = isDark ? AppColors.deepNight : Colors.white;
                 textColor = context.foreground;
                 textWeight = FontWeight.w700;
               } else if (isCurrent) {
-                circleBg = isDark ? BrandColors.gold : BrandColors.burgundy;
-                circleBorder = isDark ? BrandColors.gold : BrandColors.burgundy;
-                iconColor = isDark ? const Color(0xFF26141E) : Colors.white;
-                textColor = isDark ? BrandColors.gold : BrandColors.burgundy;
+                circleBg = context.primary;
+                circleBorder = context.primary;
+                iconColor = context.primaryForeground;
+                textColor = context.primary;
                 textWeight = FontWeight.w900;
               } else {
-                circleBg = isDark
-                    ? Colors.white.withValues(alpha: 0.06)
-                    : const Color(0xFFF1E9EE);
-                circleBorder = context.border.withValues(
-                  alpha: isDark ? 0.30 : 0.40,
-                );
-                iconColor = context.mutedForeground.withValues(alpha: 0.6);
+                circleBg = context.muted;
+                circleBorder = context.border;
+                iconColor = context.mutedForeground;
                 textColor = context.mutedForeground;
                 textWeight = FontWeight.w600;
               }
@@ -213,22 +199,13 @@ class OrderTrackingHorizontalProgress extends StatelessWidget {
                         color: circleBg,
                         shape: BoxShape.circle,
                         border: Border.all(color: circleBorder, width: 1.5),
-                        boxShadow: isCurrent
-                            ? [
-                                BoxShadow(
-                                  color: circleBg.withValues(alpha: 0.35),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ]
-                            : null,
                       ),
                       child: Center(
                         child: isDone
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check_rounded,
                                 size: 18,
-                                color: Colors.white,
+                                color: iconColor,
                               )
                             : Icon(spec.icon, size: 16, color: iconColor),
                       ),

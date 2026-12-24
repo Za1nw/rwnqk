@@ -40,7 +40,7 @@ class WishlistTopBar extends ConsumerWidget {
             Text(
               title,
               style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
                 fontWeight: FontWeight.w800,
                 fontSize: 22,
                 fontFamily: 'Cairo',
@@ -53,18 +53,18 @@ class WishlistTopBar extends ConsumerWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
               decoration: BoxDecoration(
-                color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                    .withValues(alpha: isDark ? 0.20 : 0.10),
+                color: context.primary.withValues(alpha: isDark ? 0.16 : 0.10),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
-                  color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                      .withValues(alpha: isDark ? 0.40 : 0.20),
+                  color: context.primary.withValues(
+                    alpha: isDark ? 0.35 : 0.20,
+                  ),
                 ),
               ),
               child: Text(
                 '$wishlistCount عناصر',
                 style: TextStyle(
-                  color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                  color: context.primary,
                   fontWeight: FontWeight.w800,
                   fontSize: 11,
                   fontFamily: 'Cairo',
@@ -82,15 +82,9 @@ class WishlistTopBar extends ConsumerWidget {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF261422)
-                      : const Color(0xFFF7F1F5),
+                  color: context.card,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isDark
-                        ? BrandColors.gold.withValues(alpha: 0.25)
-                        : BrandColors.burgundy.withValues(alpha: 0.12),
-                  ),
+                  border: Border.all(color: context.border),
                 ),
                 child: Stack(
                   alignment: Alignment.center,
@@ -98,7 +92,7 @@ class WishlistTopBar extends ConsumerWidget {
                     Icon(
                       Icons.shopping_bag_outlined,
                       size: 21,
-                      color: isDark ? Colors.white : const Color(0xFF261422),
+                      color: context.foreground,
                     ),
                     if (cartCount > 0)
                       Positioned(
@@ -107,9 +101,9 @@ class WishlistTopBar extends ConsumerWidget {
                         child: Container(
                           width: 8,
                           height: 8,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Color(0xFFE53935),
+                            color: context.destructive,
                           ),
                         ),
                       ),

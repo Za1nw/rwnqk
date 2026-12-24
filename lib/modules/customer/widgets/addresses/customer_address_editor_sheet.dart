@@ -169,7 +169,6 @@ class _CustomerAddressEditorSheetState
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final isEditing = widget.initialAddress != null;
 
@@ -214,13 +213,9 @@ class _CustomerAddressEditorSheetState
         decoration: BoxDecoration(
           color: context.card,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.15),
-              blurRadius: 20,
-              offset: const Offset(0, -4),
-            ),
-          ],
+          border: Border(
+            top: BorderSide(color: context.border),
+          ),
         ),
         child: SafeArea(
           top: false,
@@ -248,12 +243,12 @@ class _CustomerAddressEditorSheetState
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.12),
+                        color: context.muted,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.add_location_alt_rounded,
-                        color: AppColors.primary,
+                        color: context.primary,
                         size: 24,
                       ),
                     ),
@@ -275,7 +270,7 @@ class _CustomerAddressEditorSheetState
                             style: AppTextTheme.cairo(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondaryLight,
+                              color: context.mutedForeground,
                             ),
                           ),
                         ],
@@ -412,19 +407,19 @@ class _CustomerAddressEditorSheetState
                     return ChoiceChip(
                       label: Text(label),
                       selected: isSelected,
-                      selectedColor: AppColors.primary,
-                      backgroundColor: isDark
-                          ? context.border.withValues(alpha: 0.3)
-                          : const Color(0xFFF3F4F6),
+                      selectedColor: context.primary,
+                      backgroundColor: context.muted,
                       labelStyle: AppTextTheme.cairo(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: isSelected ? Colors.white : context.foreground,
+                        color: isSelected
+                            ? context.primaryForeground
+                            : context.foreground,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                         side: BorderSide(
-                          color: isSelected ? AppColors.primary : Colors.transparent,
+                          color: isSelected ? context.primary : context.border,
                         ),
                       ),
                       onSelected: (val) {
@@ -517,19 +512,17 @@ class _CustomerAddressEditorSheetState
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? const Color(0xFF190C18)
-                        : const Color(0xFFF9FAFB),
+                    color: context.muted.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: context.border.withValues(alpha: 0.5),
+                      color: context.border,
                     ),
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.star_rounded,
-                        color: Color(0xFFF59E0B),
+                        color: context.warning,
                         size: 24,
                       ),
                       const SizedBox(width: 10),
@@ -550,7 +543,7 @@ class _CustomerAddressEditorSheetState
                               style: AppTextTheme.cairo(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
-                                color: AppColors.textSecondaryLight,
+                                color: context.mutedForeground,
                               ),
                             ),
                           ],
@@ -558,7 +551,7 @@ class _CustomerAddressEditorSheetState
                       ),
                       Switch.adaptive(
                         value: _isDefault,
-                        activeTrackColor: AppColors.primary,
+                        activeTrackColor: context.primary,
                         onChanged: (val) {
                           setState(() => _isDefault = val);
                         },

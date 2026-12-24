@@ -670,15 +670,17 @@ class _CustomerAddressEditorScreenState
   }
 
   void _openMapTypeSelector() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
         return Container(
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E1E24) : Colors.white,
+            color: ctx.card,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+              top: BorderSide(color: ctx.border),
+            ),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           child: Column(
@@ -691,7 +693,7 @@ class _CustomerAddressEditorScreenState
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: Colors.grey.withValues(alpha: 0.35),
+                    color: ctx.border,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -701,7 +703,7 @@ class _CustomerAddressEditorScreenState
                 style: AppTextTheme.cairo(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: ctx.foreground,
                 ),
               ),
               const SizedBox(height: 4),
@@ -710,7 +712,7 @@ class _CustomerAddressEditorScreenState
                 style: AppTextTheme.cairo(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondaryLight,
+                  color: ctx.mutedForeground,
                 ),
               ),
               const SizedBox(height: 18),
@@ -748,7 +750,6 @@ class _CustomerAddressEditorScreenState
 
   Widget _buildMapTypeOption(String title, MapType type, IconData icon) {
     final isSelected = _currentMapType == type;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return InkWell(
       borderRadius: BorderRadius.circular(16),
@@ -761,14 +762,12 @@ class _CustomerAddressEditorScreenState
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.12)
-              : (isDark
-                    ? Colors.white.withValues(alpha: 0.05)
-                    : Colors.grey.withValues(alpha: 0.08)),
+              ? context.primary.withValues(alpha: 0.12)
+              : context.muted,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.primary : Colors.transparent,
-            width: 1.8,
+            color: isSelected ? context.primary : context.border,
+            width: isSelected ? 1.5 : 1.0,
           ),
         ),
         child: Column(
@@ -777,9 +776,7 @@ class _CustomerAddressEditorScreenState
             Icon(
               icon,
               size: 24,
-              color: isSelected
-                  ? AppColors.primary
-                  : (isDark ? Colors.white70 : Colors.black54),
+              color: isSelected ? context.primary : context.mutedForeground,
             ),
             const SizedBox(height: 6),
             Text(
@@ -787,9 +784,7 @@ class _CustomerAddressEditorScreenState
               style: AppTextTheme.cairo(
                 fontSize: 10.5,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected
-                    ? AppColors.primary
-                    : (isDark ? Colors.white70 : Colors.black87),
+                color: isSelected ? context.primary : context.foreground,
               ),
             ),
           ],
@@ -994,29 +989,23 @@ class _CustomerAddressEditorScreenState
                       ),
                       decoration: BoxDecoration(
                         color: _isCameraMoving
-                            ? const Color(0xFF1E293B)
-                            : AppColors.primary,
+                            ? context.card
+                            : context.primary,
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                (_isCameraMoving
-                                        ? Colors.black
-                                        : AppColors.primary)
-                                    .withValues(alpha: 0.3),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
+                        border: Border.all(
+                          color: _isCameraMoving
+                              ? context.border
+                              : Colors.transparent,
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (!_isCameraMoving) ...[
-                            const Icon(
+                            Icon(
                               Icons.check_circle_rounded,
                               size: 12,
-                              color: Colors.white,
+                              color: context.primaryForeground,
                             ),
                             const SizedBox(width: 4),
                           ],
@@ -1027,17 +1016,19 @@ class _CustomerAddressEditorScreenState
                             style: AppTextTheme.cairo(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: _isCameraMoving
+                                  ? context.foreground
+                                  : context.primaryForeground,
                             ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Icon(
+                    Icon(
                       Icons.location_on_rounded,
                       size: 42,
-                      color: AppColors.primary,
+                      color: context.primary,
                     ),
                     Container(
                       width: 10,
@@ -1074,18 +1065,10 @@ class _CustomerAddressEditorScreenState
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: (isDark ? context.card : Colors.white)
-                            .withValues(alpha: 0.98),
+                        color: context.card.withValues(alpha: 0.96),
                         borderRadius: BorderRadius.circular(18),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.12),
-                            blurRadius: 12,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
                         border: Border.all(
-                          color: context.border.withValues(alpha: 0.4),
+                          color: context.border,
                         ),
                       ),
                       child: Row(
@@ -1113,7 +1096,7 @@ class _CustomerAddressEditorScreenState
                                 hintText: 'ابحث عن شارع، حي، أو معلم...',
                                 hintStyle: AppTextTheme.cairo(
                                   fontSize: 11.5,
-                                  color: AppColors.textSecondaryLight,
+                                  color: context.mutedForeground,
                                 ),
                                 border: InputBorder.none,
                                 isDense: true,
@@ -1122,14 +1105,14 @@ class _CustomerAddressEditorScreenState
                                         width: 16,
                                         height: 16,
                                         padding: const EdgeInsets.all(10),
-                                        child: const CircularProgressIndicator(
+                                        child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: AppColors.primary,
+                                          color: context.primary,
                                         ),
                                       )
-                                    : const Icon(
+                                    : Icon(
                                         Icons.search_rounded,
-                                        color: AppColors.primary,
+                                        color: context.primary,
                                         size: 21,
                                       ),
                                 prefixIconConstraints: const BoxConstraints(
@@ -1142,6 +1125,7 @@ class _CustomerAddressEditorScreenState
                                           Icons.close_rounded,
                                           size: 17,
                                         ),
+                                        color: context.mutedForeground,
                                         onPressed: () {
                                           _searchCtrl.clear();
                                           _searchFocusNode.unfocus();
@@ -1163,18 +1147,10 @@ class _CustomerAddressEditorScreenState
                           maxHeight: (screenHeight * 0.40).clamp(180.0, 280.0),
                         ),
                         decoration: BoxDecoration(
-                          color: (isDark ? context.card : Colors.white)
-                              .withValues(alpha: 0.98),
+                          color: context.card.withValues(alpha: 0.98),
                           borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.16),
-                              blurRadius: 16,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                           border: Border.all(
-                            color: context.border.withValues(alpha: 0.3),
+                            color: context.border,
                           ),
                         ),
                         child: ListView.separated(
@@ -1183,7 +1159,7 @@ class _CustomerAddressEditorScreenState
                           itemCount: _filteredSearchPlaces.length,
                           separatorBuilder: (_, _) => Divider(
                             height: 1,
-                            color: context.border.withValues(alpha: 0.25),
+                            color: context.border.withValues(alpha: 0.5),
                           ),
                           itemBuilder: (context, index) {
                             final place = _filteredSearchPlaces[index];
@@ -1195,11 +1171,10 @@ class _CustomerAddressEditorScreenState
                               leading: Container(
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
-                                  color:
-                                      (isGpsAction
-                                              ? const Color(0xFF10B981)
-                                              : AppColors.primary)
-                                          .withValues(alpha: 0.12),
+                                  color: (isGpsAction
+                                          ? context.success
+                                          : context.primary)
+                                      .withValues(alpha: 0.12),
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
@@ -1207,8 +1182,8 @@ class _CustomerAddressEditorScreenState
                                       ? Icons.my_location_rounded
                                       : Icons.location_on_rounded,
                                   color: isGpsAction
-                                      ? const Color(0xFF059669)
-                                      : AppColors.primary,
+                                      ? context.success
+                                      : context.primary,
                                   size: 16,
                                 ),
                               ),
@@ -1218,7 +1193,7 @@ class _CustomerAddressEditorScreenState
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: isGpsAction
-                                      ? const Color(0xFF059669)
+                                      ? context.success
                                       : context.foreground,
                                 ),
                               ),
@@ -1228,7 +1203,7 @@ class _CustomerAddressEditorScreenState
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTextTheme.cairo(
                                   fontSize: 10,
-                                  color: AppColors.textSecondaryLight,
+                                  color: context.mutedForeground,
                                 ),
                               ),
                               trailing: Icon(
@@ -1236,7 +1211,7 @@ class _CustomerAddressEditorScreenState
                                     ? Icons.gps_fixed_rounded
                                     : Icons.north_west_rounded,
                                 size: 15,
-                                color: AppColors.textSecondaryLight,
+                                color: context.mutedForeground,
                               ),
                               onTap: () =>
                                   _selectSearchPlace(place, governorates),
@@ -1260,18 +1235,18 @@ class _CustomerAddressEditorScreenState
                               padding: const EdgeInsets.only(left: 6),
                               child: ActionChip(
                                 label: Text(city['name'] as String),
-                                avatar: const Icon(
+                                avatar: Icon(
                                   Icons.location_city_rounded,
                                   size: 13,
-                                  color: AppColors.primary,
+                                  color: context.primary,
                                 ),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 4,
                                 ),
                                 visualDensity: VisualDensity.compact,
-                                backgroundColor:
-                                    (isDark ? context.card : Colors.white)
-                                        .withValues(alpha: 0.94),
+                                backgroundColor: context.card.withValues(
+                                  alpha: 0.94,
+                                ),
                                 labelStyle: AppTextTheme.cairo(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
@@ -1279,11 +1254,7 @@ class _CustomerAddressEditorScreenState
                                 ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
-                                  side: BorderSide(
-                                    color: context.border.withValues(
-                                      alpha: 0.3,
-                                    ),
-                                  ),
+                                  side: BorderSide(color: context.border),
                                 ),
                                 onPressed: () {
                                   _jumpToCity(
@@ -1353,23 +1324,9 @@ class _CustomerAddressEditorScreenState
                         // الجهة اليمنى: كبسولة التكبير والتصغير (+ / -)
                         Container(
                           decoration: BoxDecoration(
-                            color:
-                                (isDark
-                                        ? const Color(0xFF1E1E26)
-                                        : Colors.white)
-                                    .withValues(alpha: 0.96),
+                            color: context.card.withValues(alpha: 0.96),
                             borderRadius: BorderRadius.circular(14),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.14),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                            border: Border.all(
-                              color: (isDark ? Colors.white : Colors.black)
-                                  .withValues(alpha: 0.08),
-                            ),
+                            border: Border.all(color: context.border),
                           ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
@@ -1385,8 +1342,7 @@ class _CustomerAddressEditorScreenState
                               Container(
                                 width: 24,
                                 height: 1,
-                                color: (isDark ? Colors.white : Colors.black)
-                                    .withValues(alpha: 0.08),
+                                color: context.border,
                               ),
                               _buildZoomButton(
                                 icon: Icons.remove_rounded,
@@ -1435,20 +1391,9 @@ class _CustomerAddressEditorScreenState
       width: buttonSize,
       height: buttonSize,
       decoration: BoxDecoration(
-        color: (isDark ? const Color(0xFF1E1E26) : Colors.white).withValues(
-          alpha: 0.96,
-        ),
+        color: context.card.withValues(alpha: 0.96),
         borderRadius: BorderRadius.circular(buttonSize / 2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-        border: Border.all(
-          color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
-        ),
+        border: Border.all(color: context.border),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1460,12 +1405,12 @@ class _CustomerAddressEditorScreenState
                 ? SizedBox(
                     width: iconSize,
                     height: iconSize,
-                    child: const CircularProgressIndicator(
+                    child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.primary,
+                      color: context.primary,
                     ),
                   )
-                : Icon(icon, size: iconSize, color: AppColors.primary),
+                : Icon(icon, size: iconSize, color: context.primary),
           ),
         ),
       ),
@@ -1490,7 +1435,7 @@ class _CustomerAddressEditorScreenState
             width: 36,
             height: 34,
             alignment: Alignment.center,
-            child: Icon(icon, size: 19, color: AppColors.primary),
+            child: Icon(icon, size: 19, color: context.primary),
           ),
         ),
       ),
@@ -1506,16 +1451,14 @@ class _CustomerAddressEditorScreenState
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: _isDefault
-              ? AppColors.primary.withValues(alpha: 0.08)
-              : (isDark
-                    ? Colors.white.withValues(alpha: 0.04)
-                    : Colors.black.withValues(alpha: 0.03)),
+              ? context.primary.withValues(alpha: 0.10)
+              : context.muted.withValues(alpha: 0.55),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: _isDefault
-                ? AppColors.primary.withValues(alpha: 0.4)
-                : (isDark ? Colors.white12 : Colors.black12),
-            width: 1.2,
+                ? context.primary.withValues(alpha: 0.45)
+                : context.border,
+            width: 1.0,
           ),
         ),
         child: Row(
@@ -1523,17 +1466,15 @@ class _CustomerAddressEditorScreenState
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: _isDefault
-                    ? AppColors.primary
-                    : (isDark
-                          ? Colors.white12
-                          : Colors.black.withValues(alpha: 0.06)),
+                color: _isDefault ? context.primary : context.muted,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.star_rounded,
                 size: 16,
-                color: _isDefault ? Colors.white : AppColors.textSecondaryLight,
+                color: _isDefault
+                    ? context.primaryForeground
+                    : context.mutedForeground,
               ),
             ),
             const SizedBox(width: 10),
@@ -1547,9 +1488,7 @@ class _CustomerAddressEditorScreenState
                     style: AppTextTheme.cairo(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: _isDefault
-                          ? AppColors.primary
-                          : context.foreground,
+                      color: _isDefault ? context.primary : context.foreground,
                     ),
                   ),
                   Text(
@@ -1557,7 +1496,7 @@ class _CustomerAddressEditorScreenState
                     style: AppTextTheme.cairo(
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textSecondaryLight,
+                      color: context.mutedForeground,
                     ),
                   ),
                 ],
@@ -1573,11 +1512,7 @@ class _CustomerAddressEditorScreenState
               padding: const EdgeInsets.all(2.5),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(13),
-                color: _isDefault
-                    ? AppColors.primary
-                    : (isDark
-                          ? const Color(0xFF475569)
-                          : const Color(0xFFCBD5E1)),
+                color: _isDefault ? context.primary : context.border,
               ),
               child: AnimatedAlign(
                 duration: const Duration(milliseconds: 200),
@@ -1588,21 +1523,18 @@ class _CustomerAddressEditorScreenState
                 child: Container(
                   width: 21,
                   height: 21,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black26,
-                        blurRadius: 4,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
+                    color: _isDefault
+                        ? context.primaryForeground
+                        : context.card,
                   ),
                   child: Icon(
                     _isDefault ? Icons.check_rounded : Icons.close_rounded,
                     size: 12,
-                    color: _isDefault ? AppColors.primary : Colors.grey,
+                    color: _isDefault
+                        ? context.primary
+                        : context.mutedForeground,
                   ),
                 ),
               ),
@@ -1625,8 +1557,6 @@ class _CustomerAddressEditorScreenState
 
   /// الدوك السفلي المصغر (بدون أي ارتفاع ثابت - متجاوب طبيعياً مع SafeArea وبدون أي Overflow)
   Widget _buildMinimizedDock(BuildContext context, double bottomSafeArea) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _toggleSheet(false),
@@ -1639,13 +1569,9 @@ class _CustomerAddressEditorScreenState
         decoration: BoxDecoration(
           color: context.card,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.16),
-              blurRadius: 18,
-              offset: const Offset(0, -3),
-            ),
-          ],
+          border: Border(
+            top: BorderSide(color: context.border),
+          ),
         ),
         padding: EdgeInsets.fromLTRB(16, 8, 16, 10 + bottomSafeArea),
         child: Column(
@@ -1657,9 +1583,7 @@ class _CustomerAddressEditorScreenState
               height: 4,
               margin: const EdgeInsets.only(bottom: 8),
               decoration: BoxDecoration(
-                color: (isDark ? Colors.white : Colors.black).withValues(
-                  alpha: 0.2,
-                ),
+                color: context.border,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),
@@ -1668,12 +1592,12 @@ class _CustomerAddressEditorScreenState
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.12),
+                    color: context.muted,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.edit_location_alt_rounded,
-                    color: AppColors.primary,
+                    color: context.primary,
                     size: 19,
                   ),
                 ),
@@ -1700,7 +1624,7 @@ class _CustomerAddressEditorScreenState
                         style: AppTextTheme.cairo(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.textSecondaryLight,
+                          color: context.mutedForeground,
                         ),
                       ),
                     ],
@@ -1714,7 +1638,7 @@ class _CustomerAddressEditorScreenState
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.primary,
+                    color: context.primary,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -1725,13 +1649,13 @@ class _CustomerAddressEditorScreenState
                         style: AppTextTheme.cairo(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: context.primaryForeground,
                         ),
                       ),
                       const SizedBox(width: 3),
-                      const Icon(
+                      Icon(
                         Icons.keyboard_arrow_up_rounded,
-                        color: Colors.white,
+                        color: context.primaryForeground,
                         size: 16,
                       ),
                     ],
@@ -1758,13 +1682,9 @@ class _CustomerAddressEditorScreenState
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        border: Border(
+          top: BorderSide(color: context.border),
+        ),
       ),
       child: SafeArea(
         top: false,
@@ -1796,8 +1716,7 @@ class _CustomerAddressEditorScreenState
                         height: 4,
                         margin: const EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
-                          color: (isDark ? Colors.white : Colors.black)
-                              .withValues(alpha: 0.2),
+                          color: context.border,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -1826,7 +1745,7 @@ class _CustomerAddressEditorScreenState
                             style: AppTextTheme.cairo(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textSecondaryLight,
+                              color: context.mutedForeground,
                             ),
                           ),
                         ],
@@ -1840,21 +1759,19 @@ class _CustomerAddressEditorScreenState
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF10B981)
-                                  .withValues(alpha: 0.12),
+                              color: context.success.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: const Color(0xFF10B981)
-                                    .withValues(alpha: 0.35),
+                                color: context.success.withValues(alpha: 0.35),
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.check_circle_rounded,
                                   size: 12,
-                                  color: Color(0xFF059669),
+                                  color: context.success,
                                 ),
                                 const SizedBox(width: 3),
                                 Text(
@@ -1862,7 +1779,7 @@ class _CustomerAddressEditorScreenState
                                   style: AppTextTheme.cairo(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF059669),
+                                    color: context.success,
                                   ),
                                 ),
                               ],
@@ -1874,7 +1791,7 @@ class _CustomerAddressEditorScreenState
                               Icons.keyboard_arrow_down_rounded,
                               size: 22,
                             ),
-                            color: AppColors.textSecondaryLight,
+                            color: context.mutedForeground,
                             tooltip: 'تصغير لرؤية الخريطة كاملة',
                             onPressed: () => _toggleSheet(true),
                           ),

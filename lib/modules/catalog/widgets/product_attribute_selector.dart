@@ -282,18 +282,9 @@ class _AttributeGroupBlock extends StatelessWidget {
                 border: Border.all(
                   color: isSelected
                       ? context.primary
-                      : context.border.withValues(alpha: 0.55),
+                      : context.border,
                   width: isSelected ? 1.5 : 1,
                 ),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: context.primary.withValues(alpha: 0.22),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
               ),
               child: Text(
                 opt.label.tr,

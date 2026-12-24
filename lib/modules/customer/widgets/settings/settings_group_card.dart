@@ -53,19 +53,19 @@ class SettingsGroupCard extends StatelessWidget {
         Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E0D1B) : Colors.white,
-            borderRadius: BorderRadius.circular(10),
+            color: isDark ? DarkColors.card : LightColors.card,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isDark
-                  ? BrandColors.gold.withValues(alpha: 0.16)
+                  ? AppColors.borderDark
                   : BrandColors.burgundy.withValues(alpha: 0.08),
-              width: 1.0,
+              width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.035),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
+                color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.035),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
@@ -76,13 +76,13 @@ class SettingsGroupCard extends StatelessWidget {
             separatorBuilder: (context, index) => Divider(
               height: 1,
               thickness: 0.8,
-              indent: 62, // يبدأ بعد أيقونة الحقل لمظهر أنيق
+              indent: 62,
               endIndent: 16,
               color: isDark
-                  ? Colors.white.withValues(alpha: 0.07)
+                  ? AppColors.borderDark.withValues(alpha: 0.5)
                   : Colors.black.withValues(alpha: 0.05),
             ),
-            padding: EdgeInsets.only(bottom: 0),
+            padding: EdgeInsets.zero,
             itemBuilder: (context, index) => children[index],
           ),
         ),

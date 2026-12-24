@@ -10,6 +10,9 @@ import 'package:rwnaqk_frontend/core/services/cache/image_cache_config.dart';
 
 /// مكون موحد ومركزي لعرض الصور الشبكية مع كاش محلي محدد الحجم (100 MB) وتحسين استهلاك الذاكرة
 class AppNetworkImage extends StatelessWidget {
+  static const String fallbackAssetPath =
+      'assets/images/rwnaqk_image_placeholder.jpg';
+
   final String url;
   final BoxFit fit;
   final double? width;
@@ -91,17 +94,33 @@ class AppNetworkImage extends StatelessWidget {
     }
 
     Widget buildError() {
+      if (errorWidget != null) {
+        return Container(
+          width: width,
+          height: height,
+          color: bgColor,
+          alignment: Alignment.center,
+          child: errorWidget,
+        );
+      }
+
       return Container(
         width: width,
         height: height,
         color: bgColor,
         alignment: Alignment.center,
-        child: errorWidget ??
-            Icon(
-              Icons.image_not_supported_outlined,
-              size: 22,
-              color: context.mutedForeground.withValues(alpha: 0.8),
-            ),
+        child: Image.asset(
+          fallbackAssetPath,
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.low,
+          errorBuilder: (_, _, _) => Icon(
+            Icons.image_not_supported_outlined,
+            size: 22,
+            color: context.mutedForeground.withValues(alpha: 0.8),
+          ),
+        ),
       );
     }
 
@@ -132,6 +151,8 @@ class AppNetworkImage extends StatelessWidget {
       memCacheHeight: _resolveMemCacheHeight(context),
       maxWidthDiskCache: 1440,
       maxHeightDiskCache: 1440,
+      fadeInDuration: const Duration(milliseconds: 180),
+      fadeOutDuration: const Duration(milliseconds: 120),
       placeholder: (_, _) => buildPlaceholder(),
       errorListener: (error) {
         if (kDebugMode && AppEnv.enableDebugLogs) {

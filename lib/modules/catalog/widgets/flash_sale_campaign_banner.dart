@@ -154,7 +154,9 @@ class _FlashSaleCampaignBannerState extends State<FlashSaleCampaignBanner>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: isSelected ? Colors.white : context.foreground,
+                          color: isSelected
+                              ? context.primaryForeground
+                              : context.foreground,
                           fontSize: 11,
                           fontWeight:
                               isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -193,18 +195,11 @@ class _CampaignSlideCard extends StatelessWidget {
           height: 184,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            gradient: BrandGradients.royalBurgundy,
+            color: context.card,
             border: Border.all(
-              color: BrandColors.gold.withValues(alpha: 0.45),
-              width: 1.1,
+              color: context.border,
+              width: 1.0,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: BrandColors.burgundyDark.withValues(alpha: 0.25),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
-              ),
-            ],
           ),
           clipBehavior: Clip.antiAlias,
           child: Row(
@@ -232,7 +227,7 @@ class _CampaignSlideCard extends StatelessWidget {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: BrandColors.gold,
+                              color: BrandColors.burgundy,
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Row(
@@ -241,7 +236,7 @@ class _CampaignSlideCard extends StatelessWidget {
                                 const Icon(
                                   Icons.bolt_rounded,
                                   size: 13,
-                                  color: BrandColors.lightText,
+                                  color: Colors.white,
                                 ),
                                 const SizedBox(width: 3),
                                 Flexible(
@@ -252,7 +247,7 @@ class _CampaignSlideCard extends StatelessWidget {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      color: BrandColors.lightText,
+                                      color: Colors.white,
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w900,
                                     ),
@@ -267,8 +262,8 @@ class _CampaignSlideCard extends StatelessWidget {
                               title,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: context.foreground,
                                 fontSize: 16,
                                 height: 1.2,
                                 fontWeight: FontWeight.w900,
@@ -282,7 +277,7 @@ class _CampaignSlideCard extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.85),
+                                color: context.mutedForeground,
                                 fontSize: 11.5,
                                 height: 1.25,
                                 fontWeight: FontWeight.w500,
@@ -298,13 +293,10 @@ class _CampaignSlideCard extends StatelessWidget {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.16),
+                          color: context.primary,
                           borderRadius: BorderRadius.circular(99),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                          ),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Flexible(
@@ -313,17 +305,17 @@ class _CampaignSlideCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: context.primaryForeground,
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
-                            SizedBox(width: 4),
+                            const SizedBox(width: 4),
                             Icon(
                               Icons.arrow_forward_rounded,
                               size: 13,
-                              color: Colors.white,
+                              color: context.primaryForeground,
                             ),
                           ],
                         ),
@@ -349,9 +341,6 @@ class _CampaignSlideCard extends StatelessWidget {
                             fit: BoxFit.cover,
                             backgroundColor:
                                 Colors.black.withValues(alpha: 0.2),
-                            errorWidget: const BannerImagePlaceholder(
-                              icon: Icons.bolt_rounded,
-                            ),
                           )
                         : const BannerImagePlaceholder(
                             icon: Icons.bolt_rounded,

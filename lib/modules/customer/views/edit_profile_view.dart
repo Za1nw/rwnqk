@@ -279,12 +279,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.03)
-                : context.muted.withValues(alpha: 0.20),
+            color: context.muted.withValues(alpha: isDark ? 0.5 : 0.35),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isDark ? AppColors.borderDark : AppColors.borderLight,
+              color: context.border,
             ),
           ),
           child: Row(
@@ -346,12 +344,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.03)
-                : context.muted.withValues(alpha: 0.20),
+            color: context.muted.withValues(alpha: isDark ? 0.5 : 0.35),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isDark ? AppColors.borderDark : AppColors.borderLight,
+              color: context.border,
             ),
           ),
           child: Row(
@@ -416,21 +412,8 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         key: const ValueKey('save_success_btn'),
                         height: 50,
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? AppColors.successDark
-                              : AppColors.success,
+                          color: context.success,
                           borderRadius: BorderRadius.circular(15),
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  (isDark
-                                          ? AppColors.successDark
-                                          : AppColors.success)
-                                      .withValues(alpha: isDark ? 0.45 : 0.28),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -504,9 +487,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               style: AppTextTheme.cairo(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                color: isDark
-                                    ? Colors.white
-                                    : AppColors.textPrimaryLight,
+                                color: context.foreground,
                               ),
                             ),
                             Text(
@@ -514,9 +495,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                               style: AppTextTheme.cairo(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: isDark
-                                    ? AppColors.textSecondaryDark
-                                    : AppColors.textSecondaryLight,
+                                color: context.mutedForeground,
                               ),
                             ),
                           ],
@@ -627,26 +606,15 @@ class _FormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E0D1B) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.18)
-              : BrandColors.burgundy.withValues(alpha: 0.08),
+          color: context.border,
           width: 1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -656,7 +624,7 @@ class _FormCard extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                color: context.primary,
               ),
               const SizedBox(width: 8),
               Text(
@@ -664,7 +632,7 @@ class _FormCard extends StatelessWidget {
                 style: AppTextTheme.cairo(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: isDark ? Colors.white : AppColors.textPrimaryLight,
+                  color: context.foreground,
                 ),
               ),
             ],
@@ -715,12 +683,10 @@ class _DateOfBirthField extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.03)
-                    : context.muted.withValues(alpha: 0.25),
+                color: context.muted.withValues(alpha: isDark ? 0.5 : 0.35),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: isDark ? AppColors.borderDark : AppColors.borderLight,
+                  color: context.border,
                 ),
               ),
               child: Row(
@@ -742,7 +708,7 @@ class _DateOfBirthField extends StatelessWidget {
                   Icon(
                     Icons.calendar_today_outlined,
                     size: 18,
-                    color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                    color: context.primary,
                   ),
                 ],
               ),
@@ -767,8 +733,6 @@ class _TopCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -778,21 +742,17 @@ class _TopCircleButton extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.04),
+            color: context.card,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isDark
-                  ? BrandColors.gold.withValues(alpha: 0.25)
-                  : BrandColors.burgundy.withValues(alpha: 0.12),
+              color: context.border,
               width: 1,
             ),
           ),
           child: Icon(
             icon,
             size: 20,
-            color: isDark ? BrandColors.gold : BrandColors.burgundy,
+            color: context.foreground,
           ),
         ),
       ),

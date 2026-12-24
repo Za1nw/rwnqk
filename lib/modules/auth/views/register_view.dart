@@ -299,31 +299,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
 
   BoxDecoration _podDecoration(BuildContext context, bool isDark) {
     return BoxDecoration(
-      color: isDark
-          ? AppColors.surfaceDark.withValues(alpha: 0.94)
-          : Colors.white,
+      color: context.card,
       borderRadius: BorderRadius.circular(22),
       border: Border.all(
-        color: isDark
-            ? AppColors.borderDark.withValues(alpha: 0.6)
-            : AppColors.borderLight,
-        width: 1.2,
+        color: context.border,
+        width: 1.0,
       ),
-      boxShadow: isDark
-          ? [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ]
-          : [
-              BoxShadow(
-                color: context.shadow.withValues(alpha: 0.05),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
     );
   }
 
@@ -367,35 +348,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                   children: [
                     const SizedBox(height: 28),
 
-                    // 1. أيقونة الهوية الملكية العصرية لإنشاء الحساب
+                    // 1. أيقونة إنشاء الحساب
                     Center(
                       child: Container(
                         width: 58,
                         height: 58,
                         decoration: BoxDecoration(
-                          gradient: BrandGradients.royalBurgundy,
+                          color: context.card,
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
-                            color: BrandColors.gold.withValues(
-                              alpha: isDark ? 0.4 : 0.3,
-                            ),
-                            width: 1.2,
+                            color: context.border,
+                            width: 1.0,
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: BrandColors.burgundy.withValues(
-                                alpha: isDark ? 0.35 : 0.18,
-                              ),
-                              blurRadius: 18,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Icon(
                             Icons.person_add_alt_1_rounded,
                             size: 28,
-                            color: BrandColors.gold,
+                            color: context.primary,
                           ),
                         ),
                       ),
@@ -888,16 +858,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
         decoration: BoxDecoration(
           color: bgColor,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: isSelected ? 1.6 : 1.0),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: activeColor.withValues(alpha: isDark ? 0.35 : 0.12),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
+          border: Border.all(color: borderColor, width: isSelected ? 1.5 : 1.0),
         ),
         child: Row(
           children: [
@@ -987,10 +948,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
           width: 36,
           height: 36,
           decoration: BoxDecoration(
-            color: context.primary.withValues(alpha: isDark ? 0.18 : 0.08),
+            color: context.muted,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: context.primary.withValues(alpha: isDark ? 0.3 : 0.2),
+              color: context.border,
               width: 1,
             ),
           ),
@@ -1164,14 +1125,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: isAgreed
-                ? activeColor.withValues(alpha: isDark ? 0.12 : 0.04)
-                : (isDark ? const Color(0xFF1A0D18) : const Color(0xFFFAF7F9)),
+                ? activeColor.withValues(alpha: 0.08)
+                : context.card,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isAgreed
-                  ? activeColor.withValues(alpha: isDark ? 0.5 : 0.4)
-                  : (isDark ? AppColors.borderDark : AppColors.borderLight),
-              width: 1.2,
+              color: isAgreed ? activeColor : context.border,
+              width: 1.0,
             ),
           ),
           child: Row(
@@ -1184,29 +1143,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                 height: 24,
                 margin: const EdgeInsets.only(top: 2),
                 decoration: BoxDecoration(
-                  color: isAgreed
-                      ? activeColor
-                      : (isDark ? const Color(0xFF140A13) : Colors.white),
+                  color: isAgreed ? activeColor : context.muted,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: isAgreed
-                        ? activeColor
-                        : (isDark
-                              ? AppColors.borderDark
-                              : AppColors.borderLight),
-                    width: 1.6,
+                    color: isAgreed ? activeColor : context.border,
+                    width: 1.4,
                   ),
-                  boxShadow: isAgreed
-                      ? [
-                          BoxShadow(
-                            color: activeColor.withValues(
-                              alpha: isDark ? 0.45 : 0.25,
-                            ),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
                 ),
                 child: isAgreed
                     ? Icon(

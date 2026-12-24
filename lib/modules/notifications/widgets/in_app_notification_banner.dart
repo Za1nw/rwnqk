@@ -98,10 +98,6 @@ class _HeadsUpBannerOverlayState extends State<_HeadsUpBannerOverlay>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF261220) : Colors.white;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.12)
-        : BrandColors.burgundy.withValues(alpha: 0.10);
     final hasImage = widget.item.imageUrl?.startsWith('https://') ?? false;
 
     return Positioned(
@@ -124,18 +120,18 @@ class _HeadsUpBannerOverlayState extends State<_HeadsUpBannerOverlay>
                   color: Colors.transparent,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: cardColor,
+                      color: context.card,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: borderColor),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.45 : 0.14,
-                          ),
-                          blurRadius: 22,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
+                      border: Border.all(color: context.border),
+                      boxShadow: isDark
+                          ? const []
+                          : [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.10),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
                     ),
                     child: InkWell(
                       onTap: widget.onTap,

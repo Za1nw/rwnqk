@@ -82,9 +82,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
     if (isGuestOrUnauth) {
       return Scaffold(
-        backgroundColor: isDark
-            ? const Color(0xFF140A13)
-            : const Color(0xFFFBF8FA),
+        backgroundColor: context.background,
         body: SafeArea(
           bottom: false,
           child: Column(
@@ -192,9 +190,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         !quoteState.isCustomCoordination;
 
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF140A13)
-          : const Color(0xFFFBF8FA),
+      backgroundColor: context.background,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -266,29 +262,27 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                             margin: const EdgeInsets.only(bottom: 14),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF59E0B)
-                                  .withValues(alpha: isDark ? 0.14 : 0.10),
+                              color: context.warning.withValues(
+                                alpha: isDark ? 0.14 : 0.10,
+                              ),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: const Color(0xFFF59E0B)
-                                    .withValues(alpha: 0.35),
+                                color: context.warning.withValues(alpha: 0.35),
                               ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.support_agent_rounded,
                                   size: 19,
-                                  color: Color(0xFFD97706),
+                                  color: context.warning,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     quoteState.message ?? 'هذا العنوان يقع ضمن التوصيل بالتنسيق الخاص؛ يمكنك إكمال الطلب وسيتم اقتراح رسوم التوصيل ومراجعتها قبل الدفع.',
                                     style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF78350F),
+                                      color: context.foreground,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       fontFamily: 'Cairo',
@@ -310,20 +304,22 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                               vertical: 10,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEF4444)
-                                  .withValues(alpha: isDark ? 0.14 : 0.08),
+                              color: context.destructive.withValues(
+                                alpha: isDark ? 0.14 : 0.08,
+                              ),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: const Color(0xFFEF4444)
-                                    .withValues(alpha: 0.30),
+                                color: context.destructive.withValues(
+                                  alpha: 0.30,
+                                ),
                               ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.error_outline_rounded,
                                   size: 18,
-                                  color: Color(0xFFDC2626),
+                                  color: context.destructive,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -331,9 +327,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                     quoteState.errorMessage ??
                                         'تعذر تحديث عرض السعر من الخادم.',
                                     style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF7F1D1D),
+                                      color: context.foreground,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
                                       fontFamily: 'Cairo',
@@ -390,21 +384,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color:
-                                    (isDark
-                                            ? BrandColors.gold
-                                            : BrandColors.burgundy)
-                                        .withValues(
-                                          alpha: isDark ? 0.14 : 0.08,
-                                        ),
+                                color: context.primary.withValues(
+                                  alpha: isDark ? 0.14 : 0.08,
+                                ),
                                 borderRadius: BorderRadius.circular(99),
                               ),
                               child: Text(
                                 'الخطوة 1 من 4',
                                 style: TextStyle(
-                                  color: isDark
-                                      ? BrandColors.gold
-                                      : BrandColors.burgundy,
+                                  color: context.primary,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
                                   fontFamily: 'Cairo',
@@ -539,13 +527,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                                 AppNav.toNamed(AppRoutes.shipping);
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: isDark
-                                    ? BrandColors.gold
-                                    : BrandColors.burgundy,
-                                foregroundColor: isDark
-                                    ? AppColors.deepNight
-                                    : Colors.white,
-                                elevation: 2,
+                                backgroundColor: context.primary,
+                                foregroundColor: context.primaryForeground,
+                                elevation: 0,
+                                shadowColor: Colors.transparent,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                 ),
@@ -677,12 +662,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E0D1A) : Colors.white,
+        color: context.card,
         border: Border(
           bottom: BorderSide(
-            color: isDark
-                ? BrandColors.gold.withValues(alpha: 0.12)
-                : const Color(0xFFEBE0E6),
+            color: context.border,
             width: 1.0,
           ),
         ),
@@ -696,15 +679,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               Container(
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? BrandColors.gold.withValues(alpha: 0.12)
-                      : BrandColors.burgundy.withValues(alpha: 0.08),
+                  color: context.primary.withValues(
+                    alpha: isDark ? 0.12 : 0.08,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
                   Icons.shopping_bag_outlined,
                   size: 22,
-                  color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                  color: context.primary,
                 ),
               ),
 
@@ -717,7 +700,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     Text(
                       Tk.cartTitle.tr,
                       style: TextStyle(
-                        color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                        color: context.foreground,
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
                         fontFamily: 'Cairo',
@@ -730,17 +713,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark
-                            ? BrandColors.gold.withValues(alpha: 0.15)
-                            : BrandColors.burgundy.withValues(alpha: 0.10),
+                        color: context.primary.withValues(
+                          alpha: isDark ? 0.15 : 0.10,
+                        ),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         '$itemsCount',
                         style: TextStyle(
-                          color: isDark
-                              ? BrandColors.gold
-                              : BrandColors.burgundy,
+                          color: context.primary,
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
                           fontFamily: 'Cairo',
@@ -767,17 +748,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         Icon(
                           Icons.delete_outline_rounded,
                           size: 17,
-                          color: isDark
-                              ? const Color(0xFFFFA4A4)
-                              : const Color(0xFFD32F2F),
+                          color: context.destructive,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           'تفريغ',
                           style: TextStyle(
-                            color: isDark
-                                ? const Color(0xFFFFA4A4)
-                                : const Color(0xFFD32F2F),
+                            color: context.destructive,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'Cairo',
@@ -796,58 +773,50 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
   /// Reassurance trust strip (Local express delivery, authentic, secure payment)
   Widget _buildTrustBadgesStrip(BuildContext context) {
-    final isDark = context.isDark;
-
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF24111F).withValues(alpha: 0.7)
-            : const Color(0xFFFAF3F7),
+        color: context.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.12)
-              : const Color(0xFFEBE0E6),
-        ),
+        border: Border.all(color: context.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           _trustItem(
+            context,
             icon: Icons.local_shipping_outlined,
             label: 'شحن سريع',
-            isDark: isDark,
           ),
           Container(
             width: 1,
             height: 18,
-            color: isDark ? Colors.white12 : const Color(0xFFDDD2D9),
+            color: context.border,
           ),
           _trustItem(
+            context,
             icon: Icons.verified_outlined,
             label: 'أصلي 100%',
-            isDark: isDark,
           ),
           Container(
             width: 1,
             height: 18,
-            color: isDark ? Colors.white12 : const Color(0xFFDDD2D9),
+            color: context.border,
           ),
           _trustItem(
+            context,
             icon: Icons.security_rounded,
             label: 'دفع آمن',
-            isDark: isDark,
           ),
         ],
       ),
     );
   }
 
-  Widget _trustItem({
+  Widget _trustItem(
+    BuildContext context, {
     required IconData icon,
     required String label,
-    required bool isDark,
   }) {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -855,13 +824,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         Icon(
           icon,
           size: 16,
-          color: isDark ? BrandColors.gold : BrandColors.burgundy,
+          color: context.primary,
         ),
         const SizedBox(width: 6),
         Text(
           label,
           style: TextStyle(
-            color: isDark ? Colors.white70 : const Color(0xFF4A3443),
+            color: context.mutedForeground,
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             fontFamily: 'Cairo',
@@ -888,18 +857,16 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: hasCoupon
-              ? const Color(0xFF10B981).withValues(alpha: 0.4)
-              : (isDark
-                    ? BrandColors.gold.withValues(alpha: 0.15)
-                    : const Color(0xFFEDE3EA)),
+              ? context.success.withValues(alpha: 0.4)
+              : context.border,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+            color: context.shadow.withValues(alpha: isDark ? 0.2 : 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -913,15 +880,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               Icon(
                 Icons.confirmation_number_outlined,
                 size: 18,
-                color: hasCoupon
-                    ? const Color(0xFF10B981)
-                    : (isDark ? BrandColors.gold : BrandColors.burgundy),
+                color: hasCoupon ? context.success : context.primary,
               ),
               const SizedBox(width: 8),
               Text(
                 hasCoupon ? 'كوبون الخصم مفعّل' : 'كوبون الخصم',
                 style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                  color: context.foreground,
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
                   fontFamily: 'Cairo',
@@ -935,13 +900,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                    color: context.success.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     'خصم ${AppMoneyUtils.riyal(quoteState.discountAmount)}',
-                    style: const TextStyle(
-                      color: Color(0xFF10B981),
+                    style: TextStyle(
+                      color: context.success,
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       fontFamily: 'Cairo',
@@ -955,17 +920,17 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.08),
+                color: context.success.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.25),
+                  color: context.success.withValues(alpha: 0.25),
                 ),
               ),
               child: Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.check_circle_rounded,
-                    color: Color(0xFF10B981),
+                    color: context.success,
                     size: 18,
                   ),
                   const SizedBox(width: 8),
@@ -973,9 +938,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     child: Text(
                       'كود (${quoteState.couponCode}) مفعّل بنجاح!',
                       style: TextStyle(
-                        color: isDark
-                            ? const Color(0xFF34D399)
-                            : const Color(0xFF065F46),
+                        color: context.success,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                         fontFamily: 'Cairo',
@@ -1002,9 +965,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       child: Text(
                         'إلغاء',
                         style: TextStyle(
-                          color: isDark
-                              ? const Color(0xFFFCA5A5)
-                              : const Color(0xFFDC2626),
+                          color: context.destructive,
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                           fontFamily: 'Cairo',
@@ -1023,7 +984,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     controller: _couponController,
                     textInputAction: TextInputAction.done,
                     style: TextStyle(
-                      color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                      color: context.foreground,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       fontFamily: 'Cairo',
@@ -1032,35 +993,27 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       isDense: true,
                       hintText: 'أدخل كود الخصم (اختياري)',
                       hintStyle: TextStyle(
-                        color: isDark
-                            ? Colors.white38
-                            : const Color(0xFF9E8A96),
+                        color: context.mutedForeground,
                         fontSize: 12,
                         fontFamily: 'Cairo',
                       ),
                       filled: true,
-                      fillColor: isDark
-                          ? const Color(0xFF1B0B17)
-                          : const Color(0xFFF9F5F8),
+                      fillColor: context.background,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 11,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(
-                          color: isDark
-                              ? Colors.white12
-                              : const Color(0xFFE2D6DF),
-                        ),
+                        borderSide: BorderSide(color: context.border),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide(
-                          color: isDark
-                              ? Colors.white12
-                              : const Color(0xFFE2D6DF),
-                        ),
+                        borderSide: BorderSide(color: context.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide(color: context.primary),
                       ),
                     ),
                   ),
@@ -1104,21 +1057,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     height: 42,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: isDark
-                            ? [const Color(0xFFFAAD01), const Color(0xFFE59C00)]
-                            : [
-                                const Color(0xFF8E0542),
-                                const Color(0xFF6E0131),
-                              ],
-                      ),
+                      color: context.primary,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       'تطبيق',
                       style: TextStyle(
-                        color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                        color: context.primaryForeground,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                         fontFamily: 'Cairo',
@@ -1152,17 +1098,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.16)
-              : const Color(0xFFEDE3EA),
+          color: context.border,
           width: 1.1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+            color: context.shadow.withValues(alpha: isDark ? 0.22 : 0.04),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -1176,21 +1120,22 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                      .withValues(alpha: isDark ? 0.14 : 0.08),
+                  color: context.primary.withValues(
+                    alpha: isDark ? 0.14 : 0.08,
+                  ),
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(
                   Icons.receipt_long_rounded,
                   size: 18,
-                  color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                  color: context.primary,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 'ملخص الفاتورة',
                 style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                  color: context.foreground,
                   fontSize: 15,
                   fontWeight: FontWeight.w900,
                   fontFamily: 'Cairo',
@@ -1210,19 +1155,19 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
           // Subtotal
           _summaryRow(
+            context,
             title: Tk.cartSubtotal.tr,
             value: AppMoneyUtils.riyal(subtotal),
-            isDark: isDark,
           ),
 
           // Product discount if any
           if (productDiscount > 0) ...[
             const SizedBox(height: 8),
             _summaryRow(
+              context,
               title: 'خصم المنتجات',
               value: '- ${AppMoneyUtils.riyal(productDiscount)}',
               isHighlight: true,
-              isDark: isDark,
             ),
           ],
 
@@ -1230,10 +1175,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           if (hasCoupon) ...[
             const SizedBox(height: 8),
             _summaryRow(
+              context,
               title: 'خصم الكوبون ($couponCode)',
               value: '- ${AppMoneyUtils.riyal(couponDiscount)}',
               isHighlight: true,
-              isDark: isDark,
             ),
           ],
 
@@ -1244,9 +1189,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             child: Text(
               'تُحسب رسوم التوصيل في الخطوة التالية',
               style: TextStyle(
-                color: isDark
-                    ? const Color(0xFFC8B9C1)
-                    : const Color(0xFF78606C),
+                color: context.mutedForeground,
                 fontSize: 11,
                 fontFamily: 'Cairo',
               ),
@@ -1258,9 +1201,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           Divider(
             height: 1,
             thickness: 1,
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : const Color(0xFFF0E5EC),
+            color: context.border,
           ),
 
           const SizedBox(height: 12),
@@ -1269,8 +1210,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                  .withValues(alpha: isDark ? 0.12 : 0.06),
+              color: context.primary.withValues(alpha: isDark ? 0.12 : 0.06),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -1279,7 +1219,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 Text(
                   'الإجمالي النهائي',
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                    color: context.foreground,
                     fontSize: 15,
                     fontWeight: FontWeight.w900,
                     fontFamily: 'Cairo',
@@ -1288,7 +1228,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 Text(
                   AppMoneyUtils.riyal(finalTotal),
                   style: TextStyle(
-                    color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                    color: context.primary,
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
                     fontFamily: 'Cairo',
@@ -1302,10 +1242,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     );
   }
 
-  Widget _summaryRow({
+  Widget _summaryRow(
+    BuildContext context, {
     required String title,
     required String value,
-    required bool isDark,
     bool isHighlight = false,
   }) {
     return Row(
@@ -1318,7 +1258,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: isDark ? Colors.white70 : const Color(0xFF6E5664),
+              color: context.mutedForeground,
               fontSize: 13,
               fontWeight: FontWeight.w700,
               fontFamily: 'Cairo',
@@ -1331,9 +1271,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             value,
             textAlign: TextAlign.end,
             style: TextStyle(
-              color: isHighlight
-                  ? const Color(0xFF10B981)
-                  : (isDark ? Colors.white : const Color(0xFF1E0A17)),
+              color: isHighlight ? context.success : context.foreground,
               fontSize: 13.5,
               fontWeight: FontWeight.w800,
               fontFamily: 'Cairo',
@@ -1346,8 +1284,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
   /// Guest Empty State (الحالة الخاصة بالزائر غير المسجل مع زر تسجيل الدخول)
   Widget _buildGuestEmptyState(BuildContext context) {
-    final isDark = context.isDark;
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
@@ -1360,7 +1296,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               'تسجيل الدخول مطلوب',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
                 fontWeight: FontWeight.w900,
                 fontSize: 19,
                 fontFamily: 'Cairo',
@@ -1371,7 +1307,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               'يرجى تسجيل الدخول لعرض سلة التسوق الخاصة بك وإتمام عمليات الشراء',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white60 : const Color(0xFF6E5664),
+                color: context.mutedForeground,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
                 fontFamily: 'Cairo',
@@ -1393,23 +1329,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [const Color(0xFFFAAD01), const Color(0xFFE59C00)]
-                        : [const Color(0xFF8E0542), const Color(0xFF6E0131)],
-                  ),
+                  color: context.primary,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          (isDark
-                                  ? const Color(0xFFFAAD01)
-                                  : const Color(0xFF6E0131))
-                              .withValues(alpha: 0.35),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1417,13 +1338,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     Icon(
                       Icons.login_rounded,
                       size: 18,
-                      color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                      color: context.primaryForeground,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'تسجيل الدخول / إنشاء حساب',
                       style: TextStyle(
-                        color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                        color: context.primaryForeground,
                         fontWeight: FontWeight.w900,
                         fontSize: 13.5,
                         fontFamily: 'Cairo',
@@ -1441,15 +1362,12 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
   /// Luxury Empty State
   Widget _buildEmptyState(BuildContext context, WidgetRef ref) {
-    final isDark = context.isDark;
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Glowing shopping bag icon
             const _CartEmptyBadgeIcon(),
 
             const SizedBox(height: 20),
@@ -1459,7 +1377,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               Tk.cartEmptyTitle.tr,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
                 fontWeight: FontWeight.w900,
                 fontSize: 19,
                 fontFamily: 'Cairo',
@@ -1473,7 +1391,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
               Tk.cartEmptySubtitle.tr,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white60 : const Color(0xFF6E5664),
+                color: context.mutedForeground,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
                 fontFamily: 'Cairo',
@@ -1498,23 +1416,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [const Color(0xFFFAAD01), const Color(0xFFE59C00)]
-                        : [const Color(0xFF8E0542), const Color(0xFF6E0131)],
-                  ),
+                  color: context.primary,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          (isDark
-                                  ? const Color(0xFFFAAD01)
-                                  : const Color(0xFF6E0131))
-                              .withValues(alpha: 0.35),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1522,13 +1425,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     Icon(
                       Icons.storefront_outlined,
                       size: 18,
-                      color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                      color: context.primaryForeground,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'ابدأ التسوق الآن',
                       style: TextStyle(
-                        color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                        color: context.primaryForeground,
                         fontWeight: FontWeight.w900,
                         fontSize: 13.5,
                         fontFamily: 'Cairo',
@@ -1551,40 +1454,24 @@ class _CartEmptyBadgeIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final accent = isDark ? BrandColors.gold : BrandColors.burgundy;
 
     return Container(
       width: 90,
       height: 90,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: isDark
-              ? [
-                  BrandColors.gold.withValues(alpha: 0.20),
-                  AppColors.surfaceDark,
-                ]
-              : [
-                  BrandColors.burgundy.withValues(alpha: 0.12),
-                  AppColors.surfaceVariant,
-                ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: context.primary.withValues(alpha: isDark ? 0.12 : 0.08),
         border: Border.all(
-          color: accent.withValues(alpha: isDark ? 0.3 : 0.2),
-          width: 1.5,
+          color: context.primary.withValues(alpha: isDark ? 0.24 : 0.16),
+          width: 1.2,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: accent.withValues(alpha: 0.18),
-            blurRadius: 24,
-            spreadRadius: 2,
-          ),
-        ],
       ),
       child: Center(
-        child: Icon(Icons.shopping_bag_outlined, size: 42, color: accent),
+        child: Icon(
+          Icons.shopping_bag_outlined,
+          size: 42,
+          color: context.primary,
+        ),
       ),
     );
   }

@@ -23,8 +23,6 @@ class OrderTrackingHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-
     return Row(
       children: [
         // Back Button
@@ -35,18 +33,14 @@ class OrderTrackingHeader extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF261422) : const Color(0xFFF7F1F5),
+              color: context.card,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isDark
-                    ? BrandColors.gold.withValues(alpha: 0.25)
-                    : BrandColors.burgundy.withValues(alpha: 0.12),
-              ),
+              border: Border.all(color: context.border),
             ),
             child: Icon(
               Icons.arrow_back_ios_new_rounded,
               size: 16,
-              color: isDark ? Colors.white : const Color(0xFF1E0A17),
+              color: context.foreground,
             ),
           ),
         ),
@@ -61,7 +55,7 @@ class OrderTrackingHeader extends StatelessWidget {
               Text(
                 Tk.ordersTrackingTitle.tr,
                 style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                  color: context.foreground,
                   fontWeight: FontWeight.w900,
                   fontSize: 17,
                   fontFamily: 'Cairo',
@@ -79,9 +73,7 @@ class OrderTrackingHeader extends StatelessWidget {
                       Text(
                         orderId!,
                         style: TextStyle(
-                          color: isDark
-                              ? BrandColors.gold
-                              : BrandColors.burgundy,
+                          color: context.primary,
                           fontWeight: FontWeight.w800,
                           fontSize: 12,
                           letterSpacing: 0.3,
@@ -91,9 +83,7 @@ class OrderTrackingHeader extends StatelessWidget {
                       Icon(
                         Icons.copy_rounded,
                         size: 13,
-                        color: isDark
-                            ? BrandColors.gold.withValues(alpha: 0.8)
-                            : BrandColors.burgundy.withValues(alpha: 0.8),
+                        color: context.primary.withValues(alpha: 0.8),
                       ),
                     ],
                   ),

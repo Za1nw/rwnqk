@@ -31,7 +31,7 @@ class PaymentOptionTile extends StatelessWidget {
         final bg = !enabled
             ? context.muted.withValues(alpha: context.isDark ? .14 : .25)
             : selected
-            ? accent.withValues(alpha: .1)
+            ? accent.withValues(alpha: context.isDark ? .12 : .07)
             : context.card;
 
         final borderColor = !enabled
@@ -85,17 +85,23 @@ class PaymentOptionTile extends StatelessWidget {
                     height: compact ? 32 : 34,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: context.muted.withValues(
-                        alpha: context.isDark ? .22 : .45,
-                      ),
+                      color: selected && enabled
+                          ? accent.withValues(alpha: context.isDark ? .18 : .12)
+                          : context.muted.withValues(
+                              alpha: context.isDark ? .22 : .45,
+                            ),
                       border: Border.all(
-                        color: context.border.withValues(alpha: .35),
+                        color: selected && enabled
+                            ? accent.withValues(alpha: .35)
+                            : context.border.withValues(alpha: .35),
                       ),
                     ),
                     child: Icon(
                       leadingIcon,
                       size: compact ? 18 : 19,
-                      color: context.mutedForeground,
+                      color: selected && enabled
+                          ? accent
+                          : context.mutedForeground,
                     ),
                   ),
                   const SizedBox(width: 10),

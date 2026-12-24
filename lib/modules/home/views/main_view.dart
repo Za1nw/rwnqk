@@ -91,36 +91,41 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         if (didPop) return;
         _handleBackPress(currentIndex);
       },
-      child: Scaffold(
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: IndexedStack(
-                index: currentIndex,
-                children: List.generate(
-                  pages.length,
-                  (index) => _activatedTabs.contains(index)
-                      ? pages[index]
-                      : const SizedBox.shrink(),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+        child: Scaffold(
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: IndexedStack(
+                  index: currentIndex,
+                  children: List.generate(
+                    pages.length,
+                    (index) => _activatedTabs.contains(index)
+                        ? pages[index]
+                        : const SizedBox.shrink(),
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: AppBottomNav(
-                currentIndex: currentIndex,
-                onChanged: (index) {
-                  navNotifier.changeTab(index);
-                },
-                profileName: displayName,
-                profileAvatarPath: '',
-                profileAvatarUrl: customer?.avatarUrl ?? '',
-                cartBadgeCount: cartCount,
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: AppBottomNav(
+                  currentIndex: currentIndex,
+                  onChanged: (index) {
+                    navNotifier.changeTab(index);
+                  },
+                  profileName: displayName,
+                  profileAvatarPath: '',
+                  profileAvatarUrl: customer?.avatarUrl ?? '',
+                  cartBadgeCount: cartCount,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

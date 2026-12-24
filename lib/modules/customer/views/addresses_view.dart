@@ -230,7 +230,6 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final addressesState = ref.watch(addressesProvider);
 
     return Scaffold(
@@ -264,9 +263,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                               style: AppTextTheme.cairo(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                color: isDark
-                                    ? Colors.white
-                                    : AppColors.textPrimaryLight,
+                                color: context.foreground,
                               ),
                             ),
                             Text(
@@ -274,9 +271,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
                               style: AppTextTheme.cairo(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: isDark
-                                    ? AppColors.textSecondaryDark
-                                    : AppColors.textSecondaryLight,
+                                color: context.mutedForeground,
                               ),
                             ),
                           ],
@@ -309,25 +304,15 @@ class _AddressLoadFailure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = isDark ? Colors.white : AppColors.textPrimaryLight;
-    final secondary = isDark
-        ? AppColors.textSecondaryDark
-        : AppColors.textSecondaryLight;
-
     if (compact) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 10),
         decoration: BoxDecoration(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.08)
-              : BrandColors.burgundy.withValues(alpha: 0.05),
+          color: context.card,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isDark
-                ? BrandColors.gold.withValues(alpha: 0.22)
-                : BrandColors.burgundy.withValues(alpha: 0.14),
+            color: context.border,
           ),
         ),
         child: Row(
@@ -335,7 +320,7 @@ class _AddressLoadFailure extends StatelessWidget {
             Icon(
               Icons.cloud_off_rounded,
               size: 20,
-              color: isDark ? BrandColors.gold : BrandColors.burgundy,
+              color: context.primary,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -344,7 +329,7 @@ class _AddressLoadFailure extends StatelessWidget {
                 style: AppTextTheme.cairo(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: foreground,
+                  color: context.foreground,
                 ),
               ),
             ),
@@ -363,7 +348,7 @@ class _AddressLoadFailure extends StatelessWidget {
             Icon(
               Icons.cloud_off_rounded,
               size: 52,
-              color: isDark ? BrandColors.gold : BrandColors.burgundy,
+              color: context.primary,
             ),
             const SizedBox(height: 16),
             Text(
@@ -372,7 +357,7 @@ class _AddressLoadFailure extends StatelessWidget {
               style: AppTextTheme.cairo(
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
-                color: foreground,
+                color: context.foreground,
               ),
             ),
             const SizedBox(height: 8),
@@ -382,7 +367,7 @@ class _AddressLoadFailure extends StatelessWidget {
               style: AppTextTheme.cairo(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: secondary,
+                color: context.mutedForeground,
                 height: 1.5,
               ),
             ),
@@ -412,8 +397,6 @@ class _TopCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -423,21 +406,17 @@ class _TopCircleButton extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.04),
+            color: context.card,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isDark
-                  ? BrandColors.gold.withValues(alpha: 0.25)
-                  : BrandColors.burgundy.withValues(alpha: 0.12),
+              color: context.border,
               width: 1,
             ),
           ),
           child: Icon(
             icon,
             size: 20,
-            color: isDark ? BrandColors.gold : BrandColors.burgundy,
+            color: context.foreground,
           ),
         ),
       ),

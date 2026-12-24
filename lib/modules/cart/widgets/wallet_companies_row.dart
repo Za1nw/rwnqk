@@ -54,9 +54,12 @@ class _CompanyAvatar extends StatelessWidget {
     final hasLogoUrl =
         company.logoUrl != null && company.logoUrl!.trim().isNotEmpty;
 
+    final isDark = context.isDark;
     final accent = context.primary;
-    final border = context.border;
-    final bg = selected ? accent.withValues(alpha: .14) : context.card;
+    final border = selected ? accent : context.border;
+    final bg = selected
+        ? accent.withValues(alpha: isDark ? .16 : .10)
+        : context.card;
 
     return Tooltip(
       message: company.name,
@@ -95,9 +98,13 @@ class _CompanyAvatar extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: selected
-                      ? accent.withValues(alpha: .12)
+                      ? accent.withValues(alpha: isDark ? .20 : .14)
                       : context.muted,
-                  border: Border.all(color: border.withValues(alpha: .5)),
+                  border: Border.all(
+                    color: selected
+                        ? accent.withValues(alpha: .40)
+                        : border.withValues(alpha: .5),
+                  ),
                 ),
                 child: Center(
                   child: hasLogoUrl
@@ -111,7 +118,7 @@ class _CompanyAvatar extends StatelessWidget {
                               company.icon ?? Icons.account_balance,
                               size: 17,
                               color: selected
-                                  ? context.primaryForeground
+                                  ? accent
                                   : context.mutedForeground,
                             ),
                           ),
@@ -129,7 +136,7 @@ class _CompanyAvatar extends StatelessWidget {
                           company.icon ?? Icons.account_balance,
                           size: 17,
                           color: selected
-                              ? context.primaryForeground
+                              ? accent
                               : context.mutedForeground,
                         ),
                 ),
@@ -141,7 +148,7 @@ class _CompanyAvatar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: selected
-                      ? context.primaryForeground
+                      ? accent
                       : context.foreground,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,

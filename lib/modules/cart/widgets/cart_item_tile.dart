@@ -55,28 +55,28 @@ class CartItemTile extends StatelessWidget {
     final isLowStock =
         !isOutOfStock && (stock.contains('متبقي') || stock.contains('قليل'));
     final stockColor = isOutOfStock
-        ? (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626))
+        ? context.destructive
         : isLowStock
-        ? const Color(0xFFF59E0B)
-        : const Color(0xFF10B981);
+        ? context.warning
+        : context.success;
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.18)
-              : const Color(0xFFECE1E8),
+          color: context.border,
           width: 1.1,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: context.shadow.withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
@@ -102,9 +102,7 @@ class CartItemTile extends StatelessWidget {
                           child: Container(
                             width: 96,
                             height: 104,
-                            color: isDark
-                                ? const Color(0xFF1B0B17)
-                                : const Color(0xFFF9F5F8),
+                            color: context.background,
                             child: AppNetworkImage(
                               url: item.imageUrl,
                               fit: BoxFit.cover,
@@ -121,19 +119,8 @@ class CartItemTile extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFFEF4444),
-                                    Color(0xFFB91C1C),
-                                  ],
-                                ),
+                                color: BrandColors.burgundy,
                                 borderRadius: BorderRadius.circular(6),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.25),
-                                    blurRadius: 4,
-                                  ),
-                                ],
                               ),
                               child: Text(
                                 item.discountBadgeText ?? '',
@@ -167,19 +154,15 @@ class CartItemTile extends StatelessWidget {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: isDark
-                                      ? BrandColors.gold.withValues(alpha: 0.14)
-                                      : BrandColors.burgundy.withValues(
-                                          alpha: 0.08,
-                                        ),
+                                  color: context.primary.withValues(
+                                    alpha: isDark ? 0.14 : 0.08,
+                                  ),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   brandTitle,
                                   style: TextStyle(
-                                    color: isDark
-                                        ? BrandColors.gold
-                                        : BrandColors.burgundy,
+                                    color: context.primary,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     fontFamily: 'Cairo',
@@ -194,17 +177,15 @@ class CartItemTile extends StatelessWidget {
                                 child: Container(
                                   padding: const EdgeInsets.all(5),
                                   decoration: BoxDecoration(
-                                    color: isDark
-                                        ? Colors.white.withValues(alpha: 0.06)
-                                        : const Color(0xFFFEE2E2),
+                                    color: const Color(0xFFEF4444).withValues(
+                                      alpha: isDark ? 0.14 : 0.10,
+                                    ),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: Icon(
+                                  child: const Icon(
                                     Icons.delete_outline_rounded,
                                     size: 18,
-                                    color: isDark
-                                        ? const Color(0xFFFCA5A5)
-                                        : const Color(0xFFDC2626),
+                                    color: Color(0xFFEF4444),
                                   ),
                                 ),
                               ),
@@ -219,9 +200,7 @@ class CartItemTile extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF1E0A17),
+                              color: context.foreground,
                               fontSize: 13.5,
                               fontWeight: FontWeight.w800,
                               fontFamily: 'Cairo',
@@ -238,9 +217,7 @@ class CartItemTile extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: isDark
-                                    ? Colors.white60
-                                    : const Color(0xFF7E6674),
+                                color: context.mutedForeground,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: 'Cairo',
@@ -263,7 +240,9 @@ class CartItemTile extends StatelessWidget {
                               ),
                               const SizedBox(width: 5),
                               Text(
-                                stock,
+                                stock == 'متوفر في المخزون'
+                                    ? 'متوفر'
+                                    : (stock.contains('غير متوفر') ? 'غير متوفر' : 'متوفر'),
                                 style: TextStyle(
                                   color: stockColor,
                                   fontSize: 10.5,
@@ -284,9 +263,7 @@ class CartItemTile extends StatelessWidget {
                               Text(
                                 AppMoneyUtils.riyal(salePrice),
                                 style: TextStyle(
-                                  color: isDark
-                                      ? BrandColors.gold
-                                      : BrandColors.burgundy,
+                                  color: context.primary,
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w900,
                                   fontFamily: 'Cairo',
@@ -296,9 +273,7 @@ class CartItemTile extends StatelessWidget {
                                 Text(
                                   AppMoneyUtils.riyal(originalPrice),
                                   style: TextStyle(
-                                    color: isDark
-                                        ? Colors.white38
-                                        : const Color(0xFFA5909E),
+                                    color: context.mutedForeground,
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w600,
                                     decoration: TextDecoration.lineThrough,
@@ -319,9 +294,7 @@ class CartItemTile extends StatelessWidget {
                 Divider(
                   height: 1,
                   thickness: 1,
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : const Color(0xFFF3EAF0),
+                  color: context.border,
                 ),
 
                 const SizedBox(height: 10),
@@ -340,9 +313,7 @@ class CartItemTile extends StatelessWidget {
                         Text(
                           '${Tk.cartTotal.tr}: ',
                           style: TextStyle(
-                            color: isDark
-                                ? Colors.white60
-                                : const Color(0xFF6E5664),
+                            color: context.mutedForeground,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'Cairo',
@@ -351,9 +322,7 @@ class CartItemTile extends StatelessWidget {
                         Text(
                           AppMoneyUtils.riyal(lineTotal),
                           style: TextStyle(
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF1E0A17),
+                            color: context.foreground,
                             fontSize: 15,
                             fontWeight: FontWeight.w900,
                             fontFamily: 'Cairo',
@@ -376,22 +345,18 @@ class CartItemTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1B0B17) : const Color(0xFFF7F1F5),
+        color: context.background,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.10)
-              : const Color(0xFFE8DCE4),
-        ),
+        border: Border.all(color: context.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           // Decrement Button
           _stepperButton(
+            context,
             icon: Icons.remove_rounded,
             onTap: onDecrement,
-            isDark: isDark,
           ),
 
           // Quantity text
@@ -400,7 +365,7 @@ class CartItemTile extends StatelessWidget {
             child: Text(
               '$quantity',
               style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w900,
                 fontFamily: 'Cairo',
@@ -410,9 +375,9 @@ class CartItemTile extends StatelessWidget {
 
           // Increment Button
           _stepperButton(
+            context,
             icon: Icons.add_rounded,
             onTap: onIncrement,
-            isDark: isDark,
             isHighlight: true,
             enabled: canIncrement,
           ),
@@ -421,10 +386,10 @@ class CartItemTile extends StatelessWidget {
     );
   }
 
-  Widget _stepperButton({
+  Widget _stepperButton(
+    BuildContext context, {
     required IconData icon,
     required VoidCallback onTap,
-    required bool isDark,
     bool isHighlight = false,
     bool enabled = true,
   }) {
@@ -436,28 +401,22 @@ class CartItemTile extends StatelessWidget {
         height: 28,
         decoration: BoxDecoration(
           color: !enabled
-              ? (isDark ? Colors.white24 : Colors.black12)
+              ? context.muted
               : isHighlight
-              ? (isDark ? BrandColors.gold : BrandColors.burgundy)
-              : (isDark ? Colors.white.withValues(alpha: 0.08) : Colors.white),
+              ? context.primary
+              : context.card,
           borderRadius: BorderRadius.circular(8),
-          boxShadow: isHighlight
-              ? [
-                  BoxShadow(
-                    color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                        .withValues(alpha: 0.25),
-                    blurRadius: 4,
-                  ),
-                ]
-              : null,
+          border: !isHighlight ? Border.all(color: context.border) : null,
         ),
         child: Center(
           child: Icon(
             icon,
             size: 16,
-            color: isHighlight
-                ? (isDark ? const Color(0xFF1E0A17) : Colors.white)
-                : (isDark ? Colors.white70 : const Color(0xFF4A3443)),
+            color: !enabled
+                ? context.mutedForeground.withValues(alpha: 0.5)
+                : isHighlight
+                ? context.primaryForeground
+                : context.foreground,
           ),
         ),
       ),

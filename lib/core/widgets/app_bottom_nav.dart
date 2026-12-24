@@ -93,11 +93,11 @@ class AppBottomNav extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 68),
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                color: isDark ? DarkColors.card : Colors.white,
                 borderRadius: BorderRadius.circular(AppDimensions.radius24),
                 border: Border.all(
                   color: isDark
-                      ? BrandColors.gold.withValues(alpha: 0.22)
+                      ? DarkColors.border
                       : BrandColors.burgundy.withValues(alpha: 0.08),
                   width: 1.0,
                 ),
@@ -148,8 +148,12 @@ class AppBottomNav extends StatelessWidget {
                               end: Alignment.bottomCenter,
                               colors: isDark
                                   ? [
-                                      BrandColors.gold.withValues(alpha: 0.22),
-                                      BrandColors.gold.withValues(alpha: 0.08),
+                                      DarkColors.primary.withValues(
+                                        alpha: 0.10,
+                                      ),
+                                      DarkColors.primary.withValues(
+                                        alpha: 0.10,
+                                      ),
                                     ]
                                   : [
                                       BrandColors.burgundy.withValues(
@@ -162,7 +166,7 @@ class AppBottomNav extends StatelessWidget {
                             ),
                             border: Border.all(
                               color: isDark
-                                  ? BrandColors.gold.withValues(alpha: 0.35)
+                                  ? DarkColors.primary.withValues(alpha: 0.18)
                                   : BrandColors.burgundy.withValues(
                                       alpha: 0.18,
                                     ),
@@ -172,11 +176,9 @@ class AppBottomNav extends StatelessWidget {
                               BoxShadow(
                                 color:
                                     (isDark
-                                            ? BrandColors.gold
+                                            ? DarkColors.primary
                                             : BrandColors.burgundy)
-                                        .withValues(
-                                          alpha: isDark ? 0.20 : 0.08,
-                                        ),
+                                        .withValues(alpha: isDark ? 0.0 : 0.08),
                                 blurRadius: 10,
                                 offset: const Offset(0, 2),
                               ),
@@ -255,9 +257,9 @@ class _NavTabButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final primaryColor = isDark ? BrandColors.gold : BrandColors.burgundy;
+    final primaryColor = isDark ? DarkColors.primary : BrandColors.burgundy;
     final inactiveColor = isDark
-        ? AppColors.textSecondaryDark.withValues(alpha: 0.70)
+        ? DarkColors.mutedForeground
         : const Color(0xFF8C7584);
 
     final semanticLabel = spec.badgeCount > 0
@@ -329,7 +331,7 @@ class _NavTabButton extends StatelessWidget {
                                     ? [
                                         BoxShadow(
                                           color: primaryColor.withValues(
-                                            alpha: isDark ? 0.35 : 0.20,
+                                            alpha: isDark ? 0.0 : 0.20,
                                           ),
                                           blurRadius: 8,
                                           offset: const Offset(0, 2),
@@ -346,10 +348,10 @@ class _NavTabButton extends StatelessWidget {
                                 size: isSelected ? 26 : 24,
                                 fontSize: 10.5,
                                 backgroundColor: isDark
-                                    ? const Color(0xFF2E091E)
+                                    ? DarkColors.muted
                                     : const Color(0xFFFFF7FA),
                                 textColor: isDark
-                                    ? BrandColors.gold
+                                    ? DarkColors.primary
                                     : BrandColors.burgundy,
                                 showBorder: false,
                               ),
@@ -420,7 +422,7 @@ class _NavTabButton extends StatelessWidget {
                                       ),
                                       border: Border.all(
                                         color: isDark
-                                            ? const Color(0xFF1E0A17)
+                                            ? DarkColors.card
                                             : Colors.white,
                                         width: 1.5,
                                       ),

@@ -53,21 +53,13 @@ class AppConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    const destructiveRed = Color(0xFFEF4444);
     final accent =
-        iconColor ??
-        (isDestructive
-            ? (isDark ? const Color(0xFFF0A1A8) : const Color(0xFFB42318))
-            : (isDark ? AppColors.gold : AppColors.burgundy));
-    final cardColor = isDark ? AppColors.surfaceDark : Colors.white;
-    final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.10)
-        : AppColors.borderLight.withValues(alpha: 0.75);
-    final textColor = isDark
-        ? AppColors.textPrimaryDark
-        : AppColors.textPrimaryLight;
-    final mutedColor = isDark
-        ? AppColors.textSecondaryDark
-        : AppColors.textSecondaryLight;
+        iconColor ?? (isDestructive ? destructiveRed : context.primary);
+    final cardColor = context.card;
+    final borderColor = context.border;
+    final textColor = context.foreground;
+    final mutedColor = context.mutedForeground;
 
     return Dialog(
       elevation: 0,
@@ -81,13 +73,15 @@ class AppConfirmDialog extends StatelessWidget {
             color: cardColor,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: borderColor),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.12),
-                blurRadius: 30,
-                offset: const Offset(0, 14),
-              ),
-            ],
+            boxShadow: isDark
+                ? const []
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.10),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -167,11 +161,7 @@ class AppConfirmDialog extends StatelessWidget {
                   Expanded(
                     child: AppButton(
                       text: (confirmLabel ?? Tk.commonYes).tr,
-                      backgroundColor: isDestructive
-                          ? (isDark
-                                ? const Color(0xFF71313A)
-                                : const Color(0xFFB42318))
-                          : null,
+                      backgroundColor: isDestructive ? destructiveRed : null,
                       foregroundColor: isDestructive ? Colors.white : null,
                       height: 48,
                       borderRadius: 14,

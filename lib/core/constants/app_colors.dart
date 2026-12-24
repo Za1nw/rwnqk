@@ -6,9 +6,9 @@ abstract final class BrandColors {
   static const Color burgundy = Color(0xFF6E0131); // عنابي ملكي
   static const Color burgundyDark = Color(0xFF500A2A); // عنابي داكن
   static const Color gold = Color(0xFFFAAD01); // ذهبي فاخر
-  static const Color deepNight = Color(0xFF140A13); // ليلي عميق
+  static const Color deepNight = Color(0xFF121416); // Charcoal
   static const Color lightBackground = Color(0xFFFFFFFF); // أبيض
-  static const Color darkBackground = Color(0xFF140A13); // ليلي عميق
+  static const Color darkBackground = AppColors.backgroundDark;
   static const Color lightText = Color(0xFF26141E); // نص رئيسي نهاري
   static const Color darkText = Color(0xFFFCFCFC); // أبيض لؤلؤي
 }
@@ -36,12 +36,12 @@ class BrandGradients {
   /// Convenient alias for luxuryGold
   static const LinearGradient gold = luxuryGold;
 
-  /// Deep Night 145° (#140A13 0% / #33091F 100%)
+  /// Neutral charcoal gradient for dark surfaces.
   static const LinearGradient deepNight = LinearGradient(
     begin: Alignment(-0.57, -0.82),
     end: Alignment(0.57, 0.82),
     stops: [0.0, 1.0],
-    colors: [Color(0xFF140A13), Color(0xFF33091F)],
+    colors: [Color(0xFF121416), Color(0xFF24282D)],
   );
 }
 
@@ -55,7 +55,7 @@ class AppColors {
     0xFF500A2A,
   ); // عنابي داكن للتحويم #500A2A
   static const Color gold = Color(0xFFFAAD01); // ذهبي فاخر #FAAD01
-  static const Color deepNight = Color(0xFF140A13); // ليلي عميق #140A13
+  static const Color deepNight = Color(0xFF121416); // Charcoal
   static const Color white = Color(0xFFFFFFFF); // أبيض #FFFFFF
   static const Color pearlWhite = Color(0xFFFCFCFC); // أبيض لؤلؤي #FCFCFC
 
@@ -82,8 +82,8 @@ class AppColors {
   static const Color onboardingBackground = Color(0xFFFCF8FA);
 
   // Dark Theme Background & Surface
-  static const Color backgroundDark = Color(0xFF140A13); // ليلي عميق #140A13
-  static const Color surfaceDark = Color(0xFF24111F); // بطاقة ليلية #24111F
+  static const Color backgroundDark = Color(0xFF121416);
+  static const Color surfaceDark = Color(0xFF1C1F23);
 
   // Typography Colors (Page 6 & 8)
   static const Color textPrimaryLight = Color(
@@ -92,12 +92,8 @@ class AppColors {
   static const Color textSecondaryLight = Color(
     0xFF78606C,
   ); // نص ثانوي نهاري #78606C
-  static const Color textPrimaryDark = Color(
-    0xFFFCFCFC,
-  ); // نص رئيسي ليلي (لؤلؤي) #FCFCFC
-  static const Color textSecondaryDark = Color(
-    0xFFC8B9C1,
-  ); // نص ثانوي ليلي #C8B9C1
+  static const Color textPrimaryDark = Color(0xFFE7E9EC);
+  static const Color textSecondaryDark = Color(0xFFADB3BC);
 
   // Status & Utility Colors (Page 8)
   static const Color success = Color(0xFF176B45); // نجاح نهاري #176B45
@@ -110,13 +106,11 @@ class AppColors {
 
   // Borders & Dividers (Page 6 & 8)
   static const Color borderLight = Color(0xFFEADDE4); // فاصل نهاري #EADDE4
-  static const Color borderDark = Color(0xFF493244); // فاصل ليلي #493244
+  static const Color borderDark = Color(0xFF343940);
   static const Color inputBorderLight = Color(
     0xFF92717F,
   ); // حدود الحقول نهارية #92717F
-  static const Color inputBorderDark = Color(
-    0xFF947F8C,
-  ); // حدود الحقول ليلية #947F8C
+  static const Color inputBorderDark = Color(0xFF777F89);
 
   // ----------------------------------------------------
   // Burgundy Scale سلم درجات العنابي (Page 6)
@@ -201,59 +195,38 @@ class LightColors {
   static const Color shadow = Color(0x1A26141E);
 }
 
-/// Rawnaquk Dark Mode Semantic Tokens (Page 8 Table)
+/// Charcoal surfaces with original brand gold, without colored glow.
 class DarkColors {
-  static const Color background = AppColors.backgroundDark; // #140A13
-  static const Color foreground = AppColors.textPrimaryDark; // #FCFCFC
-  static const Color card = AppColors.surfaceDark; // #24111F
-  static const Color cardForeground = AppColors.textPrimaryDark; // #FCFCFC
-  static const Color popover = AppColors.surfaceDark; // #24111F
-  static const Color popoverForeground = AppColors.textPrimaryDark;
-
-  // Semantic Primary (Luxury Gold for Dark buttons as per guide)
-  static const Color primary = AppColors.gold; // #FAAD01
-  static const Color primaryHover = Color(0xFFFFC327); // #FFC327
-  static const Color primaryForeground = Color(
-    0xFF26141E,
-  ); // #26141E (Dark text on gold button)
-
-  // Semantic Secondary (Burgundy in dark mode)
-  static const Color secondary = AppColors.burgundy; // #6E0131
-  static const Color secondaryForeground = AppColors.white;
-
-  // Muted Surfaces & Texts
-  static const Color muted = AppColors.burgundy900; // #33091F
-  static const Color mutedForeground = AppColors.textSecondaryDark; // #C8B9C1
-
-  // Accent & Focus
-  static const Color accent = AppColors.gold; // #FAAD01
-  static const Color accentForeground = Color(0xFF26141E);
-  static const Color ring = AppColors.gold; // #FAAD01
-
-  // Status & Utility
-  static const Color destructive = AppColors.errorDark; // #FFB4AB
-  static const Color success = AppColors.successDark; // #75D6A5
-  static const Color info = AppColors.infoDark; // #A8C7FA
-  static const Color warning = AppColors.warningDark; // #FFD454
-
-  // Borders & Inputs
-  static const Color border = AppColors.borderDark; // #493244 (Decorative)
-  static const Color input =
-      AppColors.inputBorderDark; // #947F8C (Field Border)
-
-  // Charts
-  static const Color chart1 = AppColors.gold;
-  static const Color chart2 = AppColors.burgundy300;
-  static const Color chart3 = AppColors.successDark;
-  static const Color chart4 = AppColors.infoDark;
-  static const Color chart5 = AppColors.warningDark;
-
-  // Sidebar
-  static const Color sidebar = AppColors.backgroundDark;
-  static const Color sidebarForeground = AppColors.textPrimaryDark;
-
-  // Shadow
-  static const Color shadow = Color(0x66000000);
+  static const Color background = AppColors.backgroundDark;
+  static const Color foreground = AppColors.textPrimaryDark;
+  static const Color card = AppColors.surfaceDark;
+  static const Color cardForeground = foreground;
+  static const Color popover = Color(0xFF24282D);
+  static const Color popoverForeground = foreground;
+  static const Color primary = AppColors.gold;
+  static const Color primaryHover = AppColors.gold400;
+  static const Color primaryForeground = Color(0xFF191713);
+  static const Color secondary = Color(0xFFC594A7);
+  static const Color secondaryForeground = Color(0xFF281B21);
+  static const Color muted = Color(0xFF292D32);
+  static const Color mutedForeground = AppColors.textSecondaryDark;
+  static const Color accent = primary;
+  static const Color accentForeground = primaryForeground;
+  static const Color ring = primary;
+  static const Color destructive = AppColors.errorDark;
+  static const Color success = AppColors.successDark;
+  static const Color info = AppColors.infoDark;
+  static const Color warning = Color(0xFFD9BC7C);
+  static const Color border = AppColors.borderDark;
+  static const Color input = AppColors.inputBorderDark;
+  static const Color chart1 = primary;
+  static const Color chart2 = secondary;
+  static const Color chart3 = success;
+  static const Color chart4 = info;
+  static const Color chart5 = warning;
+  static const Color sidebar = background;
+  static const Color sidebarForeground = foreground;
+  static const Color shadow = Color(0x33000000);
 }
 
 /// Centralized Material 3 ColorSchemes for Light & Dark Modes
@@ -276,19 +249,33 @@ class AppColorSchemes {
   );
 
   static const ColorScheme dark = ColorScheme.dark(
-    primary: DarkColors.primary, // #FAAD01
-    onPrimary: DarkColors.primaryForeground, // #26141E
-    secondary: DarkColors.secondary, // #6E0131
-    onSecondary: DarkColors.secondaryForeground, // #FFFFFF
-    tertiary: DarkColors.accent, // #FAAD01
-    onTertiary: DarkColors.accentForeground, // #26141E
-    surface: DarkColors.card, // #24111F
-    onSurface: DarkColors.foreground, // #FCFCFC
-    surfaceContainerHighest: DarkColors.muted, // #33091F
-    error: DarkColors.destructive, // #FFB4AB
+    primary: DarkColors.primary,
+    onPrimary: DarkColors.primaryForeground,
+    primaryContainer: Color(0xFF393124),
+    onPrimaryContainer: Color(0xFFE6D3AF),
+    secondary: DarkColors.secondary,
+    onSecondary: DarkColors.secondaryForeground,
+    secondaryContainer: Color(0xFF3A2931),
+    onSecondaryContainer: Color(0xFFE6C8D4),
+    tertiary: DarkColors.accent,
+    onTertiary: DarkColors.accentForeground,
+    tertiaryContainer: Color(0xFF393124),
+    onTertiaryContainer: Color(0xFFE6D3AF),
+    surface: DarkColors.card,
+    onSurface: DarkColors.foreground,
+    onSurfaceVariant: DarkColors.mutedForeground,
+    surfaceDim: DarkColors.background,
+    surfaceBright: Color(0xFF363B42),
+    surfaceContainerLowest: DarkColors.background,
+    surfaceContainerLow: DarkColors.card,
+    surfaceContainer: Color(0xFF22262A),
+    surfaceContainerHigh: DarkColors.popover,
+    surfaceContainerHighest: DarkColors.muted,
+    error: DarkColors.destructive,
     onError: Color(0xFF26141E),
-    outline: DarkColors.border, // #493244
-    surfaceTint: DarkColors.primary,
+    outline: DarkColors.input,
+    outlineVariant: DarkColors.border,
+    surfaceTint: Colors.transparent,
     shadow: DarkColors.shadow,
   );
 }

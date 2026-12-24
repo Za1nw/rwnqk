@@ -284,31 +284,14 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
       height: 76,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? [const Color(0xFF380C23), const Color(0xFF1B0713)]
-              : [Colors.white, AppColors.burgundy50],
-        ),
+        color: context.card,
         border: Border.all(
-          color: (isDark ? BrandColors.gold : BrandColors.burgundy).withValues(
-            alpha: 0.28,
-          ),
-          width: 1.4,
+          color: context.border,
+          width: 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                .withValues(alpha: isDark ? 0.22 : 0.10),
-            blurRadius: 22,
-            spreadRadius: 1,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Center(
-        child: Icon(Icons.key_rounded, size: 36, color: context.primary),
+        child: Icon(Icons.key_rounded, size: 34, color: context.primary),
       ),
     );
   }

@@ -41,23 +41,7 @@ class ProductCardImageSection extends ConsumerWidget {
                 topLeft: Radius.circular(radius),
                 topRight: Radius.circular(radius),
               ),
-              backgroundColor: context.isDark
-                  ? const Color(0xFF190C18)
-                  : const Color(0xFFF7F1F5),
-              errorWidget: Center(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: context.primary.withValues(alpha: 0.06),
-                  ),
-                  child: Icon(
-                    Icons.shopping_bag_outlined,
-                    color: context.primary.withValues(alpha: 0.45),
-                    size: 32,
-                  ),
-                ),
-              ),
+              backgroundColor: context.muted,
             ),
           ),
 

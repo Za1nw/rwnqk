@@ -111,9 +111,7 @@ class OrderConfirmationScreen extends ConsumerWidget {
                 (isCustomCoord || checkout.hasUploadedReceipt)));
 
     return Scaffold(
-      backgroundColor: context.isDark
-          ? BrandColors.deepNight
-          : const Color(0xFFFBF8FA),
+      backgroundColor: context.background,
       bottomNavigationBar: CartTotalBar(
         total: finalTotal,
         enabled: canConfirm,
@@ -260,12 +258,10 @@ class OrderConfirmationScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 16, 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E0D1A) : Colors.white,
+        color: context.card,
         border: Border(
           bottom: BorderSide(
-            color: isDark
-                ? BrandColors.gold.withValues(alpha: 0.12)
-                : const Color(0xFFEBE0E6),
+            color: context.border,
             width: 1.0,
           ),
         ),
@@ -278,15 +274,13 @@ class OrderConfirmationScreen extends ConsumerWidget {
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : const Color(0xFFF7F1F5),
+                color: context.muted,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 18,
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
               ),
             ),
           ),
@@ -299,7 +293,7 @@ class OrderConfirmationScreen extends ConsumerWidget {
                 Text(
                   'مراجعة وتأكيد الطلب',
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                    color: context.foreground,
                     fontSize: 17,
                     fontWeight: FontWeight.w900,
                     fontFamily: 'Cairo',
@@ -309,7 +303,7 @@ class OrderConfirmationScreen extends ConsumerWidget {
                 Text(
                   'يرجى التأكد من صحة بياناتك قبل التأكيد النهائي',
                   style: TextStyle(
-                    color: isDark ? Colors.white60 : const Color(0xFF7E6674),
+                    color: context.mutedForeground,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
                     fontFamily: 'Cairo',
@@ -322,15 +316,13 @@ class OrderConfirmationScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color: isDark
-                  ? BrandColors.gold.withValues(alpha: 0.15)
-                  : BrandColors.burgundy.withValues(alpha: 0.10),
+              color: context.primary.withValues(alpha: isDark ? 0.15 : 0.10),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               'خطوة 3 من 3',
               style: TextStyle(
-                color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                color: context.primary,
                 fontWeight: FontWeight.w800,
                 fontSize: 11,
                 fontFamily: 'Cairo',
@@ -348,22 +340,22 @@ class OrderConfirmationScreen extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.15 : 0.08),
+        color: context.success.withValues(alpha: isDark ? 0.14 : 0.08),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: const Color(0xFF10B981).withValues(alpha: 0.35),
+          color: context.success.withValues(alpha: 0.35),
           width: 1.0,
         ),
       ),
       child: Row(
         children: [
-          const Icon(Icons.shield_outlined, size: 20, color: Color(0xFF10B981)),
+          Icon(Icons.shield_outlined, size: 20, color: context.success),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'طلبك محمي ومضمون 100% وفق أعلى معايير الجودة والأمان الملكية',
               style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF065F46),
+                color: context.foreground,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,
                 fontFamily: 'Cairo',
@@ -376,8 +368,6 @@ class OrderConfirmationScreen extends ConsumerWidget {
   }
 
   Widget _buildItemsReviewCard(BuildContext context, CartState cart) {
-    final isDark = context.isDark;
-
     return Container(
       decoration: BoxDecoration(
         color: context.card,
@@ -433,9 +423,7 @@ class OrderConfirmationScreen extends ConsumerWidget {
               Divider(
                 height: 1,
                 thickness: 1,
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : const Color(0xFFF3EAF0),
+                color: context.border,
               ),
           ],
         ],
@@ -488,9 +476,7 @@ class OrderConfirmationScreen extends ConsumerWidget {
                 fontFamily: 'Cairo',
               ),
               filled: true,
-              fillColor: context.isDark
-                  ? Colors.white.withValues(alpha: 0.05)
-                  : const Color(0xFFFBF8FA),
+              fillColor: context.background,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
@@ -535,17 +521,7 @@ class OrderConfirmationScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: BrandColors.gold.withValues(alpha: isDark ? 0.35 : 0.50),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: BrandColors.burgundy.withValues(alpha: isDark ? 0.20 : 0.06),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: context.border, width: 1.1),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -556,13 +532,15 @@ class OrderConfirmationScreen extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  gradient: BrandGradients.luxuryGold,
+                  color: context.primary.withValues(
+                    alpha: isDark ? 0.14 : 0.08,
+                  ),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.receipt_long_rounded,
                   size: 16,
-                  color: Color(0xFF26141E),
+                  color: context.primary,
                 ),
               ),
               const SizedBox(width: 8),
@@ -619,8 +597,7 @@ class OrderConfirmationScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                  .withValues(alpha: isDark ? 0.12 : 0.06),
+              color: context.primary.withValues(alpha: isDark ? 0.12 : 0.06),
               borderRadius: BorderRadius.circular(12),
             ),
             child: _InvoiceRow(
@@ -668,9 +645,7 @@ class _ReviewSummaryCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: context.card,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(
-        color: context.isDark ? AppColors.borderDark : const Color(0xFFEDE3EA),
-      ),
+      border: Border.all(color: context.border),
     ),
     child: Column(
       children: [
@@ -718,7 +693,7 @@ class _ReviewSummaryCard extends StatelessWidget {
         padding: const EdgeInsets.only(top: 2),
         child: Icon(
           icon,
-          color: context.isDark ? BrandColors.gold : BrandColors.burgundy,
+          color: context.primary,
           size: 20,
         ),
       ),
@@ -758,9 +733,7 @@ class _ReviewSummaryCard extends StatelessWidget {
                   Icon(
                     Icons.phone_outlined,
                     size: 14,
-                    color: context.isDark
-                        ? BrandColors.gold
-                        : BrandColors.burgundy,
+                    color: context.primary,
                   ),
                   const SizedBox(width: 5),
                   if (phoneLabel.isNotEmpty) ...[
@@ -853,11 +826,11 @@ class _InvoiceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labelColor = isTotal
-        ? (isDark ? Colors.white : const Color(0xFF1E0A17))
-        : (isDiscount ? const Color(0xFF10B981) : context.mutedForeground);
+        ? context.foreground
+        : (isDiscount ? context.success : context.mutedForeground);
     final valueColor = isTotal
-        ? (isDark ? BrandColors.gold : BrandColors.burgundy)
-        : (isDiscount ? const Color(0xFF10B981) : context.foreground);
+        ? context.primary
+        : (isDiscount ? context.success : context.foreground);
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [

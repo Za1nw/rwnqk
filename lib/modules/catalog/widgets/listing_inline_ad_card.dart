@@ -87,7 +87,6 @@ class ListingInlineAdCard extends StatelessWidget {
                   url: banner.imageUrl,
                   fit: BoxFit.cover,
                   backgroundColor: Colors.transparent,
-                  errorWidget: const SizedBox.shrink(),
                 ),
               // تدرج لوني خفيف يضمن وضوح النص العربي فوق الصورة
               Container(

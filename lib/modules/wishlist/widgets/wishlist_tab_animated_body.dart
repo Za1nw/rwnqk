@@ -150,27 +150,23 @@ class _WishlistBulkActionBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : const Color(0xFFFAF5F8),
+        color: context.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.18)
-              : BrandColors.burgundy.withValues(alpha: 0.08),
-        ),
+        border: Border.all(color: context.border),
       ),
       child: Row(
         children: [
           Icon(
             Icons.inventory_2_outlined,
             size: 17,
-            color: isDark ? BrandColors.gold : BrandColors.burgundy,
+            color: context.primary,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               '$count منتجات محفوظة',
               style: TextStyle(
-                color: isDark ? Colors.white70 : const Color(0xFF4A3442),
+                color: context.foreground,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
                 fontFamily: 'Cairo',
@@ -183,12 +179,12 @@ class _WishlistBulkActionBar extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
               decoration: BoxDecoration(
-                color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                    .withValues(alpha: isDark ? 0.20 : 0.12),
+                color: context.primary.withValues(alpha: isDark ? 0.16 : 0.10),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                      .withValues(alpha: isDark ? 0.45 : 0.25),
+                  color: context.primary.withValues(
+                    alpha: isDark ? 0.35 : 0.25,
+                  ),
                 ),
               ),
               child: Row(
@@ -197,13 +193,13 @@ class _WishlistBulkActionBar extends StatelessWidget {
                   Icon(
                     Icons.add_shopping_cart_rounded,
                     size: 14,
-                    color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                    color: context.primary,
                   ),
                   const SizedBox(width: 5),
                   Text(
                     'إضافة الكل للسلة',
                     style: TextStyle(
-                      color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                      color: context.primary,
                       fontWeight: FontWeight.w800,
                       fontSize: 11.5,
                       fontFamily: 'Cairo',
@@ -234,33 +230,25 @@ class _WishlistEmptyState extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Glowing Heart Icon Container
+            // Heart Icon Container
             Container(
               width: 84,
               height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (isDark ? const Color(0xFFFF2D55) : BrandColors.burgundy)
-                    .withValues(alpha: 0.12),
+                color: context.primary.withValues(alpha: isDark ? 0.12 : 0.08),
                 border: Border.all(
-                  color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                      .withValues(alpha: 0.35),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFFF2D55)
-                        .withValues(alpha: isDark ? 0.25 : 0.10),
-                    blurRadius: 24,
-                    spreadRadius: 2,
+                  color: context.primary.withValues(
+                    alpha: isDark ? 0.24 : 0.16,
                   ),
-                ],
+                  width: 1.2,
+                ),
               ),
-              child: const Center(
+              child: Center(
                 child: Icon(
                   Icons.favorite_border_rounded,
                   size: 42,
-                  color: Color(0xFFFF2D55),
+                  color: context.primary,
                 ),
               ),
             ),
@@ -272,7 +260,7 @@ class _WishlistEmptyState extends StatelessWidget {
               'قائمة أمنياتك فارغة',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
                 fontWeight: FontWeight.w900,
                 fontSize: 19,
                 fontFamily: 'Cairo',
@@ -286,7 +274,7 @@ class _WishlistEmptyState extends StatelessWidget {
               'لم تقم بحفظ أي منتجات بعد.\nاستكشف أحدث الأزياء والمنتجات الفاخرة وأضف ما يعجبك لتتسوقها لاحقاً بكل سهولة.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white60 : const Color(0xFF6E5664),
+                color: context.mutedForeground,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
                 fontFamily: 'Cairo',
@@ -306,23 +294,8 @@ class _WishlistEmptyState extends StatelessWidget {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [const Color(0xFFFAAD01), const Color(0xFFE59C00)]
-                        : [const Color(0xFF8E0542), const Color(0xFF6E0131)],
-                  ),
+                  color: context.primary,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          (isDark
-                                  ? const Color(0xFFFAAD01)
-                                  : const Color(0xFF6E0131))
-                              .withValues(alpha: 0.35),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -330,13 +303,13 @@ class _WishlistEmptyState extends StatelessWidget {
                     Icon(
                       Icons.shopping_bag_outlined,
                       size: 18,
-                      color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                      color: context.primaryForeground,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'ابدأ التسوق الآن',
                       style: TextStyle(
-                        color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                        color: context.primaryForeground,
                         fontWeight: FontWeight.w900,
                         fontSize: 13.5,
                         fontFamily: 'Cairo',
@@ -362,7 +335,6 @@ class _RecentTabContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(wishlistProvider);
     final notifier = ref.read(wishlistProvider.notifier);
-    final isDark = context.isDark;
 
     if (state.recentlyViewed.isEmpty) {
       return Column(
@@ -378,13 +350,13 @@ class _RecentTabContent extends ConsumerWidget {
                   Icon(
                     Icons.history_rounded,
                     size: 46,
-                    color: isDark ? Colors.white38 : const Color(0xFF9E8A95),
+                    color: context.mutedForeground,
                   ),
                   const SizedBox(height: 12),
                   Text(
                     'لا توجد عناصر تمت مشاهدتها مؤخراً',
                     style: TextStyle(
-                      color: isDark ? Colors.white70 : const Color(0xFF261422),
+                      color: context.foreground,
                       fontWeight: FontWeight.w800,
                       fontSize: 15,
                       fontFamily: 'Cairo',

@@ -8,13 +8,11 @@ class FavoriteAddedDialog extends StatelessWidget {
   static Future<void> show(BuildContext context) {
     return showGeneralDialog(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       barrierLabel: 'favorite_added',
-      barrierColor: Colors.black.withValues(alpha: 0.45),
-      transitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (_, _, _) => const Center(
-        child: _FavoriteAnimation(),
-      ),
+      barrierColor: Colors.black.withValues(alpha: 0.40),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (_, _, _) => const _FavoriteAnimation(),
       transitionBuilder: (_, animation, _, child) {
         return FadeTransition(
           opacity: animation,
@@ -255,6 +253,7 @@ class _FavoriteAnimationState extends State<_FavoriteAnimation>
   void _closeDialog() {
     if (_closed || !mounted) return;
     _closed = true;
+    controller.stop();
 
     final navigator = Navigator.of(context, rootNavigator: true);
     if (navigator.canPop()) {
@@ -271,43 +270,41 @@ class _FavoriteAnimationState extends State<_FavoriteAnimation>
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    const heartColor = Color(0xFFFF2D55); // Vivid glowing ruby
-    final accentGold = BrandColors.gold;
+    const heartColor = Color(0xFFEF4444);
 
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (_, _) {
-        return Opacity(
-          opacity: cardOpacity.value,
-          child: Transform.scale(
-            scale: cardScale.value,
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                width: 154,
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF261422) : Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: isDark
-                        ? accentGold.withValues(alpha: 0.55)
-                        : BrandColors.burgundy.withValues(alpha: 0.16),
-                    width: 1.6,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.55 : 0.16),
-                      blurRadius: 30,
-                      offset: const Offset(0, 12),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _closeDialog,
+      child: Center(
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (_, _) {
+            return Opacity(
+              opacity: cardOpacity.value,
+              child: Transform.scale(
+                scale: cardScale.value,
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    width: 154,
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+                    decoration: BoxDecoration(
+                      color: context.card,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: context.border,
+                        width: 1.2,
+                      ),
+                      boxShadow: isDark
+                          ? const []
+                          : [
+                              BoxShadow(
+                                color: context.shadow.withValues(alpha: 0.10),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                     ),
-                    BoxShadow(
-                      color: heartColor.withValues(alpha: isDark ? 0.38 : 0.14),
-                      blurRadius: 24,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -349,24 +346,15 @@ class _FavoriteAnimationState extends State<_FavoriteAnimation>
                             ),
                           ),
 
-                          // 3. Heart Glow Halo (Pulses with heartbeat)
+                          // 3. Soft Heart Halo (no glow shadow)
                           Container(
                             width: 58,
                             height: 58,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: heartColor.withValues(
-                                alpha: (isDark ? 0.22 : 0.12) * heartGlow.value,
+                                alpha: (isDark ? 0.14 : 0.10) * heartGlow.value,
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: heartColor.withValues(
-                                    alpha: (isDark ? 0.35 : 0.15) * heartGlow.value,
-                                  ),
-                                  blurRadius: 16,
-                                  spreadRadius: 1,
-                                ),
-                              ],
                             ),
                           ),
 
@@ -392,7 +380,7 @@ class _FavoriteAnimationState extends State<_FavoriteAnimation>
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : const Color(0xFF26141E),
+                        color: context.foreground,
                         fontFamily: 'Cairo',
                         height: 1.2,
                       ),
@@ -407,9 +395,7 @@ class _FavoriteAnimationState extends State<_FavoriteAnimation>
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? accentGold.withValues(alpha: 0.90)
-                            : BrandColors.burgundy.withValues(alpha: 0.85),
+                        color: context.primary,
                         fontFamily: 'Cairo',
                         height: 1.15,
                       ),
@@ -421,6 +407,8 @@ class _FavoriteAnimationState extends State<_FavoriteAnimation>
           ),
         );
       },
+        ),
+      ),
     );
   }
 }

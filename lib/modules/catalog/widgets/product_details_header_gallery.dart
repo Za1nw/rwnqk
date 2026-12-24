@@ -98,7 +98,7 @@ class _ProductDetailsHeaderGalleryState
                   itemBuilder: (_, idx) {
                     if (images.isEmpty) {
                       return Container(
-                        color: context.input,
+                        color: context.muted,
                         alignment: Alignment.center,
                         child: Icon(
                           Icons.image_outlined,
@@ -146,7 +146,7 @@ class _ProductDetailsHeaderGalleryState
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
                       iconColor: widget.isFavorite
-                          ? context.destructive
+                          ? const Color(0xFFEF4444)
                           : context.foreground,
                     ),
                   ),
@@ -166,17 +166,8 @@ class _ProductDetailsHeaderGalleryState
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: context.destructive,
+                            color: BrandColors.burgundy,
                             borderRadius: BorderRadius.circular(999),
-                            boxShadow: [
-                              BoxShadow(
-                                color: context.destructive.withValues(
-                                  alpha: 0.35,
-                                ),
-                                blurRadius: 8,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
                           ),
                           child: Text(
                             widget.discountText!,
@@ -300,18 +291,9 @@ class _ProductDetailsHeaderGalleryState
                       border: Border.all(
                         color: isSelected
                             ? context.primary
-                            : context.border.withValues(alpha: 0.35),
+                            : context.border,
                         width: isSelected ? 2 : 1,
                       ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: context.primary.withValues(alpha: 0.20),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ]
-                          : null,
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(7),

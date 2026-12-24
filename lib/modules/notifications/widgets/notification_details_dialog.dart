@@ -34,9 +34,7 @@ class NotificationDetailsDialog extends StatelessWidget {
                   notification.imageUrl!,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(
-                    color: context.isDark
-                        ? AppColors.burgundy900
-                        : AppColors.burgundy50,
+                    color: context.muted,
                     child: Icon(
                       Icons.broken_image_outlined,
                       color: context.mutedForeground,
@@ -53,14 +51,10 @@ class NotificationDetailsDialog extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: context.isDark
-                    ? const Color(0xFF190C18)
-                    : AppColors.burgundy50,
+                color: context.muted.withValues(alpha: 0.55),
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(
-                  color: context.isDark
-                      ? AppColors.burgundy800
-                      : AppColors.burgundy100,
+                  color: context.border,
                 ),
               ),
               child: Text(

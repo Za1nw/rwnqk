@@ -6,11 +6,11 @@ import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/core/services/auth/providers/auth_session_providers.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_breakpoints.dart';
-import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
 import 'package:rwnaqk_frontend/modules/orders/providers/orders_providers.dart';
 import 'package:rwnaqk_frontend/modules/orders/widgets/order_card.dart';
 import 'package:rwnaqk_frontend/modules/orders/widgets/orders_filter_tabs.dart';
+import 'package:rwnaqk_frontend/modules/wishlist/providers/wishlist_providers.dart';
 import 'package:rwnaqk_frontend/routes/app_route_args.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
@@ -100,7 +100,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final ordersState = ref.watch(ordersProvider);
     final filteredOrders = ordersState.filteredOrders;
     final count = filteredOrders.length;
-    final cartCount = ref.watch(cartProvider).itemCount;
+    final wishlistCount = ref.watch(wishlistProvider).items.length;
 
     return Scaffold(
       backgroundColor: context.background,
@@ -128,7 +128,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildHeaderRow(context, isDark, count, cartCount),
+                      _buildHeaderRow(context, isDark, count, wishlistCount),
 
                       const SizedBox(height: 14),
 
@@ -239,14 +239,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     BuildContext context,
     bool isDark,
     int count,
-    int cartCount,
+    int wishlistCount,
   ) {
     return Row(
       children: [
         Text(
           Tk.ordersTitle.tr,
           style: TextStyle(
-            color: isDark ? Colors.white : const Color(0xFF1E0A17),
+            color: context.foreground,
             fontWeight: FontWeight.w900,
             fontSize: 22,
             fontFamily: 'Cairo',
@@ -256,18 +256,16 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
           decoration: BoxDecoration(
-            color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                .withValues(alpha: isDark ? 0.20 : 0.10),
+            color: context.primary.withValues(alpha: isDark ? 0.16 : 0.10),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                  .withValues(alpha: isDark ? 0.40 : 0.20),
+              color: context.primary.withValues(alpha: isDark ? 0.35 : 0.20),
             ),
           ),
           child: Text(
             '$count طلبات',
             style: TextStyle(
-              color: isDark ? BrandColors.gold : BrandColors.burgundy,
+              color: context.primary,
               fontWeight: FontWeight.w800,
               fontSize: 11,
               fontFamily: 'Cairo',
@@ -276,38 +274,38 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         ),
         const Spacer(),
         InkWell(
-          onTap: () => AppNav.toNamed(AppRoutes.cart),
+          onTap: () => AppNav.toNamed(AppRoutes.wishlist),
           borderRadius: BorderRadius.circular(14),
           child: Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF261422) : const Color(0xFFF7F1F5),
+              color: context.card,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark
-                    ? BrandColors.gold.withValues(alpha: 0.25)
-                    : BrandColors.burgundy.withValues(alpha: 0.12),
-              ),
+              border: Border.all(color: context.border),
             ),
             child: Stack(
               alignment: Alignment.center,
               children: [
                 Icon(
-                  Icons.shopping_bag_outlined,
+                  wishlistCount > 0
+                      ? Icons.favorite_rounded
+                      : Icons.favorite_border_rounded,
                   size: 21,
-                  color: isDark ? Colors.white : const Color(0xFF261422),
+                  color: wishlistCount > 0
+                      ? context.primary
+                      : context.foreground,
                 ),
-                if (cartCount > 0)
+                if (wishlistCount > 0)
                   Positioned(
                     top: 8,
                     right: 8,
                     child: Container(
                       width: 8,
                       height: 8,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Color(0xFFE53935),
+                        color: context.destructive,
                       ),
                     ),
                   ),
@@ -340,27 +338,19 @@ class _OrdersGuestEmptyState extends StatelessWidget {
               height: 88,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                    .withValues(alpha: 0.12),
+                color: context.primary.withValues(alpha: isDark ? 0.12 : 0.08),
                 border: Border.all(
-                  color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                      .withValues(alpha: 0.35),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                        .withValues(alpha: 0.14),
-                    blurRadius: 18,
-                    spreadRadius: 2,
+                  color: context.primary.withValues(
+                    alpha: isDark ? 0.24 : 0.16,
                   ),
-                ],
+                  width: 1.2,
+                ),
               ),
               child: Center(
                 child: Icon(
                   Icons.receipt_long_outlined,
                   size: 42,
-                  color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                  color: context.primary,
                 ),
               ),
             ),
@@ -369,7 +359,7 @@ class _OrdersGuestEmptyState extends StatelessWidget {
               'تسجيل الدخول مطلوب',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
                 fontWeight: FontWeight.w900,
                 fontSize: 18,
                 fontFamily: 'Cairo',
@@ -380,7 +370,7 @@ class _OrdersGuestEmptyState extends StatelessWidget {
               'يرجى تسجيل الدخول إلى حسابك لمشاهدة قائمة طلباتك وتتبع حالة الشحنات',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white60 : const Color(0xFF6E5664),
+                color: context.mutedForeground,
                 fontWeight: FontWeight.w600,
                 fontSize: 12.5,
                 fontFamily: 'Cairo',
@@ -397,23 +387,8 @@ class _OrdersGuestEmptyState extends StatelessWidget {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [const Color(0xFFFAAD01), const Color(0xFFE59C00)]
-                        : [const Color(0xFF8E0542), const Color(0xFF6E0131)],
-                  ),
+                  color: context.primary,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          (isDark
-                                  ? const Color(0xFFFAAD01)
-                                  : const Color(0xFF6E0131))
-                              .withValues(alpha: 0.35),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -421,13 +396,13 @@ class _OrdersGuestEmptyState extends StatelessWidget {
                     Icon(
                       Icons.login_rounded,
                       size: 17,
-                      color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                      color: context.primaryForeground,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'تسجيل الدخول / إنشاء حساب',
                       style: TextStyle(
-                        color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                        color: context.primaryForeground,
                         fontWeight: FontWeight.w900,
                         fontSize: 13.5,
                         fontFamily: 'Cairo',
@@ -464,27 +439,19 @@ class _OrdersEmptyState extends StatelessWidget {
               height: 84,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                    .withValues(alpha: 0.12),
+                color: context.primary.withValues(alpha: isDark ? 0.12 : 0.08),
                 border: Border.all(
-                  color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                      .withValues(alpha: 0.35),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                        .withValues(alpha: 0.14),
-                    blurRadius: 18,
-                    spreadRadius: 2,
+                  color: context.primary.withValues(
+                    alpha: isDark ? 0.24 : 0.16,
                   ),
-                ],
+                  width: 1.2,
+                ),
               ),
               child: Center(
                 child: Icon(
                   Icons.receipt_long_outlined,
                   size: 40,
-                  color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                  color: context.primary,
                 ),
               ),
             ),
@@ -493,7 +460,7 @@ class _OrdersEmptyState extends StatelessWidget {
               Tk.ordersEmptyTitle.tr,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
                 fontWeight: FontWeight.w900,
                 fontSize: 18,
                 fontFamily: 'Cairo',
@@ -504,7 +471,7 @@ class _OrdersEmptyState extends StatelessWidget {
               Tk.ordersEmptySubtitle.tr,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isDark ? Colors.white60 : const Color(0xFF6E5664),
+                color: context.mutedForeground,
                 fontWeight: FontWeight.w600,
                 fontSize: 12.5,
                 fontFamily: 'Cairo',
@@ -521,23 +488,8 @@ class _OrdersEmptyState extends StatelessWidget {
                   vertical: 11,
                 ),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [const Color(0xFFFAAD01), const Color(0xFFE59C00)]
-                        : [const Color(0xFF8E0542), const Color(0xFF6E0131)],
-                  ),
+                  color: context.primary,
                   borderRadius: BorderRadius.circular(14),
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                          (isDark
-                                  ? const Color(0xFFFAAD01)
-                                  : const Color(0xFF6E0131))
-                              .withValues(alpha: 0.35),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -545,13 +497,13 @@ class _OrdersEmptyState extends StatelessWidget {
                     Icon(
                       Icons.storefront_outlined,
                       size: 17,
-                      color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                      color: context.primaryForeground,
                     ),
                     const SizedBox(width: 8),
                     Text(
                       'تصفح المنتجات',
                       style: TextStyle(
-                        color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                        color: context.primaryForeground,
                         fontWeight: FontWeight.w900,
                         fontSize: 13,
                         fontFamily: 'Cairo',

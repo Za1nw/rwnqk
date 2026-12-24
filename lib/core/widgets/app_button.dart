@@ -4,11 +4,10 @@ import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/constants/app_dimensions.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 
-/// زر رَوْنَقُك الملكي الموحد مع انميشن ضغط فيزيائي فوري (Boutique Tactile Action Button)
-///
+/// زر رَوْنَقُك الملكي الموحد مع ضغط مادي فوري (Boutique Tactile Action Button)
 /// مصمم وفق هوية المتجر الراقية:
-/// - انميشن ضغط ارتدادي سلس (`AnimatedScale: 0.96`)
-/// - استجابة لمسية واضحة (`HapticFeedback.lightImpact()`)
+/// - مظهر مسطح ونقي بدون تدرجات أو ظلال اصطناعية
+/// - استجابة واضحة لضغط المستخدم
 /// - تدرجات لونية ملكية متناسقة في الوضعين الفاتح والداكن
 /// - دعم الأيقونة، التحميل، والحالة المفرغة (Outlined)
 /// - حماية كاملة من فيض النصوص (Zero Overflow)
@@ -53,18 +52,15 @@ class _AppButtonState extends State<AppButton> {
 
     final defaultBg = widget.outlined
         ? Colors.transparent
-        : (widget.backgroundColor ??
-              (isDark ? BrandColors.gold : BrandColors.burgundy));
+        : (widget.backgroundColor ?? (isDark ? BrandColors.gold : BrandColors.burgundy));
 
     final defaultFg = widget.outlined
-        ? (widget.foregroundColor ??
-              (isDark ? BrandColors.gold : BrandColors.burgundy))
-        : (widget.foregroundColor ??
-              (isDark ? const Color(0xFF1E0A17) : Colors.white));
+        ? (widget.foregroundColor ?? (isDark ? BrandColors.gold : BrandColors.burgundy))
+        : (widget.foregroundColor ?? (isDark ? const Color(0xFF1E0A17) : Colors.white));
 
     final bool isActionable = widget.onPressed != null && !widget.isLoading;
-    final bool showShadow =
-        widget.enableShadow && !widget.outlined && isActionable;
+    // إزالة shadow للظهر المسطح (Flat appearance - no glow effects)
+    final bool showShadow = false;
 
     return GestureDetector(
       onTapDown: isActionable ? (_) => setState(() => _isPressed = true) : null,
@@ -83,25 +79,8 @@ class _AppButtonState extends State<AppButton> {
           width: double.infinity,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(widget.borderRadius),
-            gradient: (!widget.outlined && widget.backgroundColor == null)
-                ? LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDark
-                        ? [BrandColors.gold, const Color(0xFFE59C00)]
-                        : [const Color(0xFF7E033A), BrandColors.burgundy],
-                  )
-                : null,
-            boxShadow: showShadow
-                ? [
-                    BoxShadow(
-                      color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                          .withValues(alpha: isDark ? 0.32 : 0.22),
-                      blurRadius: _isPressed ? 8 : 16,
-                      offset: Offset(0, _isPressed ? 2 : 5),
-                    ),
-                  ]
-                : null,
+            color: defaultBg,
+            // إزالة gradient للظهر المسطح
           ),
           child: ElevatedButton(
             onPressed: !isActionable
@@ -111,10 +90,7 @@ class _AppButtonState extends State<AppButton> {
                     widget.onPressed!();
                   },
             style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  (!widget.outlined && widget.backgroundColor == null)
-                  ? Colors.transparent
-                  : defaultBg,
+              backgroundColor: defaultBg,
               elevation: 0,
               shadowColor: Colors.transparent,
               shape: RoundedRectangleBorder(

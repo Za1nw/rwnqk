@@ -37,29 +37,25 @@ class OrderCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.22)
-              : BrandColors.burgundy.withValues(alpha: 0.08),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: Border.all(color: context.border, width: 1.1),
+        boxShadow: isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: context.shadow.withValues(alpha: 0.04),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
-          splashColor: (isDark ? BrandColors.gold : BrandColors.burgundy)
-              .withValues(alpha: 0.06),
+          splashColor: context.primary.withValues(alpha: 0.06),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -78,18 +74,14 @@ class OrderCard extends StatelessWidget {
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color:
-                                (isDark
-                                        ? BrandColors.gold
-                                        : BrandColors.burgundy)
-                                    .withValues(alpha: isDark ? 0.20 : 0.10),
+                            color: context.primary.withValues(
+                              alpha: isDark ? 0.14 : 0.10,
+                            ),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             Icons.receipt_long_rounded,
-                            color: isDark
-                                ? BrandColors.gold
-                                : BrandColors.burgundy,
+                            color: context.primary,
                             size: 20,
                           ),
                         ),
@@ -101,9 +93,7 @@ class OrderCard extends StatelessWidget {
                               Text(
                                 id,
                                 style: TextStyle(
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF1E0A17),
+                                  color: context.foreground,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 15,
                                   fontFamily: 'Cairo',
@@ -114,9 +104,7 @@ class OrderCard extends StatelessWidget {
                               Text(
                                 AppDateUtils.formatYmd(createdAt),
                                 style: TextStyle(
-                                  color: isDark
-                                      ? Colors.white60
-                                      : const Color(0xFF7E6674),
+                                  color: context.mutedForeground,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 11.5,
                                   fontFamily: 'Cairo',
@@ -145,24 +133,16 @@ class OrderCard extends StatelessWidget {
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color: isDark
-                              ? Colors.white.withValues(alpha: 0.04)
-                              : const Color(0xFFF9F5F8),
+                          color: context.background,
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.06)
-                                : BrandColors.burgundy.withValues(alpha: 0.05),
-                          ),
+                          border: Border.all(color: context.border),
                         ),
                         child: Row(
                           children: [
                             Icon(
                               Icons.inventory_2_outlined,
                               size: 15,
-                              color: isDark
-                                  ? BrandColors.gold
-                                  : BrandColors.burgundy,
+                              color: context.primary,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -173,9 +153,7 @@ class OrderCard extends StatelessWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: isDark
-                                      ? Colors.white70
-                                      : const Color(0xFF4A3442),
+                                  color: context.foreground,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 12,
                                   fontFamily: 'Cairo',
@@ -291,9 +269,7 @@ class OrderCard extends StatelessWidget {
                           Icon(
                             Icons.location_on_outlined,
                             size: 15,
-                            color: isDark
-                                ? BrandColors.gold.withValues(alpha: 0.7)
-                                : BrandColors.burgundy.withValues(alpha: 0.6),
+                            color: context.primary.withValues(alpha: 0.8),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -302,9 +278,7 @@ class OrderCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: isDark
-                                    ? Colors.white60
-                                    : const Color(0xFF6E5664),
+                                color: context.mutedForeground,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 11.5,
                                 fontFamily: 'Cairo',
@@ -323,12 +297,7 @@ class OrderCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     // Divider line
-                    Divider(
-                      height: 1,
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : BrandColors.burgundy.withValues(alpha: 0.06),
-                    ),
+                    Divider(height: 1, color: context.border),
 
                     const SizedBox(height: 12),
 
@@ -348,9 +317,7 @@ class OrderCard extends StatelessWidget {
                               Text(
                                 'الإجمالي',
                                 style: TextStyle(
-                                  color: isDark
-                                      ? Colors.white54
-                                      : const Color(0xFF8A7682),
+                                  color: context.mutedForeground,
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w600,
                                   fontFamily: 'Cairo',
@@ -359,9 +326,7 @@ class OrderCard extends StatelessWidget {
                               Text(
                                 AppMoneyUtils.riyal(total),
                                 style: TextStyle(
-                                  color: isDark
-                                      ? BrandColors.gold
-                                      : BrandColors.burgundy,
+                                  color: context.primary,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 15,
                                   fontFamily: 'Cairo',
@@ -383,17 +348,14 @@ class OrderCard extends StatelessWidget {
                                     vertical: 6,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: isDark
-                                        ? Colors.white.withValues(alpha: 0.06)
-                                        : const Color(0xFFF3EDF1),
+                                    color: context.muted,
                                     borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: context.border),
                                   ),
                                   child: Text(
                                     Tk.ordersDetailsTitle.tr,
                                     style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF26141E),
+                                      color: context.foreground,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 11.5,
                                       fontFamily: 'Cairo',
@@ -421,29 +383,8 @@ class OrderCard extends StatelessWidget {
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: isDark
-                                            ? [
-                                                const Color(0xFFFAAD01),
-                                                const Color(0xFFE59C00),
-                                              ]
-                                            : [
-                                                const Color(0xFF8E0542),
-                                                const Color(0xFF6E0131),
-                                              ],
-                                      ),
+                                      color: context.primary,
                                       borderRadius: BorderRadius.circular(10),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color:
-                                              (isDark
-                                                      ? const Color(0xFFFAAD01)
-                                                      : const Color(0xFF6E0131))
-                                                  .withValues(alpha: 0.30),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
@@ -451,17 +392,13 @@ class OrderCard extends StatelessWidget {
                                         Icon(
                                           Icons.local_shipping_outlined,
                                           size: 14,
-                                          color: isDark
-                                              ? const Color(0xFF1E0A17)
-                                              : Colors.white,
+                                          color: context.primaryForeground,
                                         ),
                                         const SizedBox(width: 4),
                                         Text(
                                           'تتبع الطلب',
                                           style: TextStyle(
-                                            color: isDark
-                                                ? const Color(0xFF1E0A17)
-                                                : Colors.white,
+                                            color: context.primaryForeground,
                                             fontWeight: FontWeight.w800,
                                             fontSize: 11.5,
                                             fontFamily: 'Cairo',

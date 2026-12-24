@@ -25,8 +25,6 @@ class ProfileScreen extends ConsumerWidget {
     final data = isAuthenticated
         ? ref.watch(customerProfileDataProvider)
         : null;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Scaffold(
       backgroundColor: context.background,
       body: SafeArea(
@@ -59,9 +57,7 @@ class ProfileScreen extends ConsumerWidget {
                               style: AppTextTheme.cairo(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                color: isDark
-                                    ? Colors.white
-                                    : AppColors.textPrimaryLight,
+                                color: context.foreground,
                               ),
                             ),
                             Text(
@@ -69,9 +65,7 @@ class ProfileScreen extends ConsumerWidget {
                               style: AppTextTheme.cairo(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: isDark
-                                    ? AppColors.textSecondaryDark
-                                    : AppColors.textSecondaryLight,
+                                color: context.mutedForeground,
                               ),
                             ),
                           ],
@@ -103,9 +97,7 @@ class ProfileScreen extends ConsumerWidget {
                                   Icon(
                                     Icons.person_outline_rounded,
                                     size: 48,
-                                    color: isDark
-                                        ? BrandColors.gold
-                                        : BrandColors.burgundy,
+                                    color: context.primary,
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
@@ -114,9 +106,7 @@ class ProfileScreen extends ConsumerWidget {
                                     style: AppTextTheme.cairo(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w700,
-                                      color: isDark
-                                          ? AppColors.textSecondaryDark
-                                          : AppColors.textSecondaryLight,
+                                      color: context.mutedForeground,
                                     ),
                                   ),
                                 ],
@@ -165,9 +155,7 @@ class ProfileScreen extends ConsumerWidget {
                                           width: 3.5,
                                           height: 15,
                                           decoration: BoxDecoration(
-                                            color: isDark
-                                                ? BrandColors.gold
-                                                : BrandColors.burgundy,
+                                            color: context.primary,
                                             borderRadius: BorderRadius.circular(
                                               2,
                                             ),
@@ -179,9 +167,7 @@ class ProfileScreen extends ConsumerWidget {
                                           style: AppTextTheme.cairo(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w900,
-                                            color: isDark
-                                                ? Colors.white
-                                                : AppColors.textPrimaryLight,
+                                            color: context.foreground,
                                           ),
                                         ),
                                       ],
@@ -219,8 +205,6 @@ class _TopCircleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -230,21 +214,17 @@ class _TopCircleButton extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.04),
+            color: context.card,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isDark
-                  ? BrandColors.gold.withValues(alpha: 0.25)
-                  : BrandColors.burgundy.withValues(alpha: 0.12),
+              color: context.border,
               width: 1,
             ),
           ),
           child: Icon(
             icon,
             size: 20,
-            color: isDark ? BrandColors.gold : BrandColors.burgundy,
+            color: context.foreground,
           ),
         ),
       ),

@@ -302,7 +302,7 @@ class _ProductSizeGuideSheetState extends State<ProductSizeGuideSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(
-                        Icons.auto_awesome_rounded,
+                        Icons.lightbulb_outline_rounded,
                         color: context.accent,
                         size: 19,
                       ),

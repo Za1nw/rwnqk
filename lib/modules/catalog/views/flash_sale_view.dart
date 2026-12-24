@@ -376,20 +376,9 @@ class _FlashSaleDiscountSelector extends StatelessWidget {
                       border: Border.all(
                         color: isSelected
                             ? context.primary
-                            : context.border.withValues(alpha: 0.45),
+                            : context.border,
                         width: isSelected ? 1.5 : 1.0,
                       ),
-                      boxShadow: isSelected
-                          ? [
-                              BoxShadow(
-                                color: context.primary.withValues(
-                                  alpha: context.isDark ? 0.3 : 0.2,
-                                ),
-                                blurRadius: 8,
-                                offset: const Offset(0, 4),
-                              ),
-                            ]
-                          : null,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

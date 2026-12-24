@@ -17,7 +17,7 @@ class OrderDetailsInfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final accentColor = isDark ? BrandColors.gold : BrandColors.burgundy;
+    final accentColor = context.primary;
 
     return OrderDetailsSectionCard(
       child: Column(
@@ -41,7 +41,7 @@ class OrderDetailsInfoCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                    color: context.foreground,
                     fontWeight: FontWeight.w900,
                     fontSize: 14.5,
                     fontFamily: 'Cairo',
@@ -79,9 +79,7 @@ class OrderDetailsInfoCard extends StatelessWidget {
                           Text(
                             row.label,
                             style: TextStyle(
-                              color: isDark
-                                  ? Colors.white60
-                                  : const Color(0xFF7E6674),
+                              color: context.mutedForeground,
                               fontWeight: FontWeight.w700,
                               fontSize: 11.5,
                               fontFamily: 'Cairo',
@@ -91,9 +89,7 @@ class OrderDetailsInfoCard extends StatelessWidget {
                           Text(
                             row.value,
                             style: TextStyle(
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF1E0A17),
+                              color: context.foreground,
                               fontWeight: FontWeight.w800,
                               fontSize: 13,
                               fontFamily: 'Cairo',
@@ -108,12 +104,7 @@ class OrderDetailsInfoCard extends StatelessWidget {
                 if (!isLast)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Divider(
-                      height: 1,
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : BrandColors.burgundy.withValues(alpha: 0.06),
-                    ),
+                    child: Divider(height: 1, color: context.border),
                   ),
               ],
             );

@@ -25,28 +25,17 @@ class EditableAvatarBadge extends StatelessWidget {
   });
 
   void _showImageSourceSheet(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         margin: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E0D1B) : Colors.white,
+          color: ctx.card,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isDark
-                ? BrandColors.gold.withValues(alpha: 0.25)
-                : BrandColors.burgundy.withValues(alpha: 0.12),
+            color: ctx.border,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.2),
-              blurRadius: 20,
-              offset: const Offset(0, -4),
-            ),
-          ],
         ),
         child: Material(
           color: Colors.transparent,
@@ -60,7 +49,7 @@ class EditableAvatarBadge extends StatelessWidget {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : Colors.black12,
+                    color: ctx.border,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -70,7 +59,7 @@ class EditableAvatarBadge extends StatelessWidget {
                   style: AppTextTheme.cairo(
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
-                    color: isDark ? Colors.white : AppColors.textPrimaryLight,
+                    color: ctx.foreground,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -79,9 +68,7 @@ class EditableAvatarBadge extends StatelessWidget {
                   style: AppTextTheme.cairo(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.textSecondaryDark
-                        : AppColors.textSecondaryLight,
+                    color: ctx.mutedForeground,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -89,14 +76,12 @@ class EditableAvatarBadge extends StatelessWidget {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? BrandColors.gold.withValues(alpha: 0.12)
-                          : BrandColors.burgundy.withValues(alpha: 0.08),
+                      color: ctx.muted,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       Icons.camera_alt_outlined,
-                      color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                      color: ctx.primary,
                       size: 20,
                     ),
                   ),
@@ -105,7 +90,7 @@ class EditableAvatarBadge extends StatelessWidget {
                     style: AppTextTheme.cairo(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : AppColors.textPrimaryLight,
+                      color: ctx.foreground,
                     ),
                   ),
                   onTap: () {
@@ -117,14 +102,12 @@ class EditableAvatarBadge extends StatelessWidget {
                   leading: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? BrandColors.gold.withValues(alpha: 0.12)
-                          : BrandColors.burgundy.withValues(alpha: 0.08),
+                      color: ctx.muted,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       Icons.photo_library_outlined,
-                      color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                      color: ctx.primary,
                       size: 20,
                     ),
                   ),
@@ -133,7 +116,7 @@ class EditableAvatarBadge extends StatelessWidget {
                     style: AppTextTheme.cairo(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: isDark ? Colors.white : AppColors.textPrimaryLight,
+                      color: ctx.foreground,
                     ),
                   ),
                   onTap: () {
@@ -152,7 +135,6 @@ class EditableAvatarBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasFile = avatarPath.trim().isNotEmpty;
     var safeUrl = avatarUrl.trim();
     if (safeUrl.contains('format=svg')) {
@@ -179,36 +161,28 @@ class EditableAvatarBadge extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // هالة ذهبية خارجية راقية (Luxury Halo Ring)
             Container(
               width: 104,
               height: 104,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: BrandColors.gold, width: 2.2),
-                boxShadow: [
-                  BoxShadow(
-                    color: BrandColors.gold.withValues(alpha: 0.25),
-                    blurRadius: 14,
-                    spreadRadius: 1,
-                  ),
-                ],
+                border: Border.all(color: context.border, width: 1.8),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(3.0),
                 child: ClipOval(
                   child: Container(
-                    color: const Color(0xFF560026),
+                    color: context.muted,
                     alignment: Alignment.center,
                     child: isUploading
-                        ? const Center(
+                        ? Center(
                             child: SizedBox(
                               width: 28,
                               height: 28,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
                                 valueColor: AlwaysStoppedAnimation<Color>(
-                                  BrandColors.gold,
+                                  context.primary,
                                 ),
                               ),
                             ),
@@ -244,27 +218,17 @@ class EditableAvatarBadge extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [BrandColors.gold, Color(0xFFE59E00)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: context.primary,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isDark ? const Color(0xFF1A0815) : Colors.white,
+                    color: context.background,
                     width: 2,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      blurRadius: 6,
-                    ),
-                  ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.camera_alt_rounded,
                   size: 16,
-                  color: Color(0xFF1E0A17),
+                  color: context.primaryForeground,
                 ),
               ),
             ),
@@ -288,7 +252,7 @@ class _InitialText extends StatelessWidget {
         style: AppTextTheme.cairo(
           fontSize: 38,
           fontWeight: FontWeight.w900,
-          color: BrandColors.gold,
+          color: context.primary,
           height: 1.1,
         ),
       ),

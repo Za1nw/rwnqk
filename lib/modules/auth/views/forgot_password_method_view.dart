@@ -19,7 +19,6 @@ class ForgotPasswordMethodScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(forgotPasswordFlowProvider);
     final notifier = ref.read(forgotPasswordFlowProvider.notifier);
-    final isDark = context.isDark;
 
     return Scaffold(
       backgroundColor: context.background,
@@ -35,23 +34,10 @@ class ForgotPasswordMethodScreen extends ConsumerWidget {
                   height: 86,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: isDark
-                        ? AppColors.surfaceDark.withValues(alpha: 0.95)
-                        : Colors.white,
+                    color: context.card,
                     border: Border.all(
-                      color: isDark
-                          ? AppColors.borderDark.withValues(alpha: 0.6)
-                          : AppColors.borderLight,
+                      color: context.border,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.35 : 0.08,
-                        ),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
                   ),
                   child: Icon(
                     Icons.lock_reset_rounded,

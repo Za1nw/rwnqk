@@ -12,8 +12,6 @@ class ProfileStatsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Row(
       children: items
           .map((item) {
@@ -22,23 +20,12 @@ class ProfileStatsStrip extends StatelessWidget {
               child: Container(
                 margin: EdgeInsetsDirectional.only(end: isLast ? 0 : 10),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E0D1B) : Colors.white,
+                  color: context.card,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: isDark
-                        ? BrandColors.gold.withValues(alpha: 0.18)
-                        : BrandColors.burgundy.withValues(alpha: 0.08),
+                    color: context.border,
                     width: 1,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(
-                        alpha: isDark ? 0.20 : 0.03,
-                      ),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
                 ),
                 child: Material(
                   color: Colors.transparent,
@@ -57,28 +44,20 @@ class ProfileStatsStrip extends StatelessWidget {
                             width: 32,
                             height: 32,
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? BrandColors.gold.withValues(alpha: 0.12)
-                                  : BrandColors.burgundy.withValues(
-                                      alpha: 0.07,
-                                    ),
+                              color: context.muted,
                               shape: BoxShape.circle,
                             ),
                             child: Icon(
                               item.icon,
                               size: 16,
-                              color: isDark
-                                  ? BrandColors.gold
-                                  : BrandColors.burgundy,
+                              color: context.primary,
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             item.value,
                             style: AppTextTheme.cairo(
-                              color: isDark
-                                  ? Colors.white
-                                  : AppColors.textPrimaryLight,
+                              color: context.foreground,
                               fontWeight: FontWeight.w900,
                               fontSize: 17,
                               height: 1.1,
@@ -91,9 +70,7 @@ class ProfileStatsStrip extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
                             style: AppTextTheme.cairo(
-                              color: isDark
-                                  ? AppColors.textSecondaryDark
-                                  : AppColors.textSecondaryLight,
+                              color: context.mutedForeground,
                               fontWeight: FontWeight.w700,
                               fontSize: 11,
                             ),

@@ -30,7 +30,6 @@ class ProfileAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final safePath = (imagePath ?? '').trim();
     var safeUrl = (imageUrl ?? '').trim();
 
@@ -45,9 +44,8 @@ class ProfileAvatar extends StatelessWidget {
     final hasRealNetworkImage = safeUrl.isNotEmpty && !isSvg && !isUiAvatar;
     final initial = _displayInitial(name);
 
-    final avatarBg = backgroundColor ??
-        (isDark ? const Color(0xFF450622) : BrandColors.burgundy);
-    final avatarFg = textColor ?? (isDark ? BrandColors.gold : Colors.white);
+    final avatarBg = backgroundColor ?? context.muted;
+    final avatarFg = textColor ?? context.primary;
 
     Widget content;
     if (hasFileImage) {
@@ -101,17 +99,10 @@ class ProfileAvatar extends StatelessWidget {
         shape: BoxShape.circle,
         border: showBorder
             ? Border.all(
-                color: BrandColors.gold.withValues(alpha: isDark ? 0.65 : 0.85),
+                color: context.border,
                 width: borderThickness,
               )
             : null,
-        boxShadow: [
-          BoxShadow(
-            color: BrandColors.burgundy.withValues(alpha: isDark ? 0.35 : 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Padding(
         padding: EdgeInsets.all(innerPadding),

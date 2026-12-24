@@ -59,8 +59,6 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
     final state = ref.watch(notificationsProvider);
     final notifier = ref.read(notificationsProvider.notifier);
     final unreadCount = state.asData?.value.unreadCount ?? 0;
-    final isDark = context.isDark;
-    final accent = isDark ? BrandColors.gold : BrandColors.burgundy;
 
     return Scaffold(
       backgroundColor: context.background,
@@ -87,7 +85,7 @@ class _NotificationsViewState extends ConsumerState<NotificationsView> {
                 data: (page) {
                   final filtered = _applyFilter(page.items);
                   return RefreshIndicator(
-                    color: accent,
+                    color: context.primary,
                     onRefresh: () => _run(notifier.refresh),
                     child: page.items.isEmpty
                         ? LayoutBuilder(
@@ -160,9 +158,6 @@ class _ModernNotificationsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final accent = isDark ? BrandColors.gold : BrandColors.burgundy;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: Row(
@@ -172,7 +167,7 @@ class _ModernNotificationsHeader extends StatelessWidget {
             onTap: onBack,
             backgroundColor: context.card,
             iconColor: context.foreground,
-            borderColor: context.border.withValues(alpha: .30),
+            borderColor: context.border,
             size: 42,
             radius: 14,
           ),
@@ -196,13 +191,13 @@ class _ModernNotificationsHeader extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: accent,
+                      color: context.primary,
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       '$unreadCount',
                       style: TextStyle(
-                        color: isDark ? const Color(0xFF1F0C16) : Colors.white,
+                        color: context.primaryForeground,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w900,
                       ),
@@ -215,7 +210,7 @@ class _ModernNotificationsHeader extends StatelessWidget {
           TextButton(
             onPressed: busy || unreadCount == 0 ? null : onMarkAllRead,
             style: TextButton.styleFrom(
-              foregroundColor: accent,
+              foregroundColor: context.primary,
               disabledForegroundColor: context.mutedForeground.withValues(
                 alpha: 0.40,
               ),
@@ -249,9 +244,6 @@ class _FilterChipsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final accent = isDark ? BrandColors.gold : BrandColors.burgundy;
-
     final chips = [
       (filter: _NotificationFilter.all, label: 'الكل'),
       (
@@ -278,18 +270,14 @@ class _FilterChipsBar extends StatelessWidget {
             showCheckmark: false,
             onSelected: (_) => onChanged(item.filter),
             labelStyle: TextStyle(
-              color: active
-                  ? (isDark ? const Color(0xFF1F0C16) : Colors.white)
-                  : context.foreground,
+              color: active ? context.primaryForeground : context.foreground,
               fontSize: 12.5,
               fontWeight: active ? FontWeight.w800 : FontWeight.w600,
             ),
-            backgroundColor: isDark ? const Color(0xFF21101C) : Colors.white,
-            selectedColor: accent,
+            backgroundColor: context.card,
+            selectedColor: context.primary,
             side: BorderSide(
-              color: active
-                  ? accent
-                  : context.border.withValues(alpha: isDark ? 0.25 : 0.6),
+              color: active ? context.primary : context.border,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(999),
@@ -410,114 +398,128 @@ class _ModernNotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final accent = isDark ? BrandColors.gold : BrandColors.burgundy;
+    final accent = context.primary;
     final isUnread = !item.isRead;
-    final meta = _notificationTypeMeta(item.type, isDark);
+    final meta = _notificationTypeMeta(context, item.type);
     final hasImage = item.imageUrl?.startsWith('https://') ?? false;
     final timeText = _formatTime(item.createdAt);
-
-    final bgColor = isDark
-        ? (isUnread ? const Color(0xFF281221) : const Color(0xFF1B0D17))
-        : (isUnread
-              ? AppColors.burgundy50.withValues(alpha: 0.75)
-              : Colors.white);
 
     return Semantics(
       button: true,
       label: item.title,
       child: Material(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(18),
+        color: context.card,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: disabled ? null : onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(16),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                color: isUnread
-                    ? accent.withValues(alpha: isDark ? 0.38 : 0.22)
-                    : context.border.withValues(alpha: isDark ? 0.14 : 0.45),
+                color: context.border,
+                width: 1,
               ),
             ),
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _SquircleAvatar(
-                  icon: meta.icon,
-                  color: meta.color,
-                  isDark: isDark,
-                  showUnreadDot: isUnread,
-                  accent: accent,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SquircleAvatar(
+                      icon: meta.icon,
+                      color: meta.color,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: Text(
-                              item.title,
-                              maxLines: 1,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              if (isUnread) ...[
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: isUnread
+                                        ? context.foreground
+                                        : context.foreground.withValues(
+                                            alpha: 0.85,
+                                          ),
+                                    fontSize: 14,
+                                    fontWeight: isUnread
+                                        ? FontWeight.w800
+                                        : FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (timeText.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  timeText,
+                                  style: TextStyle(
+                                    color: context.mutedForeground,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          if (item.body.trim().isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              item.body,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: context.foreground,
-                                fontSize: 14.2,
-                                fontWeight: isUnread
-                                    ? FontWeight.w900
-                                    : FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          if (timeText.isNotEmpty) ...[
-                            const SizedBox(width: 8),
-                            Text(
-                              timeText,
-                              style: TextStyle(
                                 color: context.mutedForeground,
-                                fontSize: 11.2,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 12.5,
+                                height: 1.45,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                           ],
                         ],
                       ),
-                      if (item.body.trim().isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          item.body,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: context.mutedForeground,
-                            fontSize: 12.8,
-                            height: 1.45,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                      if (hasImage) ...[
-                        const SizedBox(height: 10),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: AspectRatio(
-                            aspectRatio: 16 / 7,
-                            child: Image.network(
-                              item.imageUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  const SizedBox.shrink(),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
+                if (hasImage) ...[
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: double.infinity,
+                      color: context.muted,
+                      child: AspectRatio(
+                        aspectRatio: 16 / 6.5,
+                        child: Image.network(
+                          item.imageUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -540,47 +542,23 @@ class _ModernNotificationTile extends StatelessWidget {
 class _SquircleAvatar extends StatelessWidget {
   final IconData icon;
   final Color color;
-  final bool isDark;
-  final bool showUnreadDot;
-  final Color accent;
 
   const _SquircleAvatar({
     required this.icon,
     required this.color,
-    required this.isDark,
-    required this.showUnreadDot,
-    required this.accent,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: isDark ? 0.16 : 0.10),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(icon, color: color, size: 22),
-        ),
-        if (showUnreadDot)
-          PositionedDirectional(
-            top: -2,
-            end: -2,
-            child: Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: accent,
-                shape: BoxShape.circle,
-                border: Border.all(color: context.background, width: 1.8),
-              ),
-            ),
-          ),
-      ],
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: context.muted,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: context.border, width: 0.8),
+      ),
+      child: Icon(icon, color: color, size: 20),
     );
   }
 }
@@ -593,9 +571,6 @@ class _ModernEmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final accent = isDark ? BrandColors.gold : BrandColors.burgundy;
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 24),
@@ -606,13 +581,14 @@ class _ModernEmptyView extends StatelessWidget {
               width: 76,
               height: 76,
               decoration: BoxDecoration(
-                color: accent.withValues(alpha: isDark ? 0.14 : 0.08),
+                color: context.muted,
                 borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: context.border),
               ),
               child: Icon(
                 Icons.notifications_none_rounded,
                 size: 36,
-                color: accent,
+                color: context.primary,
               ),
             ),
             const SizedBox(height: 16),
@@ -649,16 +625,13 @@ class _ModernErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final accent = isDark ? BrandColors.gold : BrandColors.burgundy;
-
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, size: 44, color: accent),
+            Icon(Icons.cloud_off_rounded, size: 44, color: context.primary),
             const SizedBox(height: 12),
             Text(
               'تعذّر تحميل الإشعارات',
@@ -683,10 +656,7 @@ class _ModernLoadingView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final shimmer = isDark
-        ? Colors.white.withValues(alpha: 0.06)
-        : AppColors.burgundy50;
+    final shimmer = context.muted;
 
     return Column(
       children: [
@@ -697,7 +667,7 @@ class _ModernLoadingView extends StatelessWidget {
             height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2.2,
-              color: isDark ? BrandColors.gold : BrandColors.burgundy,
+              color: context.primary,
             ),
           ),
         ),
@@ -710,10 +680,10 @@ class _ModernLoadingView extends StatelessWidget {
               height: 82,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1B0D17) : Colors.white,
+                color: context.card,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: context.border.withValues(alpha: 0.25),
+                  color: context.border,
                 ),
               ),
               child: Row(
@@ -762,26 +732,17 @@ class _ModernLoadingView extends StatelessWidget {
   }
 }
 
-({IconData icon, Color color}) _notificationTypeMeta(String type, bool isDark) {
-  final primary = isDark ? BrandColors.gold : BrandColors.burgundy;
+({IconData icon, Color color}) _notificationTypeMeta(
+  BuildContext context,
+  String type,
+) {
+  final primary = context.primary;
   return switch (type) {
     'product' => (icon: Icons.shopping_bag_rounded, color: primary),
-    'collection' => (
-      icon: Icons.auto_awesome_mosaic_rounded,
-      color: isDark ? const Color(0xFFE5A9FF) : const Color(0xFF7B1FA2),
-    ),
-    'discount' => (
-      icon: Icons.local_offer_rounded,
-      color: isDark ? BrandColors.gold : const Color(0xFFB45309),
-    ),
-    'order' => (
-      icon: Icons.local_shipping_rounded,
-      color: isDark ? const Color(0xFF7DD3FC) : const Color(0xFF0369A1),
-    ),
-    'cart' => (
-      icon: Icons.shopping_cart_rounded,
-      color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D),
-    ),
-    _ => (icon: Icons.campaign_rounded, color: primary),
+    'collection' => (icon: Icons.grid_view_rounded, color: primary),
+    'discount' => (icon: Icons.local_offer_rounded, color: BrandColors.burgundy),
+    'order' => (icon: Icons.local_shipping_rounded, color: context.foreground),
+    'cart' => (icon: Icons.shopping_cart_rounded, color: context.success),
+    _ => (icon: Icons.notifications_rounded, color: primary),
   };
 }

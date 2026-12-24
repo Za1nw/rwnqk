@@ -34,21 +34,18 @@ class OrderTrackingSummaryCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.20)
-              : BrandColors.burgundy.withValues(alpha: 0.08),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: context.border, width: 1.1),
+        boxShadow: isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: context.shadow.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -59,7 +56,7 @@ class OrderTrackingSummaryCard extends StatelessWidget {
                 child: Text(
                   id,
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                    color: context.foreground,
                     fontWeight: FontWeight.w900,
                     fontSize: 16,
                     fontFamily: 'Cairo',
@@ -99,7 +96,7 @@ class OrderTrackingSummaryCard extends StatelessWidget {
                 Text(
                   AppMoneyUtils.riyal(total),
                   style: TextStyle(
-                    color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                    color: context.primary,
                     fontWeight: FontWeight.w900,
                     fontSize: 15.5,
                     fontFamily: 'Cairo',
@@ -116,9 +113,7 @@ class OrderTrackingSummaryCard extends StatelessWidget {
                 Icon(
                   Icons.location_on_outlined,
                   size: 16,
-                  color: isDark
-                      ? BrandColors.gold.withValues(alpha: 0.7)
-                      : BrandColors.burgundy.withValues(alpha: 0.6),
+                  color: context.primary.withValues(alpha: 0.8),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -127,7 +122,7 @@ class OrderTrackingSummaryCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: isDark ? Colors.white70 : const Color(0xFF6E5664),
+                      color: context.mutedForeground,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                       fontFamily: 'Cairo',
@@ -144,22 +139,16 @@ class OrderTrackingSummaryCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.04)
-                    : const Color(0xFFF7F1F5),
+                color: context.background,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : BrandColors.burgundy.withValues(alpha: 0.06),
-                ),
+                border: Border.all(color: context.border),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.person_outline_rounded,
                     size: 18,
-                    color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                    color: context.primary,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -170,9 +159,7 @@ class OrderTrackingSummaryCard extends StatelessWidget {
                           Text(
                             deliveryName!,
                             style: TextStyle(
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF1E0A17),
+                              color: context.foreground,
                               fontWeight: FontWeight.w800,
                               fontSize: 12.5,
                               fontFamily: 'Cairo',
@@ -182,9 +169,7 @@ class OrderTrackingSummaryCard extends StatelessWidget {
                           Text(
                             deliveryPhone!,
                             style: TextStyle(
-                              color: isDark
-                                  ? Colors.white60
-                                  : const Color(0xFF7E6674),
+                              color: context.mutedForeground,
                               fontWeight: FontWeight.w600,
                               fontSize: 11.5,
                               fontFamily: 'Cairo',
@@ -219,15 +204,9 @@ class _MiniInfo extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.04)
-            : const Color(0xFFF7F1F5),
+        color: context.background,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.06)
-              : BrandColors.burgundy.withValues(alpha: 0.06),
-        ),
+        border: Border.all(color: context.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -235,13 +214,13 @@ class _MiniInfo extends StatelessWidget {
           Icon(
             icon,
             size: 14,
-            color: isDark ? BrandColors.gold : BrandColors.burgundy,
+            color: context.primary,
           ),
           const SizedBox(width: 5),
           Text(
             text,
             style: TextStyle(
-              color: isDark ? Colors.white70 : const Color(0xFF4A3442),
+              color: context.foreground,
               fontWeight: FontWeight.w700,
               fontSize: 11.5,
               fontFamily: 'Cairo',

@@ -39,29 +39,25 @@ class WishlistItemTile extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.22)
-              : BrandColors.burgundy.withValues(alpha: 0.08),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        border: Border.all(color: context.border, width: 1.1),
+        boxShadow: isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: context.shadow.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(18),
-          splashColor: (isDark ? BrandColors.gold : BrandColors.burgundy)
-              .withValues(alpha: 0.08),
+          splashColor: context.primary.withValues(alpha: 0.08),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -92,11 +88,7 @@ class WishlistItemTile extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: isDark
-                                    ? BrandColors.gold.withValues(alpha: 0.85)
-                                    : BrandColors.burgundy.withValues(
-                                        alpha: 0.85,
-                                      ),
+                                color: context.primary.withValues(alpha: 0.9),
                                 fontWeight: FontWeight.w700,
                                 fontSize: 11,
                                 fontFamily: 'Cairo',
@@ -110,12 +102,10 @@ class WishlistItemTile extends StatelessWidget {
                               borderRadius: BorderRadius.circular(999),
                               child: Padding(
                                 padding: const EdgeInsets.all(4),
-                                child: Icon(
+                                child: const Icon(
                                   Icons.delete_outline_rounded,
                                   size: 20,
-                                  color: isDark
-                                      ? const Color(0xFFFF5252)
-                                      : const Color(0xFFD32F2F),
+                                  color: Color(0xFFEF4444),
                                 ),
                               ),
                             ),
@@ -130,9 +120,7 @@ class WishlistItemTile extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF1E0A17),
+                          color: context.foreground,
                           fontWeight: FontWeight.w800,
                           fontSize: isSmall ? 13 : 14,
                           fontFamily: 'Cairo',
@@ -150,9 +138,7 @@ class WishlistItemTile extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: isDark
-                                ? Colors.white.withValues(alpha: 0.06)
-                                : const Color(0xFFF3EDF1),
+                            color: context.muted,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -160,9 +146,7 @@ class WishlistItemTile extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: isDark
-                                  ? Colors.white70
-                                  : const Color(0xFF6E5664),
+                              color: context.mutedForeground,
                               fontWeight: FontWeight.w600,
                               fontSize: 10.5,
                               fontFamily: 'Cairo',
@@ -179,16 +163,10 @@ class WishlistItemTile extends StatelessWidget {
                           final isOutOfStock = item.isOutOfStock;
                           final stockLabel = isOutOfStock
                               ? 'غير متوفر'
-                              : (item.stockText.trim().isNotEmpty
-                                  ? item.stockText.trim()
-                                  : 'متوفر في المخزون');
+                              : 'متوفر';
                           final statusColor = isOutOfStock
-                              ? (isDark
-                                  ? const Color(0xFFF87171)
-                                  : const Color(0xFFDC2626))
-                              : (isDark
-                                  ? const Color(0xFF34D399)
-                                  : const Color(0xFF059669));
+                              ? context.destructive
+                              : context.success;
                           return Row(
                             children: [
                               Container(
@@ -229,9 +207,7 @@ class WishlistItemTile extends StatelessWidget {
                                 Text(
                                   '${salePrice.toStringAsFixed(0)} ر.ي',
                                   style: TextStyle(
-                                    color: isDark
-                                        ? BrandColors.gold
-                                        : BrandColors.burgundy,
+                                    color: context.primary,
                                     fontWeight: FontWeight.w900,
                                     fontSize: isSmall ? 14 : 15.5,
                                     fontFamily: 'Cairo',
@@ -241,9 +217,7 @@ class WishlistItemTile extends StatelessWidget {
                                   Text(
                                     '${originalPrice.toStringAsFixed(0)} ر.ي',
                                     style: TextStyle(
-                                      color: isDark
-                                          ? Colors.white38
-                                          : const Color(0xFF9E8A95),
+                                      color: context.mutedForeground,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 11,
                                       fontFamily: 'Cairo',
@@ -269,37 +243,10 @@ class WishlistItemTile extends StatelessWidget {
                                     vertical: 7,
                                   ),
                                   decoration: BoxDecoration(
-                                    gradient: isOutOfStock
-                                        ? null
-                                        : LinearGradient(
-                                            colors: isDark
-                                                ? [
-                                                    const Color(0xFFFAAD01),
-                                                    const Color(0xFFE59C00),
-                                                  ]
-                                                : [
-                                                    const Color(0xFF8E0542),
-                                                    const Color(0xFF6E0131),
-                                                  ],
-                                          ),
                                     color: isOutOfStock
-                                        ? (isDark
-                                            ? Colors.white.withValues(alpha: 0.08)
-                                            : const Color(0xFFF1E9EE))
-                                        : null,
+                                        ? context.muted
+                                        : context.primary,
                                     borderRadius: BorderRadius.circular(12),
-                                    boxShadow: isOutOfStock
-                                        ? null
-                                        : [
-                                            BoxShadow(
-                                              color: (isDark
-                                                      ? const Color(0xFFFAAD01)
-                                                      : const Color(0xFF6E0131))
-                                                  .withValues(alpha: 0.30),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 3),
-                                            ),
-                                          ],
                                   ),
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
@@ -310,24 +257,16 @@ class WishlistItemTile extends StatelessWidget {
                                             : Icons.shopping_bag_outlined,
                                         size: 15,
                                         color: isOutOfStock
-                                            ? (isDark
-                                                ? Colors.white38
-                                                : const Color(0xFF9E8A95))
-                                            : (isDark
-                                                ? const Color(0xFF1E0A17)
-                                                : Colors.white),
+                                            ? context.mutedForeground
+                                            : context.primaryForeground,
                                       ),
                                       const SizedBox(width: 5),
                                       Text(
                                         isOutOfStock ? 'غير متوفر' : 'أضف للسلة',
                                         style: TextStyle(
                                           color: isOutOfStock
-                                              ? (isDark
-                                                  ? Colors.white38
-                                                  : const Color(0xFF9E8A95))
-                                              : (isDark
-                                                  ? const Color(0xFF1E0A17)
-                                                  : Colors.white),
+                                              ? context.mutedForeground
+                                              : context.primaryForeground,
                                           fontWeight: FontWeight.w800,
                                           fontSize: 11.5,
                                           fontFamily: 'Cairo',
@@ -379,18 +318,8 @@ class _WishlistProductThumbnail extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            gradient: LinearGradient(
-              colors: isDark
-                  ? [const Color(0xFF331A2D), const Color(0xFF1F0C1B)]
-                  : [const Color(0xFFF7F1F5), const Color(0xFFEDE2E9)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            border: Border.all(
-              color: isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : BrandColors.burgundy.withValues(alpha: 0.06),
-            ),
+            color: context.muted,
+            border: Border.all(color: context.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: imageUrl.trim().isNotEmpty
@@ -399,9 +328,7 @@ class _WishlistProductThumbnail extends StatelessWidget {
                   child: Icon(
                     Icons.checkroom_rounded,
                     size: 34,
-                    color: isDark
-                        ? BrandColors.gold.withValues(alpha: 0.3)
-                        : BrandColors.burgundy.withValues(alpha: 0.25),
+                    color: context.mutedForeground.withValues(alpha: 0.5),
                   ),
                 ),
         ),
@@ -414,14 +341,8 @@ class _WishlistProductThumbnail extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFFD81B60), // Hot luxury pink/magenta
+                color: BrandColors.burgundy,
                 borderRadius: BorderRadius.circular(6),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFFD81B60).withValues(alpha: 0.4),
-                    blurRadius: 4,
-                  ),
-                ],
               ),
               child: Text(
                 discountText!,

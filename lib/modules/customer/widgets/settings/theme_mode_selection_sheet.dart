@@ -19,16 +19,16 @@ class ThemeModeSelectionSheet extends ConsumerWidget {
       builder: (ctx) => Container(
         margin: const EdgeInsets.fromLTRB(14, 0, 14, 20),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E0D1B) : Colors.white,
+          color: isDark ? DarkColors.card : LightColors.card,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: isDark
-                ? BrandColors.gold.withValues(alpha: 0.25)
-                : BrandColors.burgundy.withValues(alpha: 0.12),
+                ? DarkColors.border.withValues(alpha: 0.5)
+                : LightColors.border.withValues(alpha: 0.5),
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
+              color: DarkColors.shadow.withValues(alpha: 0.25),
               blurRadius: 24,
               offset: const Offset(0, -6),
             ),
@@ -76,7 +76,7 @@ class ThemeModeSelectionSheet extends ConsumerWidget {
             width: 38,
             height: 4,
             decoration: BoxDecoration(
-              color: isDark ? Colors.white24 : Colors.black12,
+              color: isDark ? DarkColors.foreground.withValues(alpha: 0.24) : LightColors.foreground.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -88,7 +88,7 @@ class ThemeModeSelectionSheet extends ConsumerWidget {
             style: AppTextTheme.cairo(
               fontSize: 16.5,
               fontWeight: FontWeight.w900,
-              color: isDark ? Colors.white : AppColors.textPrimaryLight,
+              color: isDark ? DarkColors.foreground : LightColors.foreground,
             ),
           ),
           const SizedBox(height: 4),
@@ -149,6 +149,8 @@ class _ThemeOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = isDark ? DarkColors.primary : LightColors.primary;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -159,15 +161,13 @@ class _ThemeOptionTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(
             color: isSelected
-                ? (isDark
-                    ? BrandColors.gold.withValues(alpha: 0.15)
-                    : BrandColors.burgundy.withValues(alpha: 0.08))
+                ? accent.withValues(alpha: 0.15)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isSelected
-                  ? (isDark ? BrandColors.gold : BrandColors.burgundy)
-                  : (isDark ? Colors.white12 : Colors.black12),
+                  ? accent.withValues(alpha: 0.30)
+                  : (isDark ? DarkColors.foreground.withValues(alpha: 0.12) : LightColors.foreground.withValues(alpha: 0.08)),
               width: isSelected ? 1.5 : 1,
             ),
           ),
@@ -178,8 +178,8 @@ class _ThemeOptionTile extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? (isDark ? BrandColors.gold : BrandColors.burgundy)
-                      : (isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05)),
+                      ? accent.withValues(alpha: 0.20)
+                      : (isDark ? DarkColors.foreground.withValues(alpha: 0.05) : LightColors.foreground.withValues(alpha: 0.02)),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -187,7 +187,7 @@ class _ThemeOptionTile extends StatelessWidget {
                   size: 20,
                   color: isSelected
                       ? Colors.white
-                      : (isDark ? Colors.white70 : Colors.black87),
+                      : (isDark ? DarkColors.foreground.withValues(alpha: 0.80) : LightColors.foreground.withValues(alpha: 0.85)),
                 ),
               ),
               const SizedBox(width: 14),
@@ -200,7 +200,7 @@ class _ThemeOptionTile extends StatelessWidget {
                       style: AppTextTheme.cairo(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : AppColors.textPrimaryLight,
+                        color: isDark ? DarkColors.foreground : LightColors.foreground,
                       ),
                     ),
                     Text(
@@ -219,7 +219,7 @@ class _ThemeOptionTile extends StatelessWidget {
               if (isSelected)
                 Icon(
                   Icons.check_circle_rounded,
-                  color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                  color: isDark ? DarkColors.primary : LightColors.primary,
                   size: 22,
                 ),
             ],

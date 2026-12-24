@@ -115,13 +115,17 @@ class AppTheme {
             fontFamily: AppTextTheme.fontFamily,
             fontSize: AppDimensions.font12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? LightColors.primary : LightColors.mutedForeground,
+            color: isSelected
+                ? LightColors.primary
+                : LightColors.mutedForeground,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: isSelected ? LightColors.primary : LightColors.mutedForeground,
+            color: isSelected
+                ? LightColors.primary
+                : LightColors.mutedForeground,
             size: 24,
           );
         }),
@@ -137,12 +141,13 @@ class AppTheme {
       brightness: Brightness.dark,
       fontFamily: AppTextTheme.fontFamily,
       primaryColor: DarkColors.primary,
-      scaffoldBackgroundColor: DarkColors.background, // #140A13
+      scaffoldBackgroundColor: DarkColors.background,
 
       colorScheme: AppColorSchemes.dark,
 
       appBarTheme: const AppBarTheme(
-        backgroundColor: DarkColors.card,
+        backgroundColor: DarkColors.background,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
         scrolledUnderElevation: 1,
@@ -257,5 +262,7 @@ ThemeData buildAppTheme({
   required ColorScheme colorScheme,
   required Color? scaffoldBackgroundColor,
 }) {
-  return brightness == Brightness.dark ? AppTheme.darkTheme : AppTheme.lightTheme;
+  return brightness == Brightness.dark
+      ? AppTheme.darkTheme
+      : AppTheme.lightTheme;
 }

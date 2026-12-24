@@ -154,89 +154,111 @@ class _BrandSplashState extends State<BrandSplash>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
     final reduceMotion = _reduceMotion;
     final showStaticLogo = reduceMotion || widget.onRetry != null;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: AppColors.white,
-      ),
-      child: Scaffold(
-        backgroundColor: AppColors.white,
-        body: Theme(
-          data: Theme.of(context).copyWith(
-            brightness: Brightness.light,
-            scaffoldBackgroundColor: AppColors.white,
+      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: context.background,
           ),
-          child: AuthBlobBackground(
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 24,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 420),
-                              child: AspectRatio(
-                                aspectRatio: 2,
-                                child: showStaticLogo
-                                    ? Image.asset(
-                                        'assets/logos/light/Stacked Logo.png',
+      child: Scaffold(
+        backgroundColor: context.background,
+        body: AuthBlobBackground(
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 24,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
+                            child: AspectRatio(
+                              aspectRatio: 2,
+                              child: showStaticLogo
+                                  ? Image.asset(
+                                      isDark
+                                          ? 'assets/logos/dark/Stacked Logo.png'
+                                          : 'assets/logos/light/Stacked Logo.png',
+                                      fit: BoxFit.contain,
+                                      semanticLabel: 'رونقك',
+                                    )
+                                  : Semantics(
+                                      label: 'رونقك',
+                                      image: true,
+                                      child: Lottie.asset(
+                                        'assets/ronaq_splash_lottie.json',
+                                        controller: _lottieController,
                                         fit: BoxFit.contain,
-                                        semanticLabel: 'رونقك',
-                                      )
-                                    : Semantics(
-                                        label: 'رونقك',
-                                        image: true,
-                                        child: Lottie.asset(
-                                          'assets/ronaq_splash_lottie.json',
-                                          controller: _lottieController,
-                                          fit: BoxFit.contain,
-                                          repeat: false,
-                                          onLoaded: (composition) {
-                                            if (_lottieStarted) return;
-                                            _lottieStarted = true;
-                                            _lottieController.duration =
-                                                composition.duration;
-                                            _lottieController.value = 0.0;
-                                            _lastLottieElapsed = null;
-                                            if (!_lottieTicker.isActive) {
-                                              _lottieTicker.start();
-                                            }
-                                          },
-                                        ),
+                                        repeat: false,
+                                        delegates: isDark
+                                            ? LottieDelegates(
+                                                values: [
+                                                  ValueDelegate.color(
+                                                    const ['**'],
+                                                    callback: (frameInfo) {
+                                                      final c =
+                                                          frameInfo.startValue;
+                                                      if (c != null &&
+                                                          c.computeLuminance() <
+                                                              0.15) {
+                                                        return const Color(
+                                                          0xFFFCFCFC,
+                                                        );
+                                                      }
+                                                      return c ??
+                                                          const Color(
+                                                            0xFFFCFCFC,
+                                                          );
+                                                    },
+                                                  ),
+                                                ],
+                                              )
+                                            : null,
+                                        onLoaded: (composition) {
+                                          if (_lottieStarted) return;
+                                          _lottieStarted = true;
+                                          _lottieController.duration =
+                                              composition.duration;
+                                          _lottieController.value = 0.0;
+                                          _lastLottieElapsed = null;
+                                          if (!_lottieTicker.isActive) {
+                                            _lottieTicker.start();
+                                          }
+                                        },
                                       ),
-                              ),
+                                    ),
                             ),
-                            if (widget.onRetry != null) ...[
-                              const SizedBox(height: 24),
-                              _SplashErrorCard(onRetry: widget.onRetry!),
-                            ],
+                          ),
+                          if (widget.onRetry != null) ...[
+                            const SizedBox(height: 24),
+                            _SplashErrorCard(onRetry: widget.onRetry!),
                           ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
-                  SizedBox(
-                    height: 3,
-                    width: double.infinity,
-                    child: _shouldShowLoadingBar
-                        ? _SweepingProgressBar(
-                            key: const ValueKey('splash_loading_bar'),
-                            controller: _barController,
-                          )
-                        : null,
-                  ),
-                ],
-              ),
+                ),
+                SizedBox(
+                  height: 3,
+                  width: double.infinity,
+                  child: _shouldShowLoadingBar
+                      ? _SweepingProgressBar(
+                          key: const ValueKey('splash_loading_bar'),
+                          controller: _barController,
+                        )
+                      : null,
+                ),
+              ],
             ),
           ),
         ),
@@ -257,17 +279,17 @@ class _SplashErrorCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: AppColors.surfaceLight.withValues(alpha: 0.92),
+          color: context.card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.borderLight),
+          border: Border.all(color: context.border),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'تعذّر فتح رونقك. حاول مرة أخرى.',
               style: TextStyle(
-                color: AppColors.textPrimaryLight,
+                color: context.foreground,
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 height: 1.6,
@@ -279,8 +301,8 @@ class _SplashErrorCard extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: BrandColors.burgundy,
-                  foregroundColor: AppColors.white,
+                  backgroundColor: context.primary,
+                  foregroundColor: context.primaryForeground,
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -314,7 +336,7 @@ class _SweepingProgressBar extends StatelessWidget {
 
           return ClipRect(
             child: ColoredBox(
-              color: BrandColors.burgundy.withValues(alpha: 0.08),
+              color: context.muted,
               child: AnimatedBuilder(
                 animation: controller,
                 builder: (context, _) {
@@ -341,12 +363,7 @@ class _SweepingProgressBar extends StatelessWidget {
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(999),
-                              gradient: const LinearGradient(
-                                colors: [
-                                  BrandColors.burgundy,
-                                  BrandColors.gold,
-                                ],
-                              ),
+                              color: context.primary,
                             ),
                           ),
                         ),

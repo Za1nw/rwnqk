@@ -343,16 +343,12 @@ class _CarrierGroupedList extends StatelessWidget {
             decoration: BoxDecoration(
               color: context.card,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: context.isDark
-                    ? AppColors.borderDark
-                    : const Color(0xFFEDE3EA),
-              ),
+              border: Border.all(color: context.border),
               boxShadow: context.isDark
                   ? const []
                   : [
                       BoxShadow(
-                        color: BrandColors.burgundy.withValues(alpha: .04),
+                        color: context.shadow.withValues(alpha: .04),
                         blurRadius: 10,
                         offset: const Offset(0, 3),
                       ),
@@ -367,19 +363,13 @@ class _CarrierGroupedList extends StatelessWidget {
                       width: 30,
                       height: 30,
                       decoration: BoxDecoration(
-                        color:
-                            (context.isDark
-                                    ? BrandColors.gold
-                                    : BrandColors.burgundy)
-                                .withValues(alpha: 0.12),
+                        color: context.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(9),
                       ),
                       child: Icon(
                         Icons.local_shipping_outlined,
                         size: 16,
-                        color: context.isDark
-                            ? BrandColors.gold
-                            : BrandColors.burgundy,
+                        color: context.primary,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -512,9 +502,9 @@ class _DeliveryOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final accent = isDark ? BrandColors.gold : BrandColors.burgundy;
+    final accent = context.primary;
     final isFree = option.shippingFeeFinal <= 0;
-    const emerald = Color(0xFF10B981);
+    final emerald = context.success;
 
     return Semantics(
       selected: selected,
@@ -530,26 +520,15 @@ class _DeliveryOptionTile extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: selected
-                ? (isDark ? const Color(0xFF2F1729) : const Color(0xFFFCF2F7))
+                ? accent.withValues(alpha: isDark ? 0.12 : 0.06)
                 : (isDark
-                      ? Colors.white.withValues(alpha: 0.02)
-                      : const Color(0xFFFFFCFE)),
+                      ? context.muted.withValues(alpha: 0.25)
+                      : context.background),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected
-                  ? accent
-                  : (isDark ? AppColors.borderDark : const Color(0xFFEDE3EA)),
-              width: selected ? 1.6 : 1,
+              color: selected ? accent : context.border,
+              width: selected ? 1.5 : 1,
             ),
-            boxShadow: selected && !isDark
-                ? [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.10),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : const [],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -641,11 +620,7 @@ class _DeliveryOptionTile extends StatelessWidget {
                               ? 'مجاناً'
                               : AppMoneyUtils.riyal(option.shippingFeeFinal),
                           style: TextStyle(
-                            color: isFree
-                                ? (isDark
-                                      ? const Color(0xFF34D399)
-                                      : const Color(0xFF065F46))
-                                : context.foreground,
+                            color: isFree ? emerald : context.foreground,
                             fontWeight: FontWeight.w900,
                             fontSize: 13,
                             fontFamily: 'Cairo',
@@ -708,10 +683,7 @@ class _DeliveryOfferStatusPill extends StatelessWidget {
                     : 'تم تفعيل خصم التوصيل'))
         : 'أضف بـ ${AppMoneyUtils.riyal(remaining)} للحصول على خصم التوصيل';
 
-    const emerald = Color(0xFF10B981);
-    final color = unlocked
-        ? emerald
-        : (isDark ? BrandColors.gold : const Color(0xFFB45309));
+    final color = unlocked ? context.success : context.warning;
 
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -735,11 +707,7 @@ class _DeliveryOfferStatusPill extends StatelessWidget {
                       ? Icons.verified_rounded
                       : Icons.local_offer_outlined,
                   size: 14,
-                  color: unlocked
-                      ? (isDark
-                            ? const Color(0xFF34D399)
-                            : const Color(0xFF065F46))
-                      : color,
+                  color: color,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -748,11 +716,7 @@ class _DeliveryOfferStatusPill extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: unlocked
-                          ? (isDark
-                                ? const Color(0xFF34D399)
-                                : const Color(0xFF065F46))
-                          : color,
+                      color: color,
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       fontFamily: 'Cairo',
@@ -789,16 +753,14 @@ class _Badge extends StatelessWidget {
     margin: const EdgeInsets.symmetric(vertical: 1),
     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
     decoration: BoxDecoration(
-      color: context.isDark
-          ? BrandColors.gold.withValues(alpha: .15)
-          : BrandColors.burgundy.withValues(alpha: .08),
+      color: context.primary.withValues(alpha: context.isDark ? .15 : .08),
       borderRadius: BorderRadius.circular(6),
     ),
     child: Text(
       text,
       style: TextStyle(
         fontSize: 9,
-        color: context.isDark ? BrandColors.gold : BrandColors.burgundy,
+        color: context.primary,
         fontWeight: FontWeight.w800,
         fontFamily: 'Cairo',
       ),
@@ -827,9 +789,7 @@ class _ShippingInvoice extends StatelessWidget {
     decoration: BoxDecoration(
       color: context.card,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(
-        color: context.isDark ? AppColors.borderDark : const Color(0xFFEDE3EA),
-      ),
+      border: Border.all(color: context.border),
     ),
     child: Column(
       children: [
@@ -897,7 +857,7 @@ class _ShippingInvoice extends StatelessWidget {
         Text(
           AppMoneyUtils.riyal(value.abs()),
           style: TextStyle(
-            color: value < 0 ? const Color(0xFF059669) : context.foreground,
+            color: value < 0 ? context.success : context.foreground,
             fontFamily: 'Cairo',
             fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
           ),
@@ -924,9 +884,7 @@ class _CustomCoordinationCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: context.card,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(
-        color: context.isDark ? AppColors.borderDark : const Color(0xFFEDE3EA),
-      ),
+      border: Border.all(color: context.border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1021,9 +979,7 @@ class _NoticeCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: context.card,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: context.isDark ? AppColors.borderDark : const Color(0xFFEDE3EA),
-      ),
+      border: Border.all(color: context.border),
     ),
     child: Text(
       message,
@@ -1042,9 +998,7 @@ class _RetryCard extends StatelessWidget {
     decoration: BoxDecoration(
       color: context.card,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: context.isDark ? AppColors.borderDark : const Color(0xFFEDE3EA),
-      ),
+      border: Border.all(color: context.border),
     ),
     child: Row(
       children: [

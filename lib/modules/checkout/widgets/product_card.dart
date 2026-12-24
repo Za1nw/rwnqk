@@ -85,20 +85,18 @@ class ProductCard extends ConsumerWidget {
                 color: context.card,
                 borderRadius: BorderRadius.circular(radius),
                 border: Border.all(
-                  color: context.isDark
-                      ? BrandColors.gold.withValues(alpha: 0.18)
-                      : context.border,
+                  color: context.border,
                   width: 1,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(
-                      alpha: context.isDark ? 0.25 : 0.04,
-                    ),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
+                boxShadow: context.isDark
+                    ? const []
+                    : [
+                        BoxShadow(
+                          color: context.shadow.withValues(alpha: 0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -24,7 +24,7 @@ class OrderDetailsSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final accentColor = isDark ? BrandColors.gold : BrandColors.burgundy;
+    final accentColor = context.primary;
     final totalSavings = productDiscountAmount + discountAmount;
 
     return OrderDetailsSectionCard(
@@ -51,7 +51,7 @@ class OrderDetailsSummaryCard extends StatelessWidget {
                 child: Text(
                   Tk.ordersDetailsSummary.tr,
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                    color: context.foreground,
                     fontWeight: FontWeight.w900,
                     fontSize: 14.5,
                     fontFamily: 'Cairo',
@@ -159,14 +159,14 @@ class _SummaryRow extends StatelessWidget {
     Color valueColor;
 
     if (emphasize) {
-      labelColor = isDark ? Colors.white : const Color(0xFF1E0A17);
-      valueColor = isDark ? BrandColors.gold : BrandColors.burgundy;
+      labelColor = context.foreground;
+      valueColor = context.primary;
     } else if (isHighlight) {
-      labelColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
-      valueColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+      labelColor = context.success;
+      valueColor = context.success;
     } else {
-      labelColor = isDark ? Colors.white70 : const Color(0xFF6E5664);
-      valueColor = isDark ? Colors.white : const Color(0xFF1E0A17);
+      labelColor = context.mutedForeground;
+      valueColor = context.foreground;
     }
 
     return Row(

@@ -52,7 +52,7 @@ class AddressSection extends StatelessWidget {
     required this.onEdit,
     this.maxLines = 2,
     this.allowAddWhenEmpty = true,
-    this.emptyHint = 'اضف عنوان الشحن',
+    this.emptyHint = 'أضف عنوان التوصيل',
     this.contactPhone,
     this.contactPhoneHint,
     this.actionLabel,

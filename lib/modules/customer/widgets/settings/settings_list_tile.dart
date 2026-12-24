@@ -37,8 +37,8 @@ class SettingsListTile extends StatelessWidget {
 
     final accent = customAccentColor ??
         (isDestructive
-            ? (isDark ? const Color(0xFFFFB4AB) : const Color(0xFFB42318))
-            : (isDark ? AppColors.gold : AppColors.burgundy));
+            ? const Color(0xFFEF4444)
+            : (isDark ? DarkColors.primary : LightColors.primary));
 
     final effectiveChevron = showChevron && trailing == null;
 
@@ -52,9 +52,9 @@ class SettingsListTile extends StatelessWidget {
             height: 38,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              color: accent.withValues(alpha: isDark ? 0.20 : 0.08),
+              color: accent.withValues(alpha: isDark ? 0.14 : 0.08),
               border: Border.all(
-                color: accent.withValues(alpha: isDark ? 0.40 : 0.20),
+                color: accent.withValues(alpha: isDark ? 0.28 : 0.20),
                 width: 1,
               ),
             ),

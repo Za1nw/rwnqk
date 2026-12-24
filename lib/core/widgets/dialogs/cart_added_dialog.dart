@@ -8,13 +8,11 @@ class CartAddedDialog extends StatelessWidget {
   static Future<void> show(BuildContext context) {
     return showGeneralDialog(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: true,
       barrierLabel: 'cart_added',
-      barrierColor: Colors.black.withValues(alpha: 0.45),
-      transitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (_, _, _) => const Center(
-        child: _CartAnimation(),
-      ),
+      barrierColor: Colors.black.withValues(alpha: 0.40),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (_, _, _) => const _CartAnimation(),
       transitionBuilder: (_, animation, _, child) {
         return FadeTransition(
           opacity: animation,
@@ -356,6 +354,7 @@ class _CartAnimationState extends State<_CartAnimation>
   void _closeDialog() {
     if (_closed || !mounted) return;
     _closed = true;
+    controller.stop();
 
     final navigator = Navigator.of(context, rootNavigator: true);
     if (navigator.canPop()) {
@@ -372,43 +371,42 @@ class _CartAnimationState extends State<_CartAnimation>
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final cartPrimary = isDark ? BrandColors.gold : BrandColors.burgundy;
-    final sparkColor = isDark ? const Color(0xFFFFD54F) : BrandColors.gold;
+    final cartPrimary = context.primary;
+    final sparkColor = context.primary;
 
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (_, _) {
-        return Opacity(
-          opacity: cardOpacity.value,
-          child: Transform.scale(
-            scale: cardScale.value,
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                width: 154,
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF261422) : Colors.white,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(
-                    color: isDark
-                        ? BrandColors.gold.withValues(alpha: 0.55)
-                        : BrandColors.burgundy.withValues(alpha: 0.16),
-                    width: 1.6,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.55 : 0.16),
-                      blurRadius: 30,
-                      offset: const Offset(0, 12),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _closeDialog,
+      child: Center(
+        child: AnimatedBuilder(
+          animation: controller,
+          builder: (_, _) {
+            return Opacity(
+              opacity: cardOpacity.value,
+              child: Transform.scale(
+                scale: cardScale.value,
+                child: Material(
+                  color: Colors.transparent,
+                  child: Container(
+                    width: 154,
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+                    decoration: BoxDecoration(
+                      color: context.card,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: context.border,
+                        width: 1.2,
+                      ),
+                      boxShadow: isDark
+                          ? const []
+                          : [
+                              BoxShadow(
+                                color: context.shadow.withValues(alpha: 0.10),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
                     ),
-                    BoxShadow(
-                      color: cartPrimary.withValues(alpha: isDark ? 0.28 : 0.12),
-                      blurRadius: 22,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -489,7 +487,7 @@ class _CartAnimationState extends State<_CartAnimation>
                                   angle: itemRotation.value,
                                   child: Transform.scale(
                                     scale: itemScale.value,
-                                    child: _ProductDropParcel(isDark: isDark),
+                                    child: const _ProductDropParcel(),
                                   ),
                                 ),
                               ),
@@ -506,19 +504,14 @@ class _CartAnimationState extends State<_CartAnimation>
                                 padding: const EdgeInsets.all(4),
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: const Color(0xFF10B981), // Emerald green
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF10B981).withValues(alpha: 0.45),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
+                                  color: context.success,
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.check_rounded,
                                   size: 13,
-                                  color: Colors.white,
+                                  color: isDark
+                                      ? AppColors.deepNight
+                                      : Colors.white,
                                 ),
                               ),
                             ),
@@ -536,7 +529,7 @@ class _CartAnimationState extends State<_CartAnimation>
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        color: isDark ? Colors.white : const Color(0xFF26141E),
+                        color: context.foreground,
                         fontFamily: 'Cairo',
                         height: 1.2,
                       ),
@@ -551,9 +544,7 @@ class _CartAnimationState extends State<_CartAnimation>
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
-                        color: isDark
-                            ? BrandColors.gold.withValues(alpha: 0.90)
-                            : BrandColors.burgundy.withValues(alpha: 0.85),
+                        color: context.primary,
                         fontFamily: 'Cairo',
                         height: 1.15,
                       ),
@@ -565,49 +556,29 @@ class _CartAnimationState extends State<_CartAnimation>
           ),
         );
       },
+        ),
+      ),
     );
   }
 }
 
 /// Mini luxury product package/parcel that drops into the cart
 class _ProductDropParcel extends StatelessWidget {
-  final bool isDark;
-
-  const _ProductDropParcel({required this.isDark});
+  const _ProductDropParcel();
 
   @override
   Widget build(BuildContext context) {
-    final gradientColors = isDark
-        ? [const Color(0xFFFAAD01), const Color(0xFFFFD54F)]
-        : [const Color(0xFF8E0542), const Color(0xFF6E0131)];
-
     return Container(
       width: 26,
       height: 26,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: context.primary,
         borderRadius: BorderRadius.circular(7),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.4),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (isDark ? const Color(0xFFFAAD01) : const Color(0xFF6E0131))
-                .withValues(alpha: 0.45),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Icon(
         Icons.inventory_2_rounded,
         size: 15,
-        color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+        color: context.primaryForeground,
       ),
     );
   }

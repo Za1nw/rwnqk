@@ -301,7 +301,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         reviewsCount: state.hasReviews
                             ? state.reviewsCount
                             : null,
-                        infoText: state.stockText,
+                        infoText: state.isOutOfStock ? 'غير متوفر' : 'متوفر',
                         hasVariations: state.hasVariations,
                         selectedChips: state.selectedOptionChips,
                         attributeGroups: state.attributeGroups,
@@ -564,19 +564,8 @@ class _BottomBar extends StatelessWidget {
             height: 70,
             padding: EdgeInsets.symmetric(horizontal: padH, vertical: 10),
             decoration: BoxDecoration(
-              color: context.background,
-              border: Border(
-                top: BorderSide(color: context.border.withValues(alpha: 0.40)),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: context.shadow.withValues(
-                    alpha: context.isDark ? 0.25 : 0.06,
-                  ),
-                  blurRadius: 16,
-                  offset: const Offset(0, -4),
-                ),
-              ],
+              color: context.card,
+              border: Border(top: BorderSide(color: context.border)),
             ),
             child: Row(
               children: [
@@ -592,13 +581,13 @@ class _BottomBar extends StatelessWidget {
                     height: 48,
                     decoration: BoxDecoration(
                       color: isFavorite
-                          ? context.destructive.withValues(alpha: 0.08)
+                          ? const Color(0xFFEF4444).withValues(alpha: 0.12)
                           : context.card,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: isFavorite
-                            ? context.destructive.withValues(alpha: 0.3)
-                            : context.border.withValues(alpha: 0.5),
+                            ? const Color(0xFFEF4444).withValues(alpha: 0.40)
+                            : context.border,
                       ),
                     ),
                     child: Icon(
@@ -606,7 +595,7 @@ class _BottomBar extends StatelessWidget {
                           ? Icons.favorite_rounded
                           : Icons.favorite_border_rounded,
                       color: isFavorite
-                          ? context.destructive
+                          ? const Color(0xFFEF4444)
                           : context.foreground,
                       size: 22,
                     ),

@@ -13,16 +13,16 @@ class ProductTrustBadges extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: context.border.withValues(alpha: 0.45)),
-        boxShadow: [
-          BoxShadow(
-            color: context.shadow.withValues(
-              alpha: context.isDark ? 0.12 : 0.04,
-            ),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: context.border),
+        boxShadow: context.isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: context.shadow.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: Column(
         children: [

@@ -175,7 +175,7 @@ class _CategoryPillState extends State<_CategoryPill> {
                 height: widget.circleSize,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: isFirst
+                  gradient: isFirst && !context.isDark
                       ? BrandGradients.royalBurgundy
                       : LinearGradient(
                           begin: Alignment.topLeft,
@@ -187,13 +187,15 @@ class _CategoryPillState extends State<_CategoryPill> {
                         ),
                   border: Border.all(
                     color: isFirst
-                        ? BrandColors.gold.withValues(alpha: 0.5)
+                        ? context.accent.withValues(
+                            alpha: context.isDark ? 0.35 : 0.5,
+                          )
                         : context.border.withValues(alpha: 0.45),
                     width: isFirst ? 1.5 : 1.0,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: isFirst
+                      color: isFirst && !context.isDark
                           ? BrandColors.burgundy.withValues(alpha: 0.25)
                           : context.shadow.withValues(
                               alpha: context.isDark ? 0.12 : 0.05,
@@ -217,7 +219,9 @@ class _CategoryPillState extends State<_CategoryPill> {
                             child: Icon(
                               widget.icon,
                               size: 26,
-                              color: isFirst ? Colors.white : primaryColor,
+                              color: isFirst && !context.isDark
+                                  ? Colors.white
+                                  : primaryColor,
                             ),
                           ),
                         )
@@ -225,7 +229,9 @@ class _CategoryPillState extends State<_CategoryPill> {
                           child: Icon(
                             widget.icon,
                             size: 26,
-                            color: isFirst ? Colors.white : primaryColor,
+                            color: isFirst && !context.isDark
+                                ? Colors.white
+                                : primaryColor,
                           ),
                         ),
                 ),

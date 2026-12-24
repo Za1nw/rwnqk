@@ -258,9 +258,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     }
 
     return Scaffold(
-      backgroundColor: isDark
-          ? const Color(0xFF140A13)
-          : const Color(0xFFFBF8FA),
+      backgroundColor: context.background,
       bottomNavigationBar: CartTotalBar(
         total: finalTotal,
         enabled: canCheckout && !checkout.isSubmitting,
@@ -377,30 +375,29 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                                   margin: const EdgeInsets.only(top: 14),
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: const Color(
-                                      0xFFF59E0B,
-                                    ).withValues(alpha: isDark ? 0.14 : 0.08),
+                                    color: context.warning.withValues(
+                                      alpha: isDark ? 0.14 : 0.08,
+                                    ),
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
-                                      color: const Color(0xFFF59E0B)
-                                          .withValues(alpha: 0.35),
+                                      color: context.warning.withValues(
+                                        alpha: 0.35,
+                                      ),
                                     ),
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.schedule_send_rounded,
                                         size: 18,
-                                        color: Color(0xFFD97706),
+                                        color: context.warning,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text(
                                           'لا يلزم رفع إيصال التحويل الآن؛ بعد مراجعة العنوان واقتراح رسوم التوصيل وموافقتك عليها يمكنك رفع الإيصال من صفحة تفاصيل الطلب.',
                                           style: TextStyle(
-                                            color: isDark
-                                                ? Colors.white
-                                                : const Color(0xFF78350F),
+                                            color: context.foreground,
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
                                             fontFamily: 'Cairo',
@@ -516,12 +513,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 16, 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E0D1A) : Colors.white,
+        color: context.card,
         border: Border(
           bottom: BorderSide(
-            color: isDark
-                ? BrandColors.gold.withValues(alpha: 0.12)
-                : const Color(0xFFEBE0E6),
+            color: context.border,
             width: 1.0,
           ),
         ),
@@ -535,15 +530,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : const Color(0xFFF7F1F5),
+                color: context.muted,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 18,
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
               ),
             ),
           ),
@@ -555,7 +548,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             child: Text(
               Tk.cartPaymentTitle.tr,
               style: TextStyle(
-                color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                color: context.foreground,
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
                 fontFamily: 'Cairo',
@@ -567,15 +560,13 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(
-              color: isDark
-                  ? BrandColors.gold.withValues(alpha: 0.15)
-                  : BrandColors.burgundy.withValues(alpha: 0.10),
+              color: context.primary.withValues(alpha: isDark ? 0.15 : 0.10),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               '$count عناصر',
               style: TextStyle(
-                color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                color: context.primary,
                 fontWeight: FontWeight.w800,
                 fontSize: 11.5,
                 fontFamily: 'Cairo',
@@ -595,14 +586,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       width: double.infinity,
       padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.16)
-              : const Color(0xFFEDE3EA),
-          width: 1.1,
-        ),
+        border: Border.all(color: context.border, width: 1.1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -611,14 +597,12 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: isDark
-                  ? BrandColors.gold.withValues(alpha: 0.12)
-                  : BrandColors.burgundy.withValues(alpha: 0.08),
+              color: context.primary.withValues(alpha: isDark ? 0.12 : 0.08),
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.verified_user_rounded,
-              color: isDark ? BrandColors.gold : BrandColors.burgundy,
+              color: context.primary,
               size: 20,
             ),
           ),
@@ -630,7 +614,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 Text(
                   Tk.cartPaymentReviewTitle.tr,
                   style: TextStyle(
-                    color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                    color: context.foreground,
                     fontWeight: FontWeight.w900,
                     fontSize: 13.5,
                     fontFamily: 'Cairo',
@@ -640,7 +624,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 Text(
                   Tk.cartPaymentReviewSubtitle.tr,
                   style: TextStyle(
-                    color: isDark ? Colors.white60 : const Color(0xFF7E6674),
+                    color: context.mutedForeground,
                     fontWeight: FontWeight.w600,
                     fontSize: 11.5,
                     fontFamily: 'Cairo',
@@ -657,18 +641,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
   /// Order Items Preview Card
   Widget _buildItemsPreviewCard(BuildContext context, CartState cart) {
-    final isDark = context.isDark;
-
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.16)
-              : const Color(0xFFEDE3EA),
-          width: 1.1,
-        ),
+        border: Border.all(color: context.border, width: 1.1),
       ),
       padding: const EdgeInsets.all(8),
       child: Column(
@@ -689,9 +666,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               Divider(
                 height: 1,
                 thickness: 1,
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.08)
-                    : const Color(0xFFF3EAF0),
+                color: context.border,
               ),
           ],
         ],
@@ -735,21 +710,18 @@ class _PaymentSummaryCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF24111F) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: isDark
-              ? BrandColors.gold.withValues(alpha: 0.16)
-              : const Color(0xFFEDE3EA),
-          width: 1.1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        border: Border.all(color: context.border, width: 1.1),
+        boxShadow: isDark
+            ? const []
+            : [
+                BoxShadow(
+                  color: context.shadow.withValues(alpha: 0.04),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -759,21 +731,22 @@ class _PaymentSummaryCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                      .withValues(alpha: isDark ? 0.14 : 0.08),
+                  color: context.primary.withValues(
+                    alpha: isDark ? 0.14 : 0.08,
+                  ),
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(
                   Icons.receipt_long_rounded,
                   size: 18,
-                  color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                  color: context.primary,
                 ),
               ),
               const SizedBox(width: 8),
               Text(
                 Tk.cartPaymentSummary.tr,
                 style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF1E0A17),
+                  color: context.foreground,
                   fontWeight: FontWeight.w900,
                   fontSize: 15,
                   fontFamily: 'Cairo',
@@ -842,9 +815,7 @@ class _PaymentSummaryCard extends StatelessWidget {
           Divider(
             height: 1,
             thickness: 1,
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : const Color(0xFFF0E5EC),
+            color: context.border,
           ),
 
           const SizedBox(height: 12),
@@ -853,8 +824,7 @@ class _PaymentSummaryCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: (isDark ? BrandColors.gold : BrandColors.burgundy)
-                  .withValues(alpha: isDark ? 0.12 : 0.06),
+              color: context.primary.withValues(alpha: isDark ? 0.12 : 0.06),
               borderRadius: BorderRadius.circular(12),
             ),
             child: _SummaryRow(
@@ -893,14 +863,14 @@ class _SummaryRow extends StatelessWidget {
     Color valueColor;
 
     if (emphasize) {
-      color = isDark ? Colors.white : const Color(0xFF1E0A17);
-      valueColor = isDark ? BrandColors.gold : BrandColors.burgundy;
+      color = context.foreground;
+      valueColor = context.primary;
     } else if (isHighlight) {
-      color = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
-      valueColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+      color = context.success;
+      valueColor = context.success;
     } else {
-      color = isDark ? Colors.white70 : const Color(0xFF6E5664);
-      valueColor = isDark ? Colors.white : const Color(0xFF1E0A17);
+      color = context.mutedForeground;
+      valueColor = context.foreground;
     }
 
     return Row(
@@ -952,15 +922,13 @@ class _PaymentShippingSummary extends StatelessWidget {
     decoration: BoxDecoration(
       color: context.card,
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(
-        color: context.isDark ? AppColors.borderDark : const Color(0xFFEDE3EA),
-      ),
+      border: Border.all(color: context.border),
     ),
     child: Row(
       children: [
         Icon(
           Icons.local_shipping_outlined,
-          color: context.isDark ? BrandColors.gold : BrandColors.burgundy,
+          color: context.primary,
         ),
         const SizedBox(width: 10),
         Expanded(

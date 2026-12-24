@@ -18,7 +18,8 @@ class OrderTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final primaryColor = isDark ? BrandColors.gold : BrandColors.burgundy;
+    final primaryColor = context.primary;
+    final successColor = context.success;
 
     return Column(
       children: List.generate(steps.length, (i) {
@@ -39,31 +40,29 @@ class OrderTimeline extends StatelessWidget {
         Widget nodeContent;
 
         if (done && !isCurrent) {
-          nodeBg = const Color(0xFF10B981);
-          nodeBorder = const Color(0xFF10B981);
-          nodeContent = const Icon(
+          nodeBg = successColor;
+          nodeBorder = successColor;
+          nodeContent = Icon(
             Icons.check_rounded,
             size: 14,
-            color: Colors.white,
+            color: isDark ? AppColors.deepNight : Colors.white,
           );
         } else if (isCurrent) {
-          nodeBg = isDark ? BrandColors.gold : BrandColors.burgundy;
-          nodeBorder = isDark ? BrandColors.gold : BrandColors.burgundy;
+          nodeBg = primaryColor;
+          nodeBorder = primaryColor;
           nodeContent = Center(
             child: Container(
               width: 8,
               height: 8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isDark ? const Color(0xFF1E0A17) : Colors.white,
+                color: context.primaryForeground,
               ),
             ),
           );
         } else {
-          nodeBg = isDark
-              ? Colors.white.withValues(alpha: 0.06)
-              : const Color(0xFFEDE4E9);
-          nodeBorder = context.border.withValues(alpha: isDark ? 0.35 : 0.45);
+          nodeBg = context.muted;
+          nodeBorder = context.border;
           nodeContent = Center(
             child: Container(
               width: 6,
@@ -89,15 +88,6 @@ class OrderTimeline extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: nodeBg,
                     border: Border.all(color: nodeBorder, width: 2),
-                    boxShadow: isCurrent
-                        ? [
-                            BoxShadow(
-                              color: nodeBg.withValues(alpha: 0.40),
-                              blurRadius: 10,
-                              spreadRadius: 1,
-                            ),
-                          ]
-                        : null,
                   ),
                   child: Center(child: nodeContent),
                 ),
@@ -153,9 +143,7 @@ class OrderTimeline extends StatelessWidget {
                             step.title.tr,
                             style: TextStyle(
                               color: isCurrent
-                                  ? (isDark
-                                        ? BrandColors.gold
-                                        : BrandColors.burgundy)
+                                  ? primaryColor
                                   : context.foreground,
                               fontWeight: isCurrent || done
                                   ? FontWeight.w900
@@ -178,9 +166,7 @@ class OrderTimeline extends StatelessWidget {
                             child: Text(
                               'المرحلة الحالية',
                               style: TextStyle(
-                                color: isDark
-                                    ? const Color(0xFF1E0A17)
-                                    : Colors.white,
+                                color: context.primaryForeground,
                                 fontWeight: FontWeight.w900,
                                 fontSize: 9.5,
                                 fontFamily: 'Cairo',
@@ -209,19 +195,13 @@ class OrderTimeline extends StatelessWidget {
                           Icon(
                             Icons.schedule_rounded,
                             size: 12,
-                            color: isDark
-                                ? BrandColors.gold.withValues(alpha: 0.8)
-                                : BrandColors.burgundy.withValues(alpha: 0.7),
+                            color: primaryColor.withValues(alpha: 0.8),
                           ),
                           const SizedBox(width: 4),
                           Text(
                             AppDateUtils.formatYmdHm(step.time!),
                             style: TextStyle(
-                              color: isDark
-                                  ? BrandColors.gold.withValues(alpha: 0.85)
-                                  : BrandColors.burgundy.withValues(
-                                      alpha: 0.75,
-                                    ),
+                              color: primaryColor.withValues(alpha: 0.85),
                               fontWeight: FontWeight.w700,
                               fontSize: 10.5,
                               fontFamily: 'Cairo',

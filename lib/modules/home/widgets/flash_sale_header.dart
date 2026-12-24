@@ -20,12 +20,12 @@ class FlashSaleHeader extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(5),
           decoration: BoxDecoration(
-            color: BrandColors.burgundy.withValues(alpha: 0.12),
+            color: context.primary.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.local_fire_department_rounded,
-            color: BrandColors.burgundy,
+            color: context.primary,
             size: 18,
           ),
         ),

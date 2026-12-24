@@ -16,16 +16,14 @@ class OrdersFilterTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     Widget chip({
       required String text,
       required OrdersFilter v,
       required IconData icon,
     }) {
       final active = value == v;
-      final activeColor = isDark ? BrandColors.gold : BrandColors.burgundy;
-      final activeTextColor = isDark ? const Color(0xFF1E0A17) : Colors.white;
+      final activeColor = context.primary;
+      final activeTextColor = context.primaryForeground;
 
       return Semantics(
         button: true,
@@ -41,29 +39,12 @@ class OrdersFilterTabs extends StatelessWidget {
               curve: Curves.easeOutCubic,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: active
-                    ? activeColor
-                    : (isDark ? const Color(0xFF261422) : Colors.white),
+                color: active ? activeColor : context.background,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: active
-                      ? activeColor
-                      : (isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : BrandColors.burgundy.withValues(alpha: 0.10)),
-                  width: 1.2,
+                  color: active ? activeColor : context.border,
+                  width: 1.0,
                 ),
-                boxShadow: active
-                    ? [
-                        BoxShadow(
-                          color: activeColor.withValues(
-                            alpha: isDark ? 0.35 : 0.22,
-                          ),
-                          offset: const Offset(0, 3),
-                          blurRadius: 8,
-                        ),
-                      ]
-                    : null,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -71,9 +52,7 @@ class OrdersFilterTabs extends StatelessWidget {
                   Icon(
                     icon,
                     size: 15,
-                    color: active
-                        ? activeTextColor
-                        : (isDark ? Colors.white60 : const Color(0xFF6E5664)),
+                    color: active ? activeTextColor : context.mutedForeground,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -81,9 +60,7 @@ class OrdersFilterTabs extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: active
-                          ? activeTextColor
-                          : (isDark ? Colors.white70 : const Color(0xFF6E5664)),
+                      color: active ? activeTextColor : context.mutedForeground,
                       fontWeight: active ? FontWeight.w900 : FontWeight.w700,
                       fontSize: 12,
                       fontFamily: 'Cairo',
@@ -101,13 +78,9 @@ class OrdersFilterTabs extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF200F1E) : const Color(0xFFF7F1F5),
+        color: context.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.06)
-              : BrandColors.burgundy.withValues(alpha: 0.06),
-        ),
+        border: Border.all(color: context.border),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,

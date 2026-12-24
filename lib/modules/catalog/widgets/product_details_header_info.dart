@@ -297,14 +297,13 @@ class _DiscountBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: context.destructive.withValues(alpha: 0.12),
+        color: BrandColors.burgundy,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: context.destructive.withValues(alpha: 0.30)),
       ),
       child: Text(
         text,
-        style: TextStyle(
-          color: context.destructive,
+        style: const TextStyle(
+          color: Colors.white,
           fontWeight: FontWeight.w900,
           fontSize: 11.5,
           height: 1.0,

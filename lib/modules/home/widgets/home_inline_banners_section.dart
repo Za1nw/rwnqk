@@ -293,7 +293,6 @@ class _LuxuryInlineBannerCard extends StatelessWidget {
                       url: banner.imageUrl,
                       fit: BoxFit.cover,
                       backgroundColor: context.muted.withValues(alpha: 0.35),
-                      errorWidget: const BannerImagePlaceholder(),
                     )
                   else
                     const BannerImagePlaceholder(),

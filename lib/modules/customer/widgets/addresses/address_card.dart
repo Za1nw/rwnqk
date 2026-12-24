@@ -23,35 +23,19 @@ class AddressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isDefault = address.isDefault;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1B0E19) : Colors.white,
+        color: context.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isDefault
-              ? (isDark
-                  ? BrandColors.gold.withValues(alpha: 0.35)
-                  : BrandColors.burgundy.withValues(alpha: 0.22))
-              : (isDark
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : const Color(0xFFF0EBEF)),
-          width: isDefault ? 1.3 : 0.8,
+              ? context.primary.withValues(alpha: 0.45)
+              : context.border,
+          width: isDefault ? 1.2 : 1.0,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: isDefault
-                ? (isDark
-                    ? BrandColors.gold.withValues(alpha: 0.08)
-                    : BrandColors.burgundy.withValues(alpha: 0.06))
-                : Colors.black.withValues(alpha: isDark ? 0.25 : 0.035),
-            blurRadius: isDefault ? 16 : 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,21 +50,15 @@ class AddressCard extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: isDark
-                        ? (isDefault
-                            ? BrandColors.gold.withValues(alpha: 0.15)
-                            : Colors.white.withValues(alpha: 0.07))
-                        : (isDefault
-                            ? BrandColors.burgundy.withValues(alpha: 0.09)
-                            : const Color(0xFFF7F3F6)),
+                    color: isDefault
+                        ? context.primary.withValues(alpha: 0.12)
+                        : context.muted,
                     borderRadius: BorderRadius.circular(13),
                   ),
                   child: Icon(
                     _getLabelIcon(address.label),
                     size: 21,
-                    color: isDark
-                        ? (isDefault ? BrandColors.gold : Colors.white70)
-                        : (isDefault ? BrandColors.burgundy : const Color(0xFF6E0131)),
+                    color: isDefault ? context.primary : context.foreground,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -100,14 +78,13 @@ class AddressCard extends StatelessWidget {
                               style: AppTextTheme.cairo(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w900,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF1E0A17),
+                                color: context.foreground,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (address.label != null && address.label!.trim().isNotEmpty) ...[
+                          if (address.label != null &&
+                              address.label!.trim().isNotEmpty) ...[
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -115,9 +92,7 @@ class AddressCard extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: isDark
-                                    ? BrandColors.gold.withValues(alpha: 0.15)
-                                    : BrandColors.burgundy.withValues(alpha: 0.08),
+                                color: context.muted,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -125,7 +100,7 @@ class AddressCard extends StatelessWidget {
                                 style: AppTextTheme.cairo(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                                  color: context.primary,
                                 ),
                               ),
                             ),
@@ -139,9 +114,7 @@ class AddressCard extends StatelessWidget {
                           style: AppTextTheme.cairo(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? Colors.white54
-                                : const Color(0xFF8A7784),
+                            color: context.mutedForeground,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -159,14 +132,10 @@ class AddressCard extends StatelessWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? BrandColors.gold.withValues(alpha: 0.16)
-                          : const Color(0xFFFFFBEB),
+                      color: context.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: isDark
-                            ? BrandColors.gold.withValues(alpha: 0.45)
-                            : const Color(0xFFFDE68A),
+                        color: context.primary.withValues(alpha: 0.35),
                         width: 0.8,
                       ),
                     ),
@@ -176,7 +145,7 @@ class AddressCard extends StatelessWidget {
                         Icon(
                           Icons.star_rounded,
                           size: 13,
-                          color: isDark ? BrandColors.gold : const Color(0xFFD97706),
+                          color: context.primary,
                         ),
                         const SizedBox(width: 3),
                         Text(
@@ -184,7 +153,7 @@ class AddressCard extends StatelessWidget {
                           style: AppTextTheme.cairo(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w800,
-                            color: isDark ? BrandColors.gold : const Color(0xFFB45309),
+                            color: context.primary,
                           ),
                         ),
                       ],
@@ -202,7 +171,7 @@ class AddressCard extends StatelessWidget {
               style: AppTextTheme.cairo(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: isDark ? const Color(0xFFD6CED4) : const Color(0xFF42303B),
+                color: context.foreground.withValues(alpha: 0.85),
                 height: 1.45,
               ),
               maxLines: 2,
@@ -212,7 +181,7 @@ class AddressCard extends StatelessWidget {
 
           const SizedBox(height: 8),
 
-          // 3. شريط الشارات الذكية (تغطية جغرافية، موقع GPS، شريحة توصيل) - باستخدام Wrap لحماية كاملة من الـ Overflow
+          // 3. شريط الشارات الذكية (تغطية جغرافية، موقع GPS، شريحة توصيل)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Wrap(
@@ -220,32 +189,28 @@ class AddressCard extends StatelessWidget {
               runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                // شارة GPS دقيق
                 if (address.latitude != null && address.longitude != null)
-                  _buildGpsBadge(isDark),
+                  _buildGpsBadge(context),
 
-                // شارة حالة التغطية
-                _buildCoverageBadge(address, isDark),
+                _buildCoverageBadge(context, address),
 
-                // شارة شريحة التوصيل إن وُجدت
                 if (address.deliveryTier != null)
-                  _buildDeliveryTierBadge(address.deliveryTier!, isDark),
+                  _buildDeliveryTierBadge(context, address.deliveryTier!),
               ],
             ),
           ),
 
           // 4. بيانات المستلم ورقم الهاتف (إن وُجدت)
-          if ((address.contactName != null && address.contactName!.trim().isNotEmpty) ||
+          if ((address.contactName != null &&
+                  address.contactName!.trim().isNotEmpty) ||
               (address.phone != null && address.phone!.trim().isNotEmpty)) ...[
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.035)
-                      : const Color(0xFFF9F7F8),
+                  color: context.muted.withValues(alpha: 0.55),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -253,17 +218,18 @@ class AddressCard extends StatelessWidget {
                     Icon(
                       Icons.person_outline_rounded,
                       size: 13.5,
-                      color: isDark ? Colors.white60 : const Color(0xFF786270),
+                      color: context.mutedForeground,
                     ),
                     const SizedBox(width: 5),
-                    if (address.contactName != null && address.contactName!.trim().isNotEmpty)
+                    if (address.contactName != null &&
+                        address.contactName!.trim().isNotEmpty)
                       Flexible(
                         child: Text(
                           address.contactName!.trim(),
                           style: AppTextTheme.cairo(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : const Color(0xFF26141E),
+                            color: context.foreground,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -277,16 +243,17 @@ class AddressCard extends StatelessWidget {
                         child: Text(
                           '•',
                           style: TextStyle(
-                            color: isDark ? Colors.white30 : const Color(0xFFB0A2AC),
+                            color: context.mutedForeground,
                             fontSize: 11,
                           ),
                         ),
                       ),
-                    if (address.phone != null && address.phone!.trim().isNotEmpty) ...[
+                    if (address.phone != null &&
+                        address.phone!.trim().isNotEmpty) ...[
                       Icon(
                         Icons.phone_outlined,
                         size: 12,
-                        color: isDark ? Colors.white60 : const Color(0xFF786270),
+                        color: context.mutedForeground,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -295,7 +262,7 @@ class AddressCard extends StatelessWidget {
                         style: AppTextTheme.cairo(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white70 : const Color(0xFF5A4452),
+                          color: context.foreground.withValues(alpha: 0.85),
                         ),
                       ),
                     ],
@@ -308,10 +275,8 @@ class AddressCard extends StatelessWidget {
           const SizedBox(height: 10),
           Divider(
             height: 1,
-            thickness: 0.7,
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.07)
-                : const Color(0xFFF0EBEF),
+            thickness: 0.8,
+            color: context.border.withValues(alpha: 0.6),
           ),
 
           // 5. شريط الإجراءات السفلي (التعيين كافتراضي، التعديل، الحذف)
@@ -324,14 +289,17 @@ class AddressCard extends StatelessWidget {
                     onTap: onSetDefault,
                     borderRadius: BorderRadius.circular(10),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
                             Icons.check_circle_outline_rounded,
                             size: 16,
-                            color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                            color: context.primary,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -339,7 +307,7 @@ class AddressCard extends StatelessWidget {
                             style: AppTextTheme.cairo(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                              color: context.primary,
                             ),
                           ),
                         ],
@@ -353,7 +321,7 @@ class AddressCard extends StatelessWidget {
                       Icon(
                         Icons.verified_rounded,
                         size: 14,
-                        color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                        color: context.primary,
                       ),
                       const SizedBox(width: 5),
                       Text(
@@ -361,7 +329,7 @@ class AddressCard extends StatelessWidget {
                         style: AppTextTheme.cairo(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: isDark ? BrandColors.gold : BrandColors.burgundy,
+                          color: context.primary,
                         ),
                       ),
                     ],
@@ -369,20 +337,16 @@ class AddressCard extends StatelessWidget {
 
                 const Spacer(),
 
-                // زر التعديل العصري
                 _ActionButton(
                   icon: Icons.edit_outlined,
                   tooltip: Tk.commonEdit.tr,
-                  isDark: isDark,
                   onTap: onEdit,
                 ),
                 const SizedBox(width: 6),
 
-                // زر الحذف العصري
                 _ActionButton(
                   icon: Icons.delete_outline_rounded,
                   tooltip: Tk.commonDelete.tr,
-                  isDark: isDark,
                   isDestructive: true,
                   onTap: onDelete,
                 ),
@@ -408,33 +372,25 @@ class AddressCard extends StatelessWidget {
   }
 
   /// شارة حالة التغطية الجغرافية المستلمة من السيرفر
-  Widget _buildCoverageBadge(ShippingAddress address, bool isDark) {
+  Widget _buildCoverageBadge(BuildContext context, ShippingAddress address) {
     final isOutOfCoverage =
         !address.isServiceable || address.coverageStatus == 'out_of_coverage';
     final isFullCoverage = address.coverageStatus == 'in_district';
 
-    final Color bgColor;
-    final Color textColor;
-    final Color borderColor;
+    final Color accent;
     final IconData icon;
     final String text;
 
     if (isOutOfCoverage) {
-      bgColor = isDark ? const Color(0xFF381515) : const Color(0xFFFEF2F2);
-      textColor = const Color(0xFFEF4444);
-      borderColor = const Color(0xFFFCA5A5).withValues(alpha: 0.5);
+      accent = const Color(0xFFEF4444);
       icon = Icons.cancel_outlined;
       text = 'خارج التغطية';
     } else if (isFullCoverage) {
-      bgColor = isDark ? const Color(0xFF0F3222) : const Color(0xFFF0FDF4);
-      textColor = const Color(0xFF16A34A);
-      borderColor = const Color(0xFF86EFAC).withValues(alpha: 0.5);
+      accent = context.success;
       icon = Icons.check_circle_outline_rounded;
       text = 'تغطية كاملة';
     } else {
-      bgColor = isDark ? const Color(0xFF32230D) : const Color(0xFFFFFBEB);
-      textColor = const Color(0xFFD97706);
-      borderColor = const Color(0xFFFDE68A).withValues(alpha: 0.5);
+      accent = context.warning;
       icon = Icons.info_outline_rounded;
       text = 'تغطية بالمحافظة';
     }
@@ -442,21 +398,21 @@ class AddressCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: bgColor,
+        color: accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: borderColor, width: 0.7),
+        border: Border.all(color: accent.withValues(alpha: 0.3), width: 0.7),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 11.5, color: textColor),
+          Icon(icon, size: 11.5, color: accent),
           const SizedBox(width: 4),
           Text(
             text,
             style: AppTextTheme.cairo(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: textColor,
+              color: accent,
             ),
           ),
         ],
@@ -465,24 +421,22 @@ class AddressCard extends StatelessWidget {
   }
 
   /// شارة تثبيت الموقع الدقيق عبر الـ GPS
-  Widget _buildGpsBadge(bool isDark) {
+  Widget _buildGpsBadge(BuildContext context) {
+    final accent = context.success;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0D3123) : const Color(0xFFECFDF5),
+        color: accent.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: const Color(0xFF6EE7B7).withValues(alpha: 0.5),
-          width: 0.7,
-        ),
+        border: Border.all(color: accent.withValues(alpha: 0.3), width: 0.7),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.location_searching_rounded,
             size: 11,
-            color: Color(0xFF059669),
+            color: accent,
           ),
           const SizedBox(width: 4),
           Text(
@@ -490,7 +444,7 @@ class AddressCard extends StatelessWidget {
             style: AppTextTheme.cairo(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: isDark ? const Color(0xFF34D399) : const Color(0xFF047857),
+              color: accent,
             ),
           ),
         ],
@@ -499,7 +453,10 @@ class AddressCard extends StatelessWidget {
   }
 
   /// شارة شريحة التوصيل ورسومها
-  Widget _buildDeliveryTierBadge(Map<String, dynamic> tier, bool isDark) {
+  Widget _buildDeliveryTierBadge(
+    BuildContext context,
+    Map<String, dynamic> tier,
+  ) {
     final name = tier['name']?.toString() ?? 'شريحة التوصيل';
     final rawPrice = tier['price'];
     final priceNum = rawPrice != null ? num.tryParse(rawPrice.toString()) : null;
@@ -507,20 +464,17 @@ class AddressCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF8FAFC),
+        color: context.muted,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-          width: 0.7,
-        ),
+        border: Border.all(color: context.border, width: 0.7),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          Icon(
             Icons.local_shipping_outlined,
             size: 12,
-            color: BrandColors.burgundy,
+            color: context.primary,
           ),
           const SizedBox(width: 4),
           Text(
@@ -528,7 +482,7 @@ class AddressCard extends StatelessWidget {
             style: AppTextTheme.cairo(
               fontSize: 10,
               fontWeight: FontWeight.w700,
-              color: isDark ? Colors.white70 : const Color(0xFF334155),
+              color: context.foreground,
             ),
           ),
           if (priceNum != null) ...[
@@ -538,7 +492,7 @@ class AddressCard extends StatelessWidget {
               style: AppTextTheme.cairo(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
-                color: BrandColors.burgundy,
+                color: context.primary,
               ),
             ),
           ],
@@ -552,30 +506,23 @@ class AddressCard extends StatelessWidget {
 class _ActionButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
-  final bool isDark;
   final bool isDestructive;
   final VoidCallback onTap;
 
   const _ActionButton({
     required this.icon,
     required this.tooltip,
-    required this.isDark,
     this.isDestructive = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final Color bgColor;
-    final Color iconColor;
-
-    if (isDestructive) {
-      bgColor = isDark ? const Color(0xFF3A1818) : const Color(0xFFFEF2F2);
-      iconColor = const Color(0xFFDC2626);
-    } else {
-      bgColor = isDark ? Colors.white.withValues(alpha: 0.07) : const Color(0xFFF7F3F6);
-      iconColor = isDark ? Colors.white70 : const Color(0xFF5A4452);
-    }
+    const destructiveRed = Color(0xFFEF4444);
+    final bgColor = isDestructive
+        ? destructiveRed.withValues(alpha: 0.12)
+        : context.muted;
+    final iconColor = isDestructive ? destructiveRed : context.foreground;
 
     return Material(
       color: Colors.transparent,
@@ -590,8 +537,8 @@ class _ActionButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: isDestructive
-                  ? const Color(0xFFFCA5A5).withValues(alpha: 0.3)
-                  : (isDark ? Colors.white10 : const Color(0xFFECE5EA)),
+                  ? destructiveRed.withValues(alpha: 0.28)
+                  : context.border,
               width: 0.7,
             ),
           ),

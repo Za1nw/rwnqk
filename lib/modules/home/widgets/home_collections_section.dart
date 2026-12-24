@@ -221,7 +221,6 @@ class _HorizontalAnimatedCollectionCard extends StatelessWidget {
                 url: item.imageUrl!,
                 fit: BoxFit.cover,
                 alignment: Alignment.center,
-                errorWidget: const _CollectionFallbackArt(),
               )
             : const _CollectionFallbackArt(),
       ),
@@ -401,10 +400,12 @@ class _CollectionFallbackArt extends StatelessWidget {
         gradient: LinearGradient(
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
-          colors: [
-            context.primary.withValues(alpha: 0.16),
-            context.primary.withValues(alpha: 0.05),
-          ],
+          colors: context.isDark
+              ? [DarkColors.muted, DarkColors.card]
+              : [
+                  context.primary.withValues(alpha: 0.16),
+                  context.primary.withValues(alpha: 0.05),
+                ],
         ),
       ),
       alignment: Alignment.center,

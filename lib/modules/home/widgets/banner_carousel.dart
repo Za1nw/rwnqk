@@ -206,7 +206,7 @@ class _BannerCard extends StatelessWidget {
           borderRadius: radius,
           border: Border.all(
             color: isDark
-                ? BrandColors.gold.withValues(alpha: 0.30)
+                ? DarkColors.border
                 : BrandColors.burgundy.withValues(alpha: 0.15),
             width: 1.0,
           ),
@@ -234,11 +234,8 @@ class _BannerCard extends StatelessWidget {
                   width: double.infinity,
                   height: double.infinity,
                   filterQuality: FilterQuality.high,
-                  errorWidget: _buildFallbackBackground(isDark),
                   loadingWidget: Container(
-                    color: isDark
-                        ? const Color(0xFF2A0014)
-                        : const Color(0xFFFFF0F5),
+                    color: isDark ? DarkColors.card : const Color(0xFFFFF0F5),
                     alignment: Alignment.center,
                     child: SizedBox(
                       width: 24,
@@ -246,7 +243,7 @@ class _BannerCard extends StatelessWidget {
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          isDark ? BrandColors.gold : BrandColors.burgundy,
+                          isDark ? DarkColors.primary : BrandColors.burgundy,
                         ),
                       ),
                     ),
@@ -304,7 +301,9 @@ class _BannerCard extends StatelessWidget {
                             ],
                             if (title.isNotEmpty)
                               ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 240),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 240,
+                                ),
                                 child: Text(
                                   title,
                                   maxLines: 2,
@@ -328,7 +327,9 @@ class _BannerCard extends StatelessWidget {
                             if (subtitle.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 220),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 220,
+                                ),
                                 child: Text(
                                   subtitle,
                                   maxLines: 2,
@@ -372,11 +373,7 @@ class _BannerCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
-              ? const [
-                  Color(0xFF4C0224),
-                  BrandColors.burgundy,
-                  Color(0xFF220010),
-                ]
+              ? const [DarkColors.muted, DarkColors.card, DarkColors.background]
               : const [Color(0xFFFFF1F6), Color(0xFFFDE4ED), Color(0xFFF9D1E0)],
         ),
       ),
@@ -393,7 +390,7 @@ class _CtaButton extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: BrandColors.gold,
+        color: context.accent,
         borderRadius: BorderRadius.circular(6),
         boxShadow: [
           BoxShadow(
@@ -403,21 +400,25 @@ class _CtaButton extends StatelessWidget {
           ),
         ],
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             'تسوق الآن',
             style: TextStyle(
-              color: Color(0xFF26141E),
+              color: context.accentForeground,
               fontWeight: FontWeight.w800,
               fontSize: 10.5,
               fontFamily: 'Cairo',
               height: 1.1,
             ),
           ),
-          SizedBox(width: 4),
-          Icon(Icons.arrow_forward_rounded, size: 11, color: Color(0xFF26141E)),
+          const SizedBox(width: 4),
+          Icon(
+            Icons.arrow_forward_rounded,
+            size: 11,
+            color: context.accentForeground,
+          ),
         ],
       ),
     );
@@ -433,11 +434,13 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: BrandColors.gold,
+        color: context.accent,
         borderRadius: BorderRadius.circular(6),
         boxShadow: [
           BoxShadow(
-            color: BrandColors.gold.withValues(alpha: 0.35),
+            color: context.isDark
+                ? Colors.transparent
+                : BrandColors.gold.withValues(alpha: 0.35),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
