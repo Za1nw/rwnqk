@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +38,7 @@ class FcmNotificationService {
     this.ref, {
     FirebaseMessagingService? firebase,
     bool Function()? firebaseAvailable,
+    this.crashlytics,
   }) : _firebase = firebase ?? FirebaseMessagingService.instance,
        _firebaseAvailable =
            firebaseAvailable ?? (() => Firebase.apps.isNotEmpty) {
@@ -50,6 +52,7 @@ class FcmNotificationService {
   final Ref ref;
   late final NotificationNavigationHandler navigation;
   final FirebaseMessagingService _firebase;
+  final FirebaseCrashlytics? crashlytics;
   final bool Function() _firebaseAvailable;
   final LinkedHashSet<String> _foregroundSeen = LinkedHashSet();
   final Set<String> _foregroundInFlight = {};
@@ -196,7 +199,9 @@ class FcmNotificationService {
         debugPrint('[FCM] Subscribed to topic: $topic');
       } catch (error, stack) {
         allSucceeded = false;
-        _report(error, stack);
+        // Keep the subscription unconfirmed so the next resume/token sync
+        // retries it. A handled topic failure must not enter the fatal handler.
+        await _reportTopicFailure(error, stack, topic);
       }
     }
     if (allSucceeded) {
@@ -204,6 +209,30 @@ class FcmNotificationService {
       await prefs?.setString(
         LocalStorageKeys.fcmPublicTopicsToken,
         deviceToken,
+      );
+    }
+  }
+
+  Future<void> _reportTopicFailure(
+    Object error,
+    StackTrace stack,
+    String topic,
+  ) async {
+    try {
+      await (crashlytics ?? FirebaseCrashlytics.instance).recordError(
+        error,
+        stack,
+        reason: 'FCM public topic subscription failed; retry on next sync.',
+        information: ['topic: $topic'],
+        fatal: false,
+      );
+    } catch (reportError) {
+      // Diagnostics must not prevent backend registration or a later retry.
+      // Avoid logging exception messages, which may contain device identifiers.
+      debugPrint(
+        '[FCM] Topic subscription failed (${error.runtimeType}); '
+        'non-fatal reporting unavailable (${reportError.runtimeType}). '
+        'Subscription remains pending until the next sync.',
       );
     }
   }

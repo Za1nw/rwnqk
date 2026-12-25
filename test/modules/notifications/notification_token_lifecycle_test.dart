@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rwnaqk_frontend/core/di/core_providers.dart';
+import 'package:rwnaqk_frontend/core/constants/local_storage_keys.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart'
     show sharedPreferencesInstanceProvider;
 import 'package:rwnaqk_frontend/core/services/auth/models/auth_session_state.dart';
@@ -14,6 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'notifications_test.dart' show FakeAuth, FakeNotificationsRepository;
 
 class RecordingMessaging implements FirebaseMessaging {
+  Completer<void>? pendingSubscription;
   int deletions = 0;
   int tokenCounter = 0;
   bool tokenUnavailable = false;
@@ -32,6 +37,9 @@ class RecordingMessaging implements FirebaseMessaging {
 
   @override
   Future<void> subscribeToTopic(String topic) async {
+    if (topic == 'promotions' && pendingSubscription != null) {
+      await pendingSubscription!.future;
+    }
     topics.add(topic);
   }
 
@@ -48,6 +56,22 @@ class RecordingMessaging implements FirebaseMessaging {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class RecordingCrashlytics implements FirebaseCrashlytics {
+  final reports = <Invocation>[];
+  bool unavailable = false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName == #recordError) {
+      reports.add(invocation);
+      return unavailable
+          ? Future<void>.error(StateError('diagnostics unavailable'))
+          : Future<void>.value();
+    }
+    return super.noSuchMethod(invocation);
+  }
 }
 
 class RecordingFirebase extends FirebaseMessagingService {
@@ -91,7 +115,9 @@ void main() {
   late RecordingRepository repository;
   late RecordingMessaging messaging;
   late ProviderContainer container;
+  late RecordingCrashlytics crashlytics;
   setUp(() {
+    crashlytics = RecordingCrashlytics();
     repository = RecordingRepository();
     messaging = RecordingMessaging();
     container = ProviderContainer.test(
@@ -103,11 +129,67 @@ void main() {
             ref,
             firebase: RecordingFirebase(messaging),
             firebaseAvailable: () => true,
+            crashlytics: crashlytics,
           ),
         ),
       ],
     );
   });
+
+  for (final diagnosticsUnavailable in [false, true]) {
+    testWidgets(
+      'topic timeout stays non-fatal and recovers (diagnostics unavailable: $diagnosticsUnavailable)',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final scoped = ProviderContainer.test(
+          overrides: [
+            sharedPreferencesInstanceProvider.overrideWithValue(prefs),
+            authSessionProvider.overrideWith(SwitchableAuth.new),
+            notificationsRepositoryProvider.overrideWith((ref) => repository),
+            fcmNotificationServiceProvider.overrideWith(
+              (ref) => FcmNotificationService(
+                ref,
+                firebase: RecordingFirebase(messaging),
+                firebaseAvailable: () => true,
+                crashlytics: crashlytics,
+              ),
+            ),
+          ],
+        );
+        crashlytics.unavailable = diagnosticsUnavailable;
+        final pending = Completer<void>();
+        messaging.pendingSubscription = pending;
+        final service = scoped.read(fcmNotificationServiceProvider);
+        final sync = service.synchronize();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 10));
+        await sync;
+
+        expect(tester.takeException(), isNull);
+        expect(repository.registered, ['current-device']);
+        expect(prefs.getString(LocalStorageKeys.fcmPublicTopicsToken), isNull);
+        final report = crashlytics.reports.single;
+        expect(report.positionalArguments.first, isA<TimeoutException>());
+        expect(report.positionalArguments[1], isA<StackTrace>());
+        expect(report.namedArguments[#fatal], isFalse);
+
+        // A late SDK failure must not escape the timed-out Future.
+        pending.completeError(StateError('late SDK failure'));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        messaging.pendingSubscription = null;
+        await service.synchronize();
+        expect(messaging.topics, {'all_customers', 'promotions'});
+        expect(
+          prefs.getString(LocalStorageKeys.fcmPublicTopicsToken),
+          'current-device',
+        );
+        expect(repository.registered, ['current-device']);
+        expect(crashlytics.reports, hasLength(1));
+      },
+    );
+  }
 
   testWidgets('token retries back off, stop, and allow later recovery', (
     tester,
