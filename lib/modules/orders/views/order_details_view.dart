@@ -2,6 +2,7 @@ import 'package:rwnaqk_frontend/modules/orders/widgets/order_receipt_action_card
 import 'package:rwnaqk_frontend/modules/orders/widgets/order_receipt_upload_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/di/core_providers.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
@@ -328,7 +329,8 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
               }
               return [
                 if (AppOrderUtils.canCancel(order.status) &&
-                    !details!.isFeeProposed) ...[
+                    !details!.isFeeProposed &&
+                    !details.isHandedToExternalCarrier) ...[
                   const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
@@ -415,6 +417,10 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
                           padding: EdgeInsets.only(bottom: 12),
                           child: LinearProgressIndicator(minHeight: 2.5),
                         ),
+                      if (details.hasExternalCarrierInfo) ...[
+                        _ExternalCarrierCard(details: details),
+                        const SizedBox(height: 12),
+                      ],
                       if (details.isFeeProposed) ...[
                         _CustomDeliveryFeeCard(
                           details: details,
@@ -484,6 +490,122 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _ExternalCarrierCard extends StatelessWidget {
+  const _ExternalCarrierCard({required this.details});
+
+  final OrderDetailsModel details;
+
+  Future<void> _callCarrier(String phone) async {
+    final cleaned = phone.replaceAll(RegExp(r'\s+'), '');
+    if (cleaned.isEmpty) return;
+    final uri = Uri(scheme: 'tel', path: cleaned);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final carrierName = details.externalCarrierName?.trim() ?? '';
+    final carrierPhone = details.externalCarrierPhone?.trim() ?? '';
+    final tracking = details.externalCarrierTracking?.trim() ?? '';
+    final notes = details.coordinationNotes?.trim() ?? '';
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0EA5E9).withValues(
+          alpha: context.isDark ? 0.14 : 0.08,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF0EA5E9).withValues(alpha: 0.4),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.local_shipping_outlined, color: Color(0xFF0284C7)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  Tk.ordersCarrierCardTitle.tr,
+                  style: TextStyle(
+                    color: context.foreground,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13.5,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (carrierName.isNotEmpty)
+            Text(
+              '${Tk.ordersCarrierNameLabel.tr}: $carrierName',
+              style: TextStyle(
+                color: context.foreground,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                fontFamily: 'Cairo',
+              ),
+            ),
+          if (tracking.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${Tk.ordersCarrierTrackingLabel.tr}: $tracking',
+              style: TextStyle(
+                color: context.mutedForeground,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.5,
+                fontFamily: 'Cairo',
+              ),
+            ),
+          ],
+          if (notes.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              '${Tk.ordersCarrierNotesLabel.tr}: $notes',
+              style: TextStyle(
+                color: context.mutedForeground,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+                fontFamily: 'Cairo',
+              ),
+            ),
+          ],
+          if (carrierPhone.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => _callCarrier(carrierPhone),
+                icon: const Icon(Icons.phone_in_talk_rounded, size: 18),
+                label: Text(
+                  '${Tk.ordersCarrierCallButton.tr} ($carrierPhone)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontFamily: 'Cairo',
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0284C7),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

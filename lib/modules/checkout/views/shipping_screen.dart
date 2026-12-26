@@ -163,6 +163,57 @@ class _ShippingScreenState extends ConsumerState<ShippingScreen> {
                                     : 'شركات التوصيل وأنواع الخدمة',
                               ),
                               const SizedBox(height: 10),
+                              if ((quote.deliveryNotice?.trim().isNotEmpty ??
+                                      false) ||
+                                  quote.isInterGovernorate) ...[
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: context.warning.withValues(
+                                      alpha: context.isDark ? 0.14 : 0.08,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: context.warning.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.local_shipping_outlined,
+                                        size: 18,
+                                        color: context.warning,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          (quote.deliveryNotice
+                                                      ?.trim()
+                                                      .isNotEmpty ??
+                                                  false)
+                                              ? quote.deliveryNotice!.trim()
+                                              : Tk
+                                                    .cartInterGovernorateNotice
+                                                    .tr,
+                                          style: TextStyle(
+                                            color: context.foreground,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            fontFamily: 'Cairo',
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                              ],
                               if (addressId == null || addressId <= 0)
                                 const _NoticeCard(
                                   message:

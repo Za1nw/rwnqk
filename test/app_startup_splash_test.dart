@@ -10,6 +10,58 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const readyApp = MaterialApp(home: Scaffold(body: Text('Ready')));
 
+  testWidgets('splash stays light when the system and ready app are dark', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final completion = Completer<Widget>();
+    await tester.pumpWidget(AppStartup(initialize: () => completion.future));
+
+    expect(
+      Theme.of(tester.element(find.byType(BrandSplash))).brightness,
+      Brightness.light,
+    );
+    expect(
+      tester.widget<LottieBuilder>(find.byType(LottieBuilder)).delegates,
+      isNull,
+    );
+
+    completion.complete(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: const Scaffold(body: Text('Dark app')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('Dark app'))).brightness,
+      Brightness.dark,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dark splash resolves and renders its animation colors', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: const BrandSplash(isLoading: false),
+      ),
+    );
+    final builder = tester.widget<LottieBuilder>(find.byType(LottieBuilder));
+    final composition = await AssetLottie('assets/ronaq_splash_lottie.json')
+        .load();
+    // Resolving delegates must also work for the actual bundled shape names.
+    expect(
+      () => LottieDrawable(composition, delegates: builder.delegates),
+      returnsNormally,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'bundled splash Lottie decodes with its expected dimensions and duration',
     () async {

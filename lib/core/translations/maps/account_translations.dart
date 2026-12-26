@@ -184,6 +184,16 @@ const Map<String, String> enAccountTranslations = {
   'orders.action.cancel_success': 'Order cancelled successfully.',
   'orders.action.cancel_error': 'Unable to cancel order.',
   'orders.action.cancel': 'Cancel order',
+  'cart.inter_governorate_notice':
+      'Some items ship from another governorate; only extended delivery options are available.',
+  'cart.custom_coordination_cod_disabled':
+      'Cash on delivery is not available for special coordination orders. Please choose prepaid payment or transfer.',
+  'orders.carrier.title': 'Carrier & Pickup Details',
+  'orders.carrier.name': 'Carrier / Office',
+  'orders.carrier.phone': 'Phone',
+  'orders.carrier.tracking': 'Waybill / Tracking',
+  'orders.carrier.call': 'Call Carrier',
+  'orders.carrier.notes': 'Notes',
   'orders.action.reorder': 'Reorder',
   'orders.action.help': 'Help',
   'orders.action.review': 'Review order',
@@ -385,6 +395,16 @@ const Map<String, String> arAccountTranslations = {
   'orders.action.cancel_success': 'تم إلغاء الطلب بنجاح.',
   'orders.action.cancel_error': 'تعذر إلغاء الطلب.',
   'orders.action.cancel': 'إلغاء الطلب',
+  'cart.inter_governorate_notice':
+      'بعض المنتجات متوفرة في محافظة أخرى؛ تتاح فقط خيارات التوصيل المناسبة للنقل بين المحافظات.',
+  'cart.custom_coordination_cod_disabled':
+      'الدفع عند الاستلام غير متاح لطلبات التنسيق الخاص، يرجى اختيار الدفع المسبق أو التحويل.',
+  'orders.carrier.title': 'بيانات الناقل والاستلام',
+  'orders.carrier.name': 'اسم الناقل / مكتب النقل',
+  'orders.carrier.phone': 'رقم الهاتف',
+  'orders.carrier.tracking': 'رقم البوليصة',
+  'orders.carrier.call': 'اتصال بالناقل',
+  'orders.carrier.notes': 'ملاحظات',
   'orders.action.reorder': 'إعادة الطلب',
   'orders.action.help': 'مساعدة',
   'orders.action.review': 'تقييم الطلب',

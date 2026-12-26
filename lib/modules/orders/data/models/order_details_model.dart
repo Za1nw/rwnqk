@@ -259,6 +259,11 @@ class OrderDetailsModel {
   final int receiptSubmissionAttempts;
   final int maxReceiptUploadAttempts;
   final DateTime? receiptUploadExpiresAt;
+  final String? externalCarrierName;
+  final String? externalCarrierPhone;
+  final String? externalCarrierTracking;
+  final DateTime? handedToExternalCarrierAt;
+  final String? coordinationNotes;
 
   const OrderDetailsModel({
     required this.items,
@@ -289,6 +294,11 @@ class OrderDetailsModel {
     this.receiptSubmissionAttempts = 0,
     this.maxReceiptUploadAttempts = 3,
     this.receiptUploadExpiresAt,
+    this.externalCarrierName,
+    this.externalCarrierPhone,
+    this.externalCarrierTracking,
+    this.handedToExternalCarrierAt,
+    this.coordinationNotes,
   });
 
   double get effectiveTotal =>
@@ -311,6 +321,13 @@ class OrderDetailsModel {
     final rem = maxReceiptUploadAttempts - receiptSubmissionAttempts;
     return rem > 0 ? rem : 0;
   }
+
+  bool get hasExternalCarrierInfo =>
+      (externalCarrierName?.trim().isNotEmpty ?? false) ||
+      (externalCarrierPhone?.trim().isNotEmpty ?? false);
+
+  bool get isHandedToExternalCarrier =>
+      handedToExternalCarrierAt != null || hasExternalCarrierInfo;
 
   bool get canUploadOrReuploadReceipt =>
       (isReceiptRejected || isAwaitingReceiptUpload) &&
@@ -434,6 +451,13 @@ class OrderDetailsModel {
           ) ??
           3,
       receiptUploadExpiresAt: parseDate(json['receipt_upload_expires_at']),
+      externalCarrierName: json['external_carrier_name']?.toString(),
+      externalCarrierPhone: json['external_carrier_phone']?.toString(),
+      externalCarrierTracking: json['external_carrier_tracking']?.toString(),
+      handedToExternalCarrierAt: parseDate(
+        json['handed_to_external_carrier_at'],
+      ),
+      coordinationNotes: json['coordination_notes']?.toString(),
     );
   }
 

@@ -175,13 +175,26 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final contact = ref.watch(customerContactInfoProvider);
 
     final codAllowed =
+        !quote.isCustomCoordination &&
         quote.cashOnDeliveryAllowed &&
         (!paymentMethods.isLoaded || paymentMethods.isCodAllowed);
-    final codDisabledReason =
-        quote.codDisabledReason ?? paymentMethods.codDisabledReason;
+    final codDisabledReason = quote.isCustomCoordination
+        ? (quote.codDisabledMessage ?? Tk.cartCustomCoordCodDisabled.tr)
+        : (quote.codDisabledMessage ?? paymentMethods.codDisabledReason);
+
+    if (!codAllowed &&
+        checkout.paymentMethodId == 'cod' &&
+        paymentMethods.isWalletMethodEnabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            ref.read(checkoutFlowProvider).paymentMethodId == 'cod') {
+          ref.read(checkoutFlowProvider.notifier).setPaymentMethod('wallet');
+        }
+      });
+    }
 
     ref.listen<CartQuoteState>(cartQuoteProvider, (_, next) {
-      if (!next.cashOnDeliveryAllowed &&
+      if ((!next.cashOnDeliveryAllowed || next.isCustomCoordination) &&
           ref.read(checkoutFlowProvider).paymentMethodId == 'cod' &&
           ref.read(paymentMethodsProvider).isWalletMethodEnabled) {
         WidgetsBinding.instance.addPostFrameCallback((_) {

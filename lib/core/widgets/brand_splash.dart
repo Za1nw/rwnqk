@@ -204,22 +204,12 @@ class _BrandSplashState extends State<BrandSplash>
                                             ? LottieDelegates(
                                                 values: [
                                                   ValueDelegate.color(
-                                                    const ['**'],
-                                                    callback: (frameInfo) {
-                                                      final c =
-                                                          frameInfo.startValue;
-                                                      if (c != null &&
-                                                          c.computeLuminance() <
-                                                              0.15) {
-                                                        return const Color(
-                                                          0xFFFCFCFC,
-                                                        );
-                                                      }
-                                                      return c ??
-                                                          const Color(
-                                                            0xFFFCFCFC,
-                                                          );
-                                                    },
+                                                    // Target named fills only; keep
+                                                    // the gold engraving strokes.
+                                                    const ['**', 'Brand Fill'],
+                                                    value: const Color(
+                                                      0xFFFCFCFC,
+                                                    ),
                                                   ),
                                                 ],
                                               )

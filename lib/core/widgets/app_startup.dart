@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-import '../theme/dark_theme.dart';
 import '../theme/light_theme.dart';
 import 'brand_splash.dart';
 
@@ -146,7 +145,7 @@ class _AppStartupState extends State<AppStartup>
                     key: const ValueKey('splash'),
                     debugShowCheckedModeBanner: false,
                     theme: lightTheme,
-                    darkTheme: darkTheme,
+                    themeMode: ThemeMode.light,
                     locale: const Locale('ar'),
                     supportedLocales: const [Locale('ar')],
                     localizationsDelegates:

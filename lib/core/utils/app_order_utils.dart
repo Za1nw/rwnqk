@@ -208,6 +208,7 @@ class AppOrderUtils {
         s == 'order_placed' ||
         s == 'confirmed' ||
         s == 'processing' ||
+        s == 'collecting' ||
         s == 'pending';
   }
 

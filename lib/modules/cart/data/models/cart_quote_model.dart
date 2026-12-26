@@ -21,6 +21,11 @@ class CartQuoteModel {
     required this.shippingOptions,
     this.selectedShippingOption,
     this.paymentPolicy,
+    this.isInterGovernorate = false,
+    this.originGovernorates = const [],
+    this.deliveryNotice,
+    this.allowsCod = true,
+    this.codDisabledMessage,
     this.message,
   });
 
@@ -44,6 +49,11 @@ class CartQuoteModel {
   final List<CartShippingOptionModel> shippingOptions;
   final CartShippingOptionModel? selectedShippingOption;
   final CartPaymentPolicyModel? paymentPolicy;
+  final bool isInterGovernorate;
+  final List<OriginGovernorate> originGovernorates;
+  final String? deliveryNotice;
+  final bool allowsCod;
+  final String? codDisabledMessage;
   final String? message;
 
   bool get isCustomCoordination =>
@@ -96,6 +106,22 @@ class CartQuoteModel {
         (json['delivery_coverage_type'] ??
                 (isServiceable ? 'standard' : 'custom_coordination'))
             .toString();
+
+    final paymentPolicy = json['payment_policy'] is Map<String, dynamic>
+        ? CartPaymentPolicyModel.fromJson(
+            json['payment_policy'] as Map<String, dynamic>,
+          )
+        : null;
+    final rawAllowsCod = json['allows_cod'];
+    final allowsCod = rawAllowsCod is bool
+        ? rawAllowsCod
+        : (paymentPolicy?.cashOnDeliveryAllowed ?? true);
+    final originGovernorates =
+        (json['origin_governorates'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(OriginGovernorate.fromJson)
+            .toList() ??
+        const <OriginGovernorate>[];
 
     return CartQuoteModel(
       currency: (json['currency'] ?? 'YER').toString(),
@@ -153,11 +179,12 @@ class CartQuoteModel {
               json['selected_shipping_option'] as Map<String, dynamic>,
             )
           : null,
-      paymentPolicy: json['payment_policy'] is Map<String, dynamic>
-          ? CartPaymentPolicyModel.fromJson(
-              json['payment_policy'] as Map<String, dynamic>,
-            )
-          : null,
+      paymentPolicy: paymentPolicy,
+      isInterGovernorate: json['is_inter_governorate'] == true,
+      originGovernorates: originGovernorates,
+      deliveryNotice: json['delivery_notice']?.toString(),
+      allowsCod: allowsCod,
+      codDisabledMessage: paymentPolicy?.message,
       message: json['message']?.toString(),
     );
   }
@@ -444,6 +471,21 @@ class CartDeliveryCompanyModel {
       durationMinutes:
           int.tryParse(json['duration_minutes']?.toString() ?? '0') ?? 0,
       deliveryTypes: rawTypes,
+    );
+  }
+}
+
+/// محافظة المنشأ التي تتوفر فيها منتجات السلة
+class OriginGovernorate {
+  const OriginGovernorate({required this.id, required this.name});
+
+  final int id;
+  final String name;
+
+  factory OriginGovernorate.fromJson(Map<String, dynamic> json) {
+    return OriginGovernorate(
+      id: int.tryParse(json['id']?.toString() ?? '0') ?? 0,
+      name: (json['name'] ?? '').toString(),
     );
   }
 }

@@ -166,8 +166,17 @@ class CartQuoteState {
     return quote?.activeDeliveryOption;
   }
 
+  bool get isInterGovernorate => quote?.isInterGovernorate ?? false;
+
+  List<OriginGovernorate> get originGovernorates =>
+      quote?.originGovernorates ?? const [];
+
+  String? get deliveryNotice => quote?.deliveryNotice;
+
+  bool get allowsCod => !isCustomCoordination && (quote?.allowsCod ?? true);
+
   bool get cashOnDeliveryAllowed =>
-      quote?.paymentPolicy?.cashOnDeliveryAllowed ?? true;
+      allowsCod && (quote?.paymentPolicy?.cashOnDeliveryAllowed ?? true);
 
   /// هل عرض السعر صالح ويطابق السلة والعنوان الحاليين؟
   bool matchesContext({required int addressId, required String itemsKey}) {
@@ -177,7 +186,10 @@ class CartQuoteState {
         requestItemsKey == itemsKey;
   }
 
-  String? get codDisabledReason => quote?.paymentPolicy?.message;
+  String? get codDisabledMessage =>
+      quote?.codDisabledMessage ?? quote?.paymentPolicy?.message;
+
+  String? get codDisabledReason => codDisabledMessage;
 
   /// رسالة التنبيه أو عدم التغطية
   String? get message => quote?.message ?? errorMessage;

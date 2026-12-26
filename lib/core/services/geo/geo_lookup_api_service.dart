@@ -34,9 +34,9 @@ class GeoLookupApiService {
   static final Map<int?, List<GeoLookupItem>> _memoryGovernoratesByCountry = {};
   static final Map<int?, List<GeoLookupItem>> _memoryDistrictsByGov = {};
 
-  // مفتاح التخزين ومدة الصلاحية
-  static const String yemenCacheKey = 'geo_cached_yemen_governorates_v2';
-  static const Duration defaultTtl = Duration(days: 7);
+  // مفتاح التخزين ومدة الصلاحية (تمت الترقية إلى v3 لإبطال الكاش القديم بعد تغير معرّفات المحافظات)
+  static const String yemenCacheKey = 'geo_cached_yemen_governorates_v3';
+  static const Duration defaultTtl = Duration(hours: 24);
 
   /// القائمة الافتراضية الموثوقة للمحافظات اليمنية في حال تعذر الاتصال تماماً
   static const List<String> defaultYemenGovernorates = [
