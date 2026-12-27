@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:rwnaqk_frontend/core/constants/app_env.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/utils/app_notifier.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -32,7 +32,10 @@ abstract final class SupportContactActions {
               _ContactOptionTile(
                 icon: Icons.support_agent_rounded,
                 title: 'خدمة العملاء عبر واتساب',
-                subtitle: AppEnv.supportWhatsapp,
+                subtitle: FirebaseRemoteConfigService
+                    .instance
+                    .current
+                    .supportWhatsapp,
                 onTap: () {
                   Navigator.pop(sheetContext);
                   launchWhatsApp();
@@ -55,25 +58,27 @@ abstract final class SupportContactActions {
   }
 
   static Future<void> launchWhatsApp() async {
-    final phone = AppEnv.supportWhatsapp.replaceAll(RegExp(r'[^0-9]'), '');
+    final rc = FirebaseRemoteConfigService.instance.current;
+    final phone = rc.supportWhatsapp.replaceAll(RegExp(r'[^0-9]'), '');
     if (phone.isEmpty) {
       AppNotifier.error(
-        'رقم خدمة العملاء غير مضبوط في إعدادات التطبيق.',
+        'خدمة التواصل عبر واتساب غير متاحة مؤقتاً.',
         isKey: false,
       );
       return;
     }
     final uri = Uri.https('wa.me', '/$phone', {
-      'text': 'مرحباً خدمة عملاء رَوْنَقُك، لدي استفسار.',
+      'text': rc.supportWhatsappPrefillAr,
     });
     await _launch(uri);
   }
 
   static Future<void> callCustomerService() async {
-    final phone = AppEnv.supportPhone.trim();
+    final phone = FirebaseRemoteConfigService.instance.current.supportPhone
+        .trim();
     if (phone.isEmpty) {
       AppNotifier.error(
-        'رقم خدمة العملاء غير مضبوط في إعدادات التطبيق.',
+        'رقم الاتصال بخدمة العملاء غير متاح حالياً.',
         isKey: false,
       );
       return;
@@ -87,7 +92,7 @@ abstract final class SupportContactActions {
     if (uri == null ||
         !{'http', 'https'}.contains(uri.scheme) ||
         uri.host.isEmpty) {
-      AppNotifier.info('رابط هذا الحساب غير مضبوط في ملف .env.', isKey: false);
+      AppNotifier.info('هذا الحساب غير متاح حالياً.', isKey: false);
       return;
     }
     await _launch(uri);

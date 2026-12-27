@@ -195,7 +195,10 @@ class ProductDetailsHeaderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // 1. Gallery
-                    gallery,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                      child: gallery,
+                    ),
 
                     // 2. Info & Selection Card
                     infoSection,

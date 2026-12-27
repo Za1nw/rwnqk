@@ -1,4 +1,5 @@
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 
 /// أدوات مركزية وموحدة للتحقق من صحة المدخلات في جميع نماذج التطبيق.
@@ -43,11 +44,16 @@ class AppValidators {
     }
 
     final clean = text.replaceAll(RegExp(r'[\s\-]'), '');
-    final yemenPhoneRegex = RegExp(r'^(?:(?:\+|00)?967|0)?(7[01378]\d{7})$');
+    final rc = FirebaseRemoteConfigService.instance.current;
+    RegExp phoneRegex;
+    try {
+      phoneRegex = RegExp(rc.authPhoneRegex);
+    } catch (_) {
+      phoneRegex = RegExp(r'^(?:(?:\+|00)?967|0)?(7[01378]\d{7})$');
+    }
 
-    if (!yemenPhoneRegex.hasMatch(clean)) {
-      return invalidMsg ??
-          'يرجى إدخال رقم هاتف يمني صالح (يبدأ بـ 77، 78، 73، 71، أو 70)';
+    if (!phoneRegex.hasMatch(clean)) {
+      return invalidMsg ?? rc.authPhoneValidationMsgAr;
     }
 
     return null;
@@ -60,11 +66,7 @@ class AppValidators {
     String? invalidMsg,
     int minDigits = 8,
   }) {
-    return yemenPhone(
-      value,
-      requiredMsg: requiredMsg,
-      invalidMsg: invalidMsg,
-    );
+    return yemenPhone(value, requiredMsg: requiredMsg, invalidMsg: invalidMsg);
   }
 
   /// التحقق من كلمة المرور
@@ -112,4 +114,3 @@ class AppValidators {
     return null;
   }
 }
-

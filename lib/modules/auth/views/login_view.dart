@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_validators.dart';
@@ -57,10 +58,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     return BoxDecoration(
       color: context.card,
       borderRadius: BorderRadius.circular(22),
-      border: Border.all(
-        color: context.border,
-        width: 1.0,
-      ),
+      border: Border.all(color: context.border, width: 1.0),
     );
   }
 
@@ -69,6 +67,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     final state = ref.watch(loginFormProvider);
     final notifier = ref.read(loginFormProvider.notifier);
     final isDark = context.isDark;
+    final authFlags = ref.watch(
+      remoteConfigProvider.select(
+        (c) => (
+          guestEnabled: c.featureGuestModeEnabled,
+          registrationEnabled: c.featureRegistrationEnabled,
+        ),
+      ),
+    );
 
     return Scaffold(
       backgroundColor: context.background,
@@ -92,10 +98,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         decoration: BoxDecoration(
                           color: context.card,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: context.border,
-                            width: 1.0,
-                          ),
+                          border: Border.all(color: context.border, width: 1.0),
                         ),
                         child: Center(
                           child: Icon(
@@ -118,10 +121,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                         decoration: BoxDecoration(
                           color: context.muted,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: context.border,
-                            width: 1,
-                          ),
+                          border: Border.all(color: context.border, width: 1),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -264,46 +264,49 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     const SizedBox(height: 22),
 
                     // 5. كرت الدخول كزائر (وضع الاستكشاف الراقي)
-                    _buildGuestExploreCard(context, isDark, notifier),
-                    const SizedBox(height: 22),
+                    if (authFlags.guestEnabled) ...[
+                      _buildGuestExploreCard(context, isDark, notifier),
+                      const SizedBox(height: 22),
+                    ],
 
                     // 6. قسم إنشاء حساب جديد (الفوتر)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          Tk.loginNoAccount.tr,
-                          style: AppTextTheme.cairo(
-                            color: context.mutedForeground,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: notifier.goToRegister,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              Tk.loginCreateAccount.tr,
-                              style:
-                                  AppTextTheme.cairo(
-                                    color: context.primary,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 13.5,
-                                  ).copyWith(
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: context.primary,
-                                  ),
+                    if (authFlags.registrationEnabled)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            Tk.loginNoAccount.tr,
+                            style: AppTextTheme.cairo(
+                              color: context.mutedForeground,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 6),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: notifier.goToRegister,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 4,
+                              ),
+                              child: Text(
+                                Tk.loginCreateAccount.tr,
+                                style:
+                                    AppTextTheme.cairo(
+                                      color: context.primary,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13.5,
+                                    ).copyWith(
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: context.primary,
+                                    ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 28),
                   ],
                 ),
@@ -331,10 +334,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           decoration: BoxDecoration(
             color: context.muted,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: context.border,
-              width: 1,
-            ),
+            border: Border.all(color: context.border, width: 1),
           ),
           child: Icon(icon, size: 18, color: context.primary),
         ),
@@ -385,10 +385,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           decoration: BoxDecoration(
             color: context.card,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: context.border,
-              width: 1.0,
-            ),
+            border: Border.all(color: context.border, width: 1.0),
           ),
           child: Row(
             children: [

@@ -43,15 +43,31 @@ final startupConnectionProvider = Provider<ApiWarmConnection?>((ref) => null);
 final apiClientProvider = Provider<ApiClient>((ref) {
   final storage = ref.watch(authTokenStorageProvider);
   final appCheckService = ref.watch(firebaseAppCheckServiceProvider);
-  AppCheckDiagnosticsService.instance.registerRemoteUploader(
-    AppCheckDiagnosticUploader(
+  final remoteConfig = ref.watch(
+    remoteConfigProvider.select(
+      (c) => (
+        diagnosticsUpload: c.appCheckDiagnosticsUploadEnabled,
+        timeoutSec: c.apiTimeoutSeconds,
+      ),
+    ),
+  );
+  AppCheckDiagnosticsService.instance.registerRemoteUploader((report) async {
+    if (!FirebaseRemoteConfigService
+        .instance
+        .current
+        .appCheckDiagnosticsUploadEnabled) {
+      return false;
+    }
+    return AppCheckDiagnosticUploader(
       getSanctumToken: () {
         if (!ref.mounted) return null;
         return ref.read(authSessionProvider).token;
       },
-    ).upload,
-  );
-  unawaited(AppCheckDiagnosticsService.instance.flushOfflineQueue());
+    ).upload(report);
+  });
+  if (remoteConfig.diagnosticsUpload) {
+    unawaited(AppCheckDiagnosticsService.instance.flushOfflineQueue());
+  }
   final client = ApiClient(
     warmConnection: ref.watch(startupConnectionProvider),
     tokenStorage: storage,
@@ -210,24 +226,45 @@ final apiClientProvider = Provider<ApiClient>((ref) {
               diagnosticId: ex.diagnosticId,
             );
       } catch (e, st) {
-        debugPrint('[ApiClient Provider] Error in onAppCheckException: $e\n$st');
+        debugPrint(
+          '[ApiClient Provider] Error in onAppCheckException: $e\n$st',
+        );
       }
     },
     onAppCheckFailed: (reason) {
       if (!ref.mounted) return;
       try {
-        final currentDiagId = ref.read(authSessionProvider).appCheckDiagnosticId;
+        final currentDiagId = ref
+            .read(authSessionProvider)
+            .appCheckDiagnosticId;
         ref
             .read(authSessionProvider.notifier)
-            .markAsAppCheckFailed(
-              reason: reason,
-              diagnosticId: currentDiagId,
-            );
+            .markAsAppCheckFailed(reason: reason, diagnosticId: currentDiagId);
       } catch (e, st) {
         debugPrint('[ApiClient Provider] Error in onAppCheckFailed: $e\n$st');
       }
     },
+    onForceUpgradeRequired: (message, minBuild, storeUrl) {
+      FirebaseRemoteConfigService.instance.enforceServerUpgradeGate(
+        minBuild: minBuild,
+        message: message,
+        storeUrl: storeUrl,
+      );
+    },
+    onMaintenanceModeDetected: (message, expectedEndIso) {
+      FirebaseRemoteConfigService.instance.enforceServerMaintenanceGate(
+        message: message,
+        expectedEndIso: expectedEndIso,
+      );
+    },
   );
+  client.dio.options.connectTimeout = Duration(
+    seconds: remoteConfig.timeoutSec,
+  );
+  client.dio.options.receiveTimeout = Duration(
+    seconds: remoteConfig.timeoutSec,
+  );
+  client.dio.options.sendTimeout = Duration(seconds: remoteConfig.timeoutSec);
   ref.onDispose(client.dispose);
   return client;
 });
@@ -241,7 +278,15 @@ final authRepositoryProvider = Provider<IAuthRepository>((ref) {
 /// مزود مستودع منتجات وكتالوج المتجر [IProductsRepository].
 final productsRepositoryProvider = Provider<IProductsRepository>((ref) {
   final client = ref.watch(apiClientProvider);
-  return ProductsRepositoryImpl(apiClient: client);
+  final repo = ProductsRepositoryImpl(apiClient: client);
+  void invalidateCatalog() => repo.cacheStore.invalidateAll();
+  FirebaseRemoteConfigService.instance.addCacheBustListener(invalidateCatalog);
+  ref.onDispose(
+    () => FirebaseRemoteConfigService.instance.removeCacheBustListener(
+      invalidateCatalog,
+    ),
+  );
+  return repo;
 });
 
 /// مزود مستودع الطلبات وعمليات الشراء [IOrdersRepository].

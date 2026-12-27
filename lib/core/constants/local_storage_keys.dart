@@ -12,4 +12,13 @@ abstract class LocalStorageKeys {
       'rwnaqk_fcm_registered_customer_id';
   static const String fcmRegisteredAtMs = 'rwnaqk_fcm_registered_at_ms';
   static const String fcmPublicTopicsToken = 'rwnaqk_fcm_public_topics_token';
+  static const String remoteCacheEpoch = 'rwnaqk_remote_cache_epoch';
+  static const String remoteCustomHttp2Enabled =
+      'rwnaqk_remote_custom_http2_enabled';
+  static const String softUpdateLastPromptMs =
+      'rwnaqk_soft_update_last_prompt_ms';
+  static const String softUpdateLastPromptBuild =
+      'rwnaqk_soft_update_last_prompt_build';
+  static const String dismissedOperationalBannerId =
+      'rwnaqk_dismissed_operational_banner_id';
 }

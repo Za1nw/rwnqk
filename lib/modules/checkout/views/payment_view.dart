@@ -11,8 +11,10 @@ import 'package:rwnaqk_frontend/core/utils/app_checkout_utils.dart';
 import 'package:rwnaqk_frontend/core/utils/app_money_utils.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_button.dart';
 import 'package:rwnaqk_frontend/core/widgets/common/app_empty_state.dart';
+import 'package:rwnaqk_frontend/core/widgets/common/operational_banner_card.dart';
 import 'package:rwnaqk_frontend/core/widgets/feedback/app_toast.dart';
 import 'package:rwnaqk_frontend/core/services/auth/providers/auth_session_providers.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
 import 'package:rwnaqk_frontend/modules/cart/widgets/cart_checkout_stepper.dart';
 import 'package:rwnaqk_frontend/modules/cart/widgets/cart_total_bar.dart';
@@ -58,13 +60,15 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
 
   Future<void> _pickReceipt() async {
     try {
+      final rc = ref.read(remoteConfigProvider);
+      final maxDim = rc.receiptUploadMaxDimension.toDouble();
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: ImageSource.gallery,
         // Resize and recompress on-device before the file reaches the uploader.
-        maxWidth: 1600,
-        maxHeight: 1600,
-        imageQuality: 75,
+        maxWidth: maxDim,
+        maxHeight: maxDim,
+        imageQuality: rc.receiptUploadQuality,
       );
       if (picked != null && mounted) {
         await ref
@@ -173,6 +177,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final address =
         ref.watch(selectedAddressProvider) ?? ref.watch(defaultAddressProvider);
     final contact = ref.watch(customerContactInfoProvider);
+    final checkoutDisabled = ref.watch(
+      remoteConfigProvider.select((c) => c.maintenanceCheckoutOnlyDisabled),
+    );
 
     final codAllowed =
         !quote.isCustomCoordination &&
@@ -241,6 +248,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         : (selectedDelivery?.displayName ?? 'التوصيل المحدد');
 
     final canCheckout =
+        !checkoutDisabled &&
         cart.isNotEmpty &&
         address != null &&
         !address.isEmpty &&
@@ -251,7 +259,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         (!isWallet || isCustomCoord || hasUploadedReceipt);
 
     String? helper;
-    if (!quoteMatches) {
+    if (checkoutDisabled) {
+      helper = 'إتمام الطلبات متوقف مؤقتاً للصيانة';
+    } else if (!quoteMatches) {
       helper = 'جاري مزامنة التسعير مع الخادم...';
     } else if (!paymentMethods.isLoaded) {
       helper = 'جاري تحميل طرق الدفع...';
@@ -317,6 +327,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              const OperationalBannerCard(
+                                placement: 'checkout',
+                              ),
                               _PaymentShippingSummary(
                                 address: address?.formatted ?? '',
                                 delivery:
@@ -527,12 +540,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 16, 10),
       decoration: BoxDecoration(
         color: context.card,
-        border: Border(
-          bottom: BorderSide(
-            color: context.border,
-            width: 1.0,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: context.border, width: 1.0)),
       ),
       child: Row(
         children: [
@@ -676,11 +684,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               priceText: AppMoneyUtils.riyal(cart.items[i].lineTotal),
             ),
             if (i != cart.items.length - 1)
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: context.border,
-              ),
+              Divider(height: 1, thickness: 1, color: context.border),
           ],
         ],
       ),
@@ -825,11 +829,7 @@ class _PaymentSummaryCard extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: context.border,
-          ),
+          Divider(height: 1, thickness: 1, color: context.border),
 
           const SizedBox(height: 12),
 
@@ -939,10 +939,7 @@ class _PaymentShippingSummary extends StatelessWidget {
     ),
     child: Row(
       children: [
-        Icon(
-          Icons.local_shipping_outlined,
-          color: context.primary,
-        ),
+        Icon(Icons.local_shipping_outlined, color: context.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Column(

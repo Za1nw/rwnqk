@@ -4,8 +4,10 @@ import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/core/services/auth/providers/auth_session_providers.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_money_utils.dart';
+import 'package:rwnaqk_frontend/core/widgets/common/operational_banner_card.dart';
 import 'package:rwnaqk_frontend/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:rwnaqk_frontend/core/widgets/feedback/app_toast.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
@@ -112,6 +114,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final wishlistState = ref.watch(wishlistProvider);
     final selectedAddress =
         ref.watch(selectedAddressProvider) ?? ref.watch(defaultAddressProvider);
+    final cartRemoteFlags = ref.watch(
+      remoteConfigProvider.select(
+        (c) => (
+          checkoutDisabled: c.maintenanceCheckoutOnlyDisabled,
+          couponsEnabled: c.featureCartCouponEnabled,
+          freeShippingMeterEnabled: c.featureFreeShippingMeterEnabled,
+        ),
+      ),
+    );
 
     final isEmpty = cartState.isEmpty;
     final hasWishlist = wishlistState.items.isNotEmpty;
@@ -180,11 +191,13 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final offerOption = quoteState.lowestOfferThresholdOption;
     final effectiveDeliveryOptions = quoteState.effectiveDeliveryOptions;
     final showFreeShippingMeter =
+        cartRemoteFlags.freeShippingMeterEnabled &&
         !quoteState.isCustomCoordination &&
         offerOption != null &&
         offerOption.isOfferEligible &&
         (offerOption.offerMinGrossSubtotal ?? 0) > 0;
     final showFreeShippingSkeleton =
+        cartRemoteFlags.freeShippingMeterEnabled &&
         !showFreeShippingMeter &&
         quoteState.isLoading &&
         !quoteState.isCustomCoordination;
@@ -241,6 +254,44 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const OperationalBannerCard(placement: 'cart'),
+                        if (cartRemoteFlags.checkoutDisabled)
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 14),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: context.warning.withValues(
+                                alpha: isDark ? 0.15 : 0.10,
+                              ),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: context.warning.withValues(alpha: 0.38),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.pause_circle_outline_rounded,
+                                  size: 20,
+                                  color: context.warning,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'إتمام الطلبات متوقف مؤقتاً لأعمال صيانة سريعة؛ يمكنك متابعة التصفح والاحتفاظ بمنتجاتك في السلة.',
+                                    style: TextStyle(
+                                      color: context.foreground,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'Cairo',
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         if (showFreeShippingMeter) ...[
                           FreeShippingMeter(
                             netSubtotal: netSubtotal,
@@ -489,13 +540,15 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         buildAddressCard(),
                         const SizedBox(height: 14),
                         _buildTrustBadgesStrip(context),
-                        const SizedBox(height: 16),
-                        _buildPromoCodeCard(
-                          context,
-                          ref,
-                          quoteState,
-                          selectedAddress?.id,
-                        ),
+                        if (cartRemoteFlags.couponsEnabled) ...[
+                          const SizedBox(height: 16),
+                          _buildPromoCodeCard(
+                            context,
+                            ref,
+                            quoteState,
+                            selectedAddress?.id,
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         _buildBillSummaryCard(
                           context,
@@ -515,17 +568,19 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                             width: double.infinity,
                             height: 50,
                             child: ElevatedButton.icon(
-                              onPressed: () {
-                                if (selectedAddressId != null &&
-                                    selectedAddressId > 0) {
-                                  ref
-                                      .read(cartQuoteProvider.notifier)
-                                      .ensureFreshQuote(
-                                        addressId: selectedAddressId,
-                                      );
-                                }
-                                AppNav.toNamed(AppRoutes.shipping);
-                              },
+                              onPressed: cartRemoteFlags.checkoutDisabled
+                                  ? null
+                                  : () {
+                                      if (selectedAddressId != null &&
+                                          selectedAddressId > 0) {
+                                        ref
+                                            .read(cartQuoteProvider.notifier)
+                                            .ensureFreshQuote(
+                                              addressId: selectedAddressId,
+                                            );
+                                      }
+                                      AppNav.toNamed(AppRoutes.shipping);
+                                    },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: context.primary,
                                 foregroundColor: context.primaryForeground,
@@ -627,14 +682,23 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                 ),
                 child: CartTotalBar(
                   total: finalTotal,
-                  enabled: !isEmpty,
+                  enabled: !isEmpty && !cartRemoteFlags.checkoutDisabled,
                   helperText: isEmpty
                       ? Tk.cartStartCheckout.tr
-                      : 'تُحسب رسوم التوصيل في الخطوة التالية',
+                      : (cartRemoteFlags.checkoutDisabled
+                            ? 'إتمام الطلبات متوقف مؤقتاً للصيانة'
+                            : 'تُحسب رسوم التوصيل في الخطوة التالية'),
                   totalLabel: 'صافي المنتجات',
                   checkoutText: 'متابعة للتوصيل',
                   checkoutIcon: Icons.arrow_forward_rounded,
                   onCheckout: () {
+                    if (cartRemoteFlags.checkoutDisabled) {
+                      AppToast.warning(
+                        'إتمام الطلبات متوقف مؤقتاً للصيانة، يرجى المحاولة بعد قليل.',
+                        title: 'صيانة مؤقتة',
+                      );
+                      return;
+                    }
                     if (selectedAddressId != null && selectedAddressId > 0) {
                       ref
                           .read(cartQuoteProvider.notifier)
@@ -663,12 +727,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 10),
       decoration: BoxDecoration(
         color: context.card,
-        border: Border(
-          bottom: BorderSide(
-            color: context.border,
-            width: 1.0,
-          ),
-        ),
+        border: Border(bottom: BorderSide(color: context.border, width: 1.0)),
       ),
       child: Center(
         child: ConstrainedBox(
@@ -788,26 +847,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             icon: Icons.local_shipping_outlined,
             label: 'شحن سريع',
           ),
-          Container(
-            width: 1,
-            height: 18,
-            color: context.border,
-          ),
+          Container(width: 1, height: 18, color: context.border),
           _trustItem(
             context,
             icon: Icons.verified_outlined,
             label: 'أصلي 100%',
           ),
-          Container(
-            width: 1,
-            height: 18,
-            color: context.border,
-          ),
-          _trustItem(
-            context,
-            icon: Icons.security_rounded,
-            label: 'دفع آمن',
-          ),
+          Container(width: 1, height: 18, color: context.border),
+          _trustItem(context, icon: Icons.security_rounded, label: 'دفع آمن'),
         ],
       ),
     );
@@ -821,11 +868,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          icon,
-          size: 16,
-          color: context.primary,
-        ),
+        Icon(icon, size: 16, color: context.primary),
         const SizedBox(width: 6),
         Text(
           label,
@@ -1100,10 +1143,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: context.border,
-          width: 1.1,
-        ),
+        border: Border.all(color: context.border, width: 1.1),
         boxShadow: [
           BoxShadow(
             color: context.shadow.withValues(alpha: isDark ? 0.22 : 0.04),
@@ -1198,11 +1238,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
 
           const SizedBox(height: 12),
 
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: context.border,
-          ),
+          Divider(height: 1, thickness: 1, color: context.border),
 
           const SizedBox(height: 12),
 

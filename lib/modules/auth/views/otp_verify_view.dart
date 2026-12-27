@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_button.dart';
@@ -113,10 +114,14 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
     super.dispose();
   }
 
-  void _startCountdown([int seconds = 60]) {
+  int get _configuredCooldownSec =>
+      FirebaseRemoteConfigService.instance.current.otpResendCooldownSeconds;
+
+  void _startCountdown([int? seconds]) {
+    final targetSeconds = seconds ?? _configuredCooldownSec;
     _countdownTimer?.cancel();
     setState(() {
-      _secondsRemaining = seconds;
+      _secondsRemaining = targetSeconds;
     });
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_secondsRemaining <= 1) {
@@ -145,7 +150,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
     if (!mounted || !sent) return;
 
     _otpGridKey.currentState?.clear();
-    _startCountdown(60);
+    _startCountdown(_configuredCooldownSec);
   }
 
   void _handleAutoSubmit(String code) {
@@ -318,10 +323,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: context.card,
-        border: Border.all(
-          color: context.border,
-          width: 1.0,
-        ),
+        border: Border.all(color: context.border, width: 1.0),
       ),
       child: Center(
         child: Icon(
@@ -345,10 +347,7 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: context.border,
-          width: 1,
-        ),
+        border: Border.all(color: context.border, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -676,9 +675,7 @@ class _LuxurySplitOtpGridState extends State<_LuxurySplitOtpGrid>
 
     final Color borderColor = isFocused
         ? context.primary
-        : (hasValue
-              ? context.primary.withValues(alpha: 0.5)
-              : context.border);
+        : (hasValue ? context.primary.withValues(alpha: 0.5) : context.border);
 
     final Color bgColor = context.card;
 

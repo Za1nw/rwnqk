@@ -1,9 +1,11 @@
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart';
 
 class SearchService {
   List<String> initialHistory() => const [];
 
-  List<String> initialRecommendations() => const [];
+  List<String> initialRecommendations() =>
+      FirebaseRemoteConfigService.instance.current.searchTrendingTerms;
 
   List<HomeProductItem> sampleProducts(int count, {required int seed}) {
     return const [];

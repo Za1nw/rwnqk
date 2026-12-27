@@ -82,15 +82,14 @@ class AppFilterUtils {
     if (result.discountOnly) count++;
 
     if (defaultPriceRange != null) {
-      if (result.priceRange.start > defaultPriceRange.min ||
-          result.priceRange.end < defaultPriceRange.max) {
+      if (result.priceRange.start > defaultPriceRange.min + 0.01 ||
+          result.priceRange.end < defaultPriceRange.max - 0.01) {
         count++;
       }
-    } else if (result.priceRange.start > 10 || result.priceRange.end < 150) {
+    } else if (result.priceRange.start > 0.01 ||
+        result.priceRange.end < 499.99) {
       count++;
     }
-
-    if (result.sort != FilterSort.popular) count++;
 
     return count;
   }

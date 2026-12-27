@@ -6,7 +6,6 @@ import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/constants/app_env.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
-import 'package:rwnaqk_frontend/core/utils/app_mock_content_utils.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/filter_facets_model.dart';
 
 enum FilterSegment { clothes, shoes }
@@ -26,9 +25,10 @@ class AppFilterResult {
   /// مسار التنقل داخل شجرة التصنيفات (مستقل عن الفئات المحددة لإعادة فتح آخر مستوى بدقة)
   final List<CategoryFacetItem> categoryNavigationPath;
 
-  /// خرائط اختيارية لحفظ أسماء التصنيفات والماركات المحددة لعرضها فوراً في شريط الفلاتر على الشاشة
+  /// خرائط اختيارية لحفظ أسماء التصنيفات والماركات وقيم الخصائص المحددة لعرضها فوراً في شريط الفلاتر على الشاشة
   final Map<int, String> selectedCategoryNames;
   final Map<int, String> selectedBrandNames;
+  final Map<int, String> selectedAttributeNames;
 
   // حقول كلاسيكية للحفاظ على التوافق التام مع الشاشات السابقة
   final int selectedSizeIndex;
@@ -46,6 +46,7 @@ class AppFilterResult {
     this.categoryNavigationPath = const <CategoryFacetItem>[],
     this.selectedCategoryNames = const <int, String>{},
     this.selectedBrandNames = const <int, String>{},
+    this.selectedAttributeNames = const <int, String>{},
     this.selectedSizeIndex = 2,
     this.segment = FilterSegment.clothes,
     this.selectedColorIndex = 0,
@@ -62,6 +63,7 @@ class AppFilterResult {
     List<CategoryFacetItem>? categoryNavigationPath,
     Map<int, String>? selectedCategoryNames,
     Map<int, String>? selectedBrandNames,
+    Map<int, String>? selectedAttributeNames,
     int? selectedSizeIndex,
     FilterSegment? segment,
     int? selectedColorIndex,
@@ -79,6 +81,8 @@ class AppFilterResult {
       selectedCategoryNames:
           selectedCategoryNames ?? this.selectedCategoryNames,
       selectedBrandNames: selectedBrandNames ?? this.selectedBrandNames,
+      selectedAttributeNames:
+          selectedAttributeNames ?? this.selectedAttributeNames,
       selectedSizeIndex: selectedSizeIndex ?? this.selectedSizeIndex,
       segment: segment ?? this.segment,
       selectedColorIndex: selectedColorIndex ?? this.selectedColorIndex,
@@ -99,6 +103,7 @@ class AppFilterResult {
         listEquals(other.categoryNavigationPath, categoryNavigationPath) &&
         mapEquals(other.selectedCategoryNames, selectedCategoryNames) &&
         mapEquals(other.selectedBrandNames, selectedBrandNames) &&
+        mapEquals(other.selectedAttributeNames, selectedAttributeNames) &&
         other.selectedSizeIndex == selectedSizeIndex &&
         other.segment == segment &&
         other.selectedColorIndex == selectedColorIndex;
@@ -115,6 +120,7 @@ class AppFilterResult {
     Object.hashAll(categoryNavigationPath),
     selectedCategoryNames.length,
     selectedBrandNames.length,
+    selectedAttributeNames.length,
     selectedSizeIndex,
     segment,
     selectedColorIndex,
@@ -172,7 +178,6 @@ class AppFilterSheet extends StatefulWidget {
 }
 
 class _AppFilterSheetState extends State<AppFilterSheet> {
-  final _fallbackCategories = AppMockContentUtils.filterCategoryKeys;
   final _fallbackSizes = const ['XS', 'S', 'M', 'L', 'XL', '2XL'];
   final _fallbackColors = const [
     0xFF2563EB,
@@ -185,7 +190,6 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     0xFF8B5CF6,
   ];
 
-  final GlobalKey _categoriesKey = GlobalKey();
   final GlobalKey _brandsKey = GlobalKey();
   final GlobalKey _attributesKey = GlobalKey();
   final GlobalKey _priceKey = GlobalKey();
@@ -195,7 +199,6 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
   FilterFacets? _activeFacets;
   bool _loadingFacets = false;
   int _facetsRequestSeq = 0;
-  int _categoryResetEpoch = 0;
   final Map<int, String> _knownCategoryNames = {};
   List<BrandFacetItem> _lazyBrands = const [];
   bool _loadingLazyBrands = false;
@@ -231,7 +234,12 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
       state = AppFilterResult(priceRange: RangeValues(_minBound, _maxBound));
     }
 
-    if (_activeFacets == null && widget.onLoadBrands != null) {
+    if (_activeFacets == null && widget.onLoadFacets != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _refreshFacetsForCategories(state.selectedCategories);
+      });
+    } else if (_activeFacets == null && widget.onLoadBrands != null) {
       _loadBrandsLazily();
     }
   }
@@ -255,9 +263,8 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     if (loader == null) return;
 
     final seq = ++_facetsRequestSeq;
-    final int? targetCategoryId = selectedCategories.isNotEmpty
-        ? selectedCategories.first
-        : null;
+    final int? targetCategoryId = widget.initialCategoryContextId ??
+        (selectedCategories.isNotEmpty ? selectedCategories.first : null);
 
     setState(() => _loadingFacets = true);
     try {
@@ -290,12 +297,19 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
             g.id: g.values.map((v) => v.id).toSet(),
         };
         final nextAttrs = <int, Set<int>>{};
+        final nextAttrNames = <int, String>{};
         for (final entry in state.selectedAttributes.entries) {
           final allowed = validAttrValues[entry.key];
           if (allowed == null) continue;
           final kept = entry.value.where(allowed.contains).toSet();
           if (kept.isNotEmpty) {
             nextAttrs[entry.key] = kept;
+            for (final valId in kept) {
+              final existingName = state.selectedAttributeNames[valId];
+              if (existingName != null) {
+                nextAttrNames[valId] = existingName;
+              }
+            }
           }
         }
 
@@ -313,6 +327,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
           selectedBrandIds: nextBrands,
           selectedBrandNames: nextBrandNames,
           selectedAttributes: nextAttrs,
+          selectedAttributeNames: nextAttrNames,
           priceRange: nextPrice,
         );
       });
@@ -337,32 +352,12 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     }
   }
 
-  void _registerResolvedCategories(List<CategoryFacetItem> items) {
-    var added = false;
-    final nextNames = Map<int, String>.from(state.selectedCategoryNames);
-    for (final c in items) {
-      if (_knownCategoryNames[c.id] != c.name) {
-        _knownCategoryNames[c.id] = c.name;
-        added = true;
-      }
-      if (state.selectedCategories.contains(c.id)) {
-        nextNames[c.id] = c.name;
-      }
-    }
-    if (added && mounted) {
-      setState(() {
-        state = state.copyWith(selectedCategoryNames: nextNames);
-      });
-    }
-  }
-
   bool get _hasModifiedPrice =>
       state.priceRange.start > _minBound + 0.01 ||
       state.priceRange.end < _maxBound - 0.01;
 
   int get _draftActiveCount {
     var count = 0;
-    count += state.selectedCategories.length;
     count += state.selectedBrandIds.length;
     for (final values in state.selectedAttributes.values) {
       count += values.length;
@@ -370,30 +365,28 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     if (_hasModifiedPrice) count++;
     if (state.inStockOnly) count++;
     if (state.discountOnly) count++;
-    if (state.sort != FilterSort.popular) count++;
     return count;
   }
 
   void _reset() {
     setState(() {
-      _categoryResetEpoch++;
       state = AppFilterResult(
-        selectedCategories: const <int>{},
+        selectedCategories: state.selectedCategories,
         selectedBrandIds: const <int>{},
         selectedAttributes: const <int, Set<int>>{},
         priceRange: RangeValues(_minBound, _maxBound),
         sort: FilterSort.popular,
         inStockOnly: false,
         discountOnly: false,
-        categoryNavigationPath: const <CategoryFacetItem>[],
-        selectedCategoryNames: const <int, String>{},
+        categoryNavigationPath: state.categoryNavigationPath,
+        selectedCategoryNames: state.selectedCategoryNames,
         selectedBrandNames: const <int, String>{},
+        selectedAttributeNames: const <int, String>{},
         selectedSizeIndex: 2,
         segment: FilterSegment.clothes,
         selectedColorIndex: 0,
       );
     });
-    _refreshFacetsForCategories(const <int>{});
   }
 
   void _scrollToSection(GlobalKey key) {
@@ -407,40 +400,8 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     );
   }
 
-  void _removeCategoryChip(int id) {
-    setState(() {
-      final next = Set<int>.from(state.selectedCategories)..remove(id);
-      final nextNames = Map<int, String>.from(state.selectedCategoryNames)
-        ..remove(id);
-      if (next.isEmpty) {
-        _categoryResetEpoch++;
-      }
-      state = state.copyWith(
-        selectedCategories: next,
-        selectedCategoryNames: nextNames,
-        categoryNavigationPath: next.isEmpty
-            ? const <CategoryFacetItem>[]
-            : null,
-      );
-    });
-    _refreshFacetsForCategories(state.selectedCategories);
-  }
-
   List<_ActiveFilterPill> _buildActivePills(bool isArabic) {
     final pills = <_ActiveFilterPill>[];
-
-    for (final id in state.selectedCategories) {
-      final label =
-          _knownCategoryNames[id] ??
-          state.selectedCategoryNames[id] ??
-          (isArabic ? 'تصنيف #$id' : 'Category #$id');
-      pills.add(
-        _ActiveFilterPill(
-          label: label,
-          onRemove: () => _removeCategoryChip(id),
-        ),
-      );
-    }
 
     final brandById = {
       ...state.selectedBrandNames,
@@ -532,30 +493,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
       );
     }
 
-    if (state.sort != FilterSort.popular) {
-      pills.add(
-        _ActiveFilterPill(
-          label: _sortLabel(state.sort),
-          onRemove: () =>
-              setState(() => state = state.copyWith(sort: FilterSort.popular)),
-        ),
-      );
-    }
-
     return pills;
-  }
-
-  String _sortLabel(FilterSort sort) {
-    switch (sort) {
-      case FilterSort.popular:
-        return Tk.listingSortPopular.tr;
-      case FilterSort.newest:
-        return Tk.listingSortNewest.tr;
-      case FilterSort.priceHighToLow:
-        return Tk.listingSortPriceHigh.tr;
-      case FilterSort.priceLowToHigh:
-        return Tk.listingSortPriceLow.tr;
-    }
   }
 
   @override
@@ -572,9 +510,6 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     final currentSliderValues = RangeValues(clampedStart, clampedEnd);
 
     final brands = _effectiveBrands;
-    final showCategoriesSection =
-        widget.onLoadCategories != null ||
-        (hasDynamicFacets && _activeFacets!.categories.isNotEmpty);
     final showBrandsSection = _loadingLazyBrands || brands.isNotEmpty;
     final showAttributesSection =
         hasDynamicFacets &&
@@ -722,15 +657,6 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
               padding: const EdgeInsetsDirectional.fromSTEB(18, 0, 18, 10),
               child: Row(
                 children: [
-                  if (showCategoriesSection) ...[
-                    _QuickJumpPill(
-                      icon: Icons.account_tree_outlined,
-                      label: isArabic ? 'الأقسام' : 'Categories',
-                      badgeCount: state.selectedCategories.length,
-                      onTap: () => _scrollToSection(_categoriesKey),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
                   if (showBrandsSection) ...[
                     _QuickJumpPill(
                       icon: Icons.storefront_outlined,
@@ -758,11 +684,10 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                   const SizedBox(width: 8),
                   _QuickJumpPill(
                     icon: Icons.swap_vert_rounded,
-                    label: isArabic ? 'التوفر والترتيب' : 'Stock & Sort',
+                    label: isArabic ? 'التوفر والعروض' : 'Availability',
                     badgeCount:
                         (state.inStockOnly ? 1 : 0) +
-                        (state.discountOnly ? 1 : 0) +
-                        (state.sort != FilterSort.popular ? 1 : 0),
+                        (state.discountOnly ? 1 : 0),
                     onTap: () => _scrollToSection(_availabilitySortKey),
                   ),
                 ],
@@ -820,115 +745,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. Hierarchical Categories
-                    if (showCategoriesSection) ...[
-                      KeyedSubtree(
-                        key: _categoriesKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _FlatSectionHeader(
-                              title: isArabic ? 'الأقسام' : 'Categories',
-                              subtitle: isArabic
-                                  ? 'اضغط على القسم لتصفح فروعه، أو المربع للاختيار المباشر'
-                                  : 'Tap a category to browse subcategories, or checkbox to select',
-                              activeCount: state.selectedCategories.length,
-                            ),
-                            const SizedBox(height: 10),
-                            _HierarchicalCategoriesSection(
-                              categories: _activeFacets?.categories ?? const [],
-                              selected: state.selectedCategories,
-                              initialNavigationPath:
-                                  state.categoryNavigationPath,
-                              initialCategoryContextId:
-                                  widget.initialCategoryContextId,
-                              resetEpoch: _categoryResetEpoch,
-                              onLoadCategories: widget.onLoadCategories,
-                              onResolveCategoryAncestors:
-                                  widget.onResolveCategoryAncestors,
-                              onCategoriesResolved: _registerResolvedCategories,
-                              onNavigationPathChanged: (path) {
-                                if (!mounted) return;
-                                setState(() {
-                                  state = state.copyWith(
-                                    categoryNavigationPath: path,
-                                  );
-                                });
-                              },
-                              onToggle: (id) {
-                                setState(() {
-                                  final next = Set<int>.from(
-                                    state.selectedCategories,
-                                  );
-                                  final nextNames = Map<int, String>.from(
-                                    state.selectedCategoryNames,
-                                  );
-                                  if (next.contains(id)) {
-                                    next.remove(id);
-                                    nextNames.remove(id);
-                                  } else {
-                                    next.add(id);
-                                    final name = _knownCategoryNames[id];
-                                    if (name != null) {
-                                      nextNames[id] = name;
-                                    }
-                                  }
-                                  state = state.copyWith(
-                                    selectedCategories: next,
-                                    selectedCategoryNames: nextNames,
-                                  );
-                                });
-                                _refreshFacetsForCategories(
-                                  state.selectedCategories,
-                                );
-                              },
-                              onBatchUpdate: (next) {
-                                setState(() {
-                                  final nextNames = <int, String>{};
-                                  for (final id in next) {
-                                    final name =
-                                        _knownCategoryNames[id] ??
-                                        state.selectedCategoryNames[id];
-                                    if (name != null) {
-                                      nextNames[id] = name;
-                                    }
-                                  }
-                                  state = state.copyWith(
-                                    selectedCategories: next,
-                                    selectedCategoryNames: nextNames,
-                                  );
-                                });
-                                _refreshFacetsForCategories(next);
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const _SectionDivider(),
-                    ] else if (!hasDynamicFacets && AppEnv.enableMockData) ...[
-                      _FlatSectionHeader(
-                        title: isArabic ? 'الأقسام' : 'Categories',
-                      ),
-                      const SizedBox(height: 10),
-                      _CategoriesGridResponsive(
-                        categories: _fallbackCategories,
-                        selected: state.selectedCategories,
-                        onToggle: (i) {
-                          setState(() {
-                            final selected = {...state.selectedCategories};
-                            selected.contains(i)
-                                ? selected.remove(i)
-                                : selected.add(i);
-                            state = state.copyWith(
-                              selectedCategories: selected,
-                            );
-                          });
-                        },
-                      ),
-                      const _SectionDivider(),
-                    ],
-
-                    // 2. Redesigned Brand Monogram/Logo Pills
+                    // 1. Redesigned Brand Monogram/Logo Pills
                     if (showBrandsSection) ...[
                       KeyedSubtree(
                         key: _brandsKey,
@@ -1213,7 +1030,7 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
                                 title: isArabic
                                     ? 'العروض والتخفيضات فقط'
                                     : 'On Sale Only',
-                                count: widget.facets?.discountsCount,
+                                count: _activeFacets?.discountsCount,
                                 selected: state.discountOnly,
                                 onTap: () => setState(
                                   () => state = state.copyWith(
@@ -1313,17 +1130,32 @@ class _AppFilterSheetState extends State<AppFilterSheet> {
     setState(() {
       final map = Map<int, Set<int>>.from(state.selectedAttributes);
       final set = Set<int>.from(map[attrId] ?? const <int>{});
+      final names = Map<int, String>.from(state.selectedAttributeNames);
       if (set.contains(valId)) {
         set.remove(valId);
+        names.remove(valId);
       } else {
         set.add(valId);
+        final groups = _activeFacets?.attributes ?? const [];
+        for (final g in groups) {
+          if (g.id != attrId) continue;
+          for (final v in g.values) {
+            if (v.id == valId) {
+              names[valId] = '${g.name}: ${v.name}';
+              break;
+            }
+          }
+        }
       }
       if (set.isEmpty) {
         map.remove(attrId);
       } else {
         map[attrId] = set;
       }
-      state = state.copyWith(selectedAttributes: map);
+      state = state.copyWith(
+        selectedAttributes: map,
+        selectedAttributeNames: names,
+      );
     });
   }
 }
@@ -1776,700 +1608,6 @@ class _SkeletonBox extends StatelessWidget {
   }
 }
 
-/// قسم تصفح واختيار التصنيفات الهرمية مع حفظ واستعادة مستوى التصفح والتحميل عند الطلب
-class _HierarchicalCategoriesSection extends StatefulWidget {
-  final List<CategoryFacetItem> categories;
-  final Set<int> selected;
-  final List<CategoryFacetItem> initialNavigationPath;
-  final int? initialCategoryContextId;
-  final int resetEpoch;
-  final ValueChanged<int> onToggle;
-  final ValueChanged<Set<int>>? onBatchUpdate;
-  final ValueChanged<List<CategoryFacetItem>>? onNavigationPathChanged;
-  final ValueChanged<List<CategoryFacetItem>>? onCategoriesResolved;
-  final CategoryChildrenLoader? onLoadCategories;
-  final CategoryAncestorsLoader? onResolveCategoryAncestors;
-
-  const _HierarchicalCategoriesSection({
-    required this.categories,
-    required this.selected,
-    required this.initialNavigationPath,
-    this.initialCategoryContextId,
-    required this.resetEpoch,
-    required this.onToggle,
-    this.onBatchUpdate,
-    this.onNavigationPathChanged,
-    this.onCategoriesResolved,
-    this.onLoadCategories,
-    this.onResolveCategoryAncestors,
-  });
-
-  @override
-  State<_HierarchicalCategoriesSection> createState() =>
-      _HierarchicalCategoriesSectionState();
-}
-
-class _HierarchicalCategoriesSectionState
-    extends State<_HierarchicalCategoriesSection> {
-  final List<CategoryFacetItem> _history = [];
-  final Map<int?, List<CategoryFacetItem>> _cache = {};
-  final Map<int?, Future<List<CategoryFacetItem>>> _inFlight = {};
-  final Map<int?, String> _errors = {};
-  bool _isLoading = false;
-
-  CategoryFacetItem? get _currentParent =>
-      _history.isNotEmpty ? _history.last : null;
-
-  int? get _currentParentId => _currentParent?.id;
-
-  bool get _isOnDemand => widget.onLoadCategories != null;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.initialNavigationPath.isNotEmpty) {
-      _history.addAll(widget.initialNavigationPath);
-      if (_isOnDemand) {
-        _loadLevel(_currentParentId);
-      }
-    } else if (widget.selected.isNotEmpty) {
-      _restoreFromSelectedCategory(widget.selected.first);
-    } else if (widget.initialCategoryContextId != null) {
-      _restoreFromSelectedCategory(widget.initialCategoryContextId!);
-    } else if (_isOnDemand) {
-      _loadLevel(null);
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant _HierarchicalCategoriesSection oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.resetEpoch != widget.resetEpoch) {
-      _history.clear();
-      _isLoading = false;
-      if (widget.initialCategoryContextId != null) {
-        _restoreFromSelectedCategory(widget.initialCategoryContextId!);
-      } else if (_isOnDemand && !_cache.containsKey(null)) {
-        _loadLevel(null);
-      }
-    }
-  }
-
-  Future<void> _restoreFromSelectedCategory(int categoryId) async {
-    if (widget.onResolveCategoryAncestors != null && _isOnDemand) {
-      setState(() => _isLoading = true);
-      try {
-        final ancestors = await widget.onResolveCategoryAncestors!(categoryId);
-        if (!mounted) return;
-        widget.onCategoriesResolved?.call(ancestors);
-        if (ancestors.isNotEmpty) {
-          final target = ancestors.last;
-          final restored = (target.hasChildren == true)
-              ? ancestors
-              : (ancestors.length > 1
-                    ? ancestors.sublist(0, ancestors.length - 1)
-                    : <CategoryFacetItem>[]);
-          if (restored.isNotEmpty) {
-            setState(() {
-              _history
-                ..clear()
-                ..addAll(restored);
-            });
-            widget.onNavigationPathChanged?.call(List.unmodifiable(_history));
-            await _loadLevel(_currentParentId);
-            return;
-          }
-        }
-      } catch (_) {}
-      if (mounted) {
-        await _loadLevel(null);
-      }
-      return;
-    }
-
-    if (!_isOnDemand && widget.categories.isNotEmpty) {
-      final byId = {for (final c in widget.categories) c.id: c};
-      final chain = <CategoryFacetItem>[];
-      var cursor = byId[categoryId];
-      final seen = <int>{};
-      while (cursor != null && !seen.contains(cursor.id)) {
-        seen.add(cursor.id);
-        chain.add(cursor);
-        cursor = cursor.parentId != null ? byId[cursor.parentId] : null;
-      }
-      final ancestors = chain.reversed.toList();
-      if (ancestors.isNotEmpty) {
-        final target = ancestors.last;
-        final hasKids = _hasChildren(target);
-        final restored = hasKids
-            ? ancestors
-            : (ancestors.length > 1
-                  ? ancestors.sublist(0, ancestors.length - 1)
-                  : <CategoryFacetItem>[]);
-        if (restored.isNotEmpty) {
-          _history
-            ..clear()
-            ..addAll(restored);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              widget.onNavigationPathChanged?.call(List.unmodifiable(_history));
-            }
-          });
-        }
-      }
-      return;
-    }
-
-    if (_isOnDemand) {
-      await _loadLevel(null);
-    }
-  }
-
-  Future<void> _loadLevel(int? parentId) async {
-    if (!_isOnDemand) return;
-
-    if (_cache.containsKey(parentId)) {
-      if (mounted && _currentParentId == parentId) {
-        setState(() {
-          _isLoading = false;
-          _errors.remove(parentId);
-        });
-      }
-      return;
-    }
-
-    final existingFuture = _inFlight[parentId];
-    if (existingFuture != null) {
-      if (mounted && _currentParentId == parentId) {
-        setState(() => _isLoading = true);
-      }
-      try {
-        await existingFuture;
-      } catch (_) {}
-      if (mounted && _currentParentId == parentId) {
-        setState(() => _isLoading = false);
-      }
-      return;
-    }
-
-    if (mounted && _currentParentId == parentId) {
-      setState(() {
-        _isLoading = true;
-        _errors.remove(parentId);
-      });
-    }
-
-    final future = widget.onLoadCategories!(parentId);
-    _inFlight[parentId] = future;
-
-    try {
-      final items = await future;
-      _cache[parentId] = items;
-      _errors.remove(parentId);
-      widget.onCategoriesResolved?.call(items);
-    } catch (_) {
-      _errors[parentId] = 'تعذر تحميل التصنيفات';
-    } finally {
-      _inFlight.remove(parentId);
-      if (mounted && _currentParentId == parentId) {
-        setState(() => _isLoading = false);
-      }
-    }
-  }
-
-  Set<int> get _allKnownIds => widget.categories.map((c) => c.id).toSet();
-
-  List<CategoryFacetItem> get _visibleCategories {
-    if (_isOnDemand) {
-      return _cache[_currentParentId] ?? const [];
-    }
-    if (_currentParent == null) {
-      return widget.categories
-          .where(
-            (c) => c.parentId == null || !_allKnownIds.contains(c.parentId),
-          )
-          .toList();
-    }
-    return widget.categories
-        .where((c) => c.parentId == _currentParent!.id)
-        .toList();
-  }
-
-  bool _hasChildren(CategoryFacetItem cat) {
-    if (cat.hasChildren != null) {
-      return cat.hasChildren!;
-    }
-    if (_isOnDemand) {
-      return false;
-    }
-    return widget.categories.any((c) => c.parentId == cat.id);
-  }
-
-  void _drillDown(CategoryFacetItem cat) {
-    if (!_hasChildren(cat)) return;
-    setState(() {
-      _history.add(cat);
-    });
-    widget.onNavigationPathChanged?.call(List.unmodifiable(_history));
-    if (_isOnDemand) {
-      _loadLevel(cat.id);
-    }
-  }
-
-  void _goBack() {
-    if (_history.isEmpty) return;
-    setState(() {
-      _history.removeLast();
-      _isLoading = false;
-    });
-    widget.onNavigationPathChanged?.call(List.unmodifiable(_history));
-    if (_isOnDemand && !_cache.containsKey(_currentParentId)) {
-      _loadLevel(_currentParentId);
-    }
-  }
-
-  void _jumpTo(int index) {
-    setState(() {
-      if (index < 0) {
-        _history.clear();
-      } else if (index < _history.length - 1) {
-        _history.removeRange(index + 1, _history.length);
-      }
-      _isLoading = false;
-    });
-    widget.onNavigationPathChanged?.call(List.unmodifiable(_history));
-    if (_isOnDemand && !_cache.containsKey(_currentParentId)) {
-      _loadLevel(_currentParentId);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    const forwardIcon = Icons.chevron_right_rounded;
-    final items = _visibleCategories;
-    final currentError = _errors[_currentParentId];
-
-    return Container(
-      decoration: BoxDecoration(
-        color: context.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: context.border.withValues(alpha: 0.65)),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_history.isNotEmpty) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: context.muted.withValues(alpha: 0.6),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: context.border.withValues(alpha: 0.5),
-                    ),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Material(
-                      color: context.background,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(
-                          color: context.border.withValues(alpha: 0.65),
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: _goBack,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.arrow_back_rounded,
-                                size: 16,
-                                color: context.primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                isArabic ? 'رجوع' : 'Back',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: context.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        physics: const BouncingScrollPhysics(),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            InkWell(
-                              onTap: () => _jumpTo(-1),
-                              borderRadius: BorderRadius.circular(6),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 4,
-                                ),
-                                child: Text(
-                                  isArabic ? 'الكل' : 'All',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: context.mutedForeground,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            for (int i = 0; i < _history.length; i++) ...[
-                              Icon(
-                                forwardIcon,
-                                size: 16,
-                                color: context.mutedForeground,
-                              ),
-                              InkWell(
-                                onTap: () => _jumpTo(i),
-                                borderRadius: BorderRadius.circular(6),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 4,
-                                    vertical: 4,
-                                  ),
-                                  child: Text(
-                                    _history[i].name,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      color: i == _history.length - 1
-                                          ? context.foreground
-                                          : context.mutedForeground,
-                                      fontWeight: i == _history.length - 1
-                                          ? FontWeight.w800
-                                          : FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              Builder(
-                builder: (context) {
-                  final allChildrenSelected =
-                      items.isNotEmpty &&
-                      items.every((c) => widget.selected.contains(c.id));
-                  final isAllChecked =
-                      widget.selected.contains(_currentParent!.id) ||
-                      allChildrenSelected;
-
-                  return Material(
-                    color: isAllChecked
-                        ? context.primary.withValues(alpha: 0.10)
-                        : context.background.withValues(alpha: 0.75),
-                    child: InkWell(
-                      onTap: () {
-                        if (widget.onBatchUpdate == null) {
-                          widget.onToggle(_currentParent!.id);
-                          return;
-                        }
-                        final next = Set<int>.from(widget.selected);
-                        if (isAllChecked) {
-                          next.remove(_currentParent!.id);
-                          for (final c in items) {
-                            next.remove(c.id);
-                          }
-                        } else {
-                          next.add(_currentParent!.id);
-                          for (final c in items) {
-                            next.add(c.id);
-                          }
-                        }
-                        widget.onBatchUpdate!(next);
-                      },
-                      child: Container(
-                        constraints: const BoxConstraints(minHeight: 46),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          border: Border(
-                            bottom: BorderSide(
-                              color: context.border.withValues(alpha: 0.5),
-                            ),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              isAllChecked
-                                  ? Icons.check_box_rounded
-                                  : Icons.check_box_outline_blank_rounded,
-                              color: isAllChecked
-                                  ? context.primary
-                                  : context.mutedForeground,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                isArabic
-                                    ? 'تحديد كل "${_currentParent!.name}" (يشمل الفروع)'
-                                    : 'Select all in "${_currentParent!.name}" (includes subcategories)',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: isAllChecked
-                                      ? context.primary
-                                      : context.foreground,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
-
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: KeyedSubtree(
-                key: ValueKey(
-                  'cat_level_${_currentParentId ?? 'root'}_$_isLoading',
-                ),
-                child: _buildLevelContent(
-                  context,
-                  isArabic: isArabic,
-                  forwardIcon: forwardIcon,
-                  items: items,
-                  currentError: currentError,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLevelContent(
-    BuildContext context, {
-    required bool isArabic,
-    required IconData forwardIcon,
-    required List<CategoryFacetItem> items,
-    required String? currentError,
-  }) {
-    if (_isLoading) {
-      return Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            _SkeletonBox(height: 38, radius: 10),
-            SizedBox(height: 8),
-            _SkeletonBox(height: 38, radius: 10),
-            SizedBox(height: 8),
-            _SkeletonBox(height: 38, radius: 10),
-          ],
-        ),
-      );
-    }
-
-    if (currentError != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            Icon(
-              Icons.error_outline_rounded,
-              size: 18,
-              color: context.destructive,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                isArabic ? currentError : 'Failed to load categories',
-                style: TextStyle(fontSize: 12.5, color: context.foreground),
-              ),
-            ),
-            TextButton(
-              onPressed: () => _loadLevel(_currentParentId),
-              child: Text(
-                isArabic ? 'إعادة المحاولة' : 'Retry',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: context.primary,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (items.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        child: Center(
-          child: Text(
-            isArabic ? 'لا توجد تصنيفات فرعية' : 'No subcategories',
-            style: TextStyle(fontSize: 12.5, color: context.mutedForeground),
-          ),
-        ),
-      );
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (int i = 0; i < items.length; i++) ...[
-          if (i > 0)
-            Divider(
-              height: 1,
-              thickness: 0.7,
-              color: context.border.withValues(alpha: 0.45),
-            ),
-          _CategoryListRow(
-            cat: items[i],
-            isSelected: widget.selected.contains(items[i].id),
-            hasChildren: _hasChildren(items[i]),
-            forwardIcon: forwardIcon,
-            onToggle: () {
-              if (widget.onBatchUpdate == null || _currentParent == null) {
-                widget.onToggle(items[i].id);
-                return;
-              }
-              final itemId = items[i].id;
-              final parentId = _currentParent!.id;
-              final next = Set<int>.from(widget.selected);
-              final wasParentSelected = next.contains(parentId);
-              final hadAnyChildSelected = items.any((c) => next.contains(c.id));
-
-              if (next.contains(itemId) || (wasParentSelected && !hadAnyChildSelected)) {
-                if (wasParentSelected && !hadAnyChildSelected) {
-                  for (final c in items) {
-                    if (c.id != itemId) next.add(c.id);
-                  }
-                }
-                next.remove(itemId);
-                next.remove(parentId);
-              } else {
-                next.add(itemId);
-                if (items.isNotEmpty && items.every((c) => next.contains(c.id))) {
-                  next.add(parentId);
-                }
-              }
-              widget.onBatchUpdate!(next);
-            },
-            onDrillDown: () => _drillDown(items[i]),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _CategoryListRow extends StatelessWidget {
-  final CategoryFacetItem cat;
-  final bool isSelected;
-  final bool hasChildren;
-  final IconData forwardIcon;
-  final VoidCallback onToggle;
-  final VoidCallback onDrillDown;
-
-  const _CategoryListRow({
-    required this.cat,
-    required this.isSelected,
-    required this.hasChildren,
-    required this.forwardIcon,
-    required this.onToggle,
-    required this.onDrillDown,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final label = cat.name;
-
-    return Material(
-      color: isSelected
-          ? context.primary.withValues(alpha: 0.08)
-          : Colors.transparent,
-      child: InkWell(
-        onTap: hasChildren ? onDrillDown : onToggle,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 46),
-          padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 12, 4),
-          child: Row(
-            children: [
-              InkWell(
-                onTap: onToggle,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Icon(
-                    isSelected
-                        ? Icons.check_box_rounded
-                        : Icons.check_box_outline_blank_rounded,
-                    size: 20,
-                    color: isSelected
-                        ? context.primary
-                        : context.mutedForeground,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                    color: isSelected ? context.primary : context.foreground,
-                  ),
-                ),
-              ),
-              if (hasChildren)
-                Icon(forwardIcon, size: 20, color: context.mutedForeground),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// قسم العلامات التجارية بشرائح عصرية تحتوي شعار/حرف الماركة المميز مع بحث فوري وطيّ ذكي
 class _DynamicBrandGridSection extends StatefulWidget {
   final List<BrandFacetItem> brands;
@@ -2907,108 +2045,6 @@ class _DynamicColorWrap extends StatelessWidget {
 // ============================================================================
 // عناصر الواجهة الاحتياطية لوضع التطوير بدون اتصال فقط (AppEnv.enableMockData)
 // ============================================================================
-
-class _CategoriesGridResponsive extends StatelessWidget {
-  final List<String> categories;
-  final Set<int> selected;
-  final ValueChanged<int> onToggle;
-
-  const _CategoriesGridResponsive({
-    required this.categories,
-    required this.selected,
-    required this.onToggle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (_, c) {
-        final w = c.maxWidth;
-        final crossAxisCount = math.max(3, math.min(5, (w / 72).floor()));
-        final itemW = (w - (crossAxisCount - 1) * 10) / crossAxisCount;
-        final avatar = math.min(56.0, itemW);
-
-        return GridView.builder(
-          itemCount: categories.length,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 10,
-            childAspectRatio: 0.82,
-          ),
-          itemBuilder: (_, i) {
-            final on = selected.contains(i);
-            return GestureDetector(
-              onTap: () => onToggle(i),
-              child: Column(
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: avatar,
-                        height: avatar,
-                        decoration: BoxDecoration(
-                          color: context.card,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: on
-                                ? context.primary
-                                : context.border.withValues(alpha: 0.65),
-                            width: on ? 2 : 1,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.image_outlined,
-                          color: context.mutedForeground,
-                        ),
-                      ),
-                      if (on)
-                        PositionedDirectional(
-                          start: -2,
-                          top: -2,
-                          child: Container(
-                            width: 20,
-                            height: 20,
-                            decoration: BoxDecoration(
-                              color: context.primary,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: context.background,
-                                width: 2,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.check,
-                              size: 12,
-                              color: context.primaryForeground,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    categories[i].tr,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: context.mutedForeground,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
 
 class _SegmentedControl extends StatelessWidget {
   final String left;

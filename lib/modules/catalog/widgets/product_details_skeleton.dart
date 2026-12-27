@@ -121,9 +121,7 @@ class _HeaderCardSkeleton extends StatelessWidget {
         border: Border.all(color: context.border.withValues(alpha: 0.55)),
         boxShadow: [
           BoxShadow(
-            color: context.shadow.withValues(
-              alpha: isDark ? 0.14 : 0.07,
-            ),
+            color: context.shadow.withValues(alpha: isDark ? 0.14 : 0.07),
             blurRadius: 18,
             offset: const Offset(0, 10),
           ),
@@ -133,50 +131,53 @@ class _HeaderCardSkeleton extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. معرض الصور (Gallery) بنسبة 1.05 مثل ProductDetailsHeaderGallery
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: AspectRatio(
-              aspectRatio: 1.05,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: SkeletonBox(
-                      borderRadius: 0,
-                      color: isDark
-                          ? const Color(0xFF190C18)
-                          : const Color(0xFFF7F1F5),
+          // 1. معرض الصور (Gallery) بنسبة 1.0 مثل ProductDetailsHeaderGallery
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: AspectRatio(
+                aspectRatio: 1.0,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: SkeletonBox(
+                        borderRadius: 0,
+                        color: isDark
+                            ? const Color(0xFF190C18)
+                            : const Color(0xFFF7F1F5),
+                      ),
                     ),
-                  ),
-                  // شارة الخصم
-                  const Positioned(
-                    top: 12,
-                    right: 12,
-                    child: SkeletonBox.pill(width: 46, height: 22),
-                  ),
-                  // زر المفضلة
-                  const Positioned(
-                    top: 12,
-                    left: 12,
-                    child: SkeletonBox.circle(size: 38),
-                  ),
-                  // مؤشرات الصفحات بالأسفل (Dots)
-                  Positioned(
-                    bottom: 12,
-                    left: 0,
-                    right: 0,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: const [
-                        SkeletonBox.pill(width: 18, height: 6),
-                        SizedBox(width: 4),
-                        SkeletonBox.circle(size: 6),
-                        SizedBox(width: 4),
-                        SkeletonBox.circle(size: 6),
-                      ],
+                    // شارة الخصم
+                    const Positioned(
+                      top: 12,
+                      right: 12,
+                      child: SkeletonBox.pill(width: 46, height: 22),
                     ),
-                  ),
-                ],
+                    // زر المفضلة
+                    const Positioned(
+                      top: 12,
+                      left: 12,
+                      child: SkeletonBox.circle(size: 38),
+                    ),
+                    // مؤشرات الصفحات بالأسفل (Dots)
+                    Positioned(
+                      bottom: 12,
+                      left: 0,
+                      right: 0,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: const [
+                          SkeletonBox.pill(width: 18, height: 6),
+                          SizedBox(width: 4),
+                          SkeletonBox.circle(size: 6),
+                          SizedBox(width: 4),
+                          SkeletonBox.circle(size: 6),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -226,7 +227,10 @@ class _HeaderCardSkeleton extends StatelessWidget {
                 // صندوق الوصف المختصر ذو الخط الجانبي
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: context.primary.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(12),
@@ -267,7 +271,11 @@ class _HeaderCardSkeleton extends StatelessWidget {
                           padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
                           child: Row(
                             children: [
-                              const SkeletonBox(width: 32, height: 32, borderRadius: 9),
+                              const SkeletonBox(
+                                width: 32,
+                                height: 32,
+                                borderRadius: 9,
+                              ),
                               const SizedBox(width: 10),
                               const SkeletonBox.pill(width: 55, height: 14),
                               const Spacer(),
@@ -333,7 +341,11 @@ class _HeaderCardSkeleton extends StatelessWidget {
                         ),
                         child: Row(
                           children: const [
-                            SkeletonBox(width: 110, height: 38, borderRadius: 10),
+                            SkeletonBox(
+                              width: 110,
+                              height: 38,
+                              borderRadius: 10,
+                            ),
                             Spacer(),
                             SkeletonBox.pill(width: 90, height: 18),
                           ],
@@ -366,9 +378,7 @@ class _SpecificationsCardSkeleton extends StatelessWidget {
         border: Border.all(color: context.border.withValues(alpha: 0.45)),
         boxShadow: [
           BoxShadow(
-            color: context.shadow.withValues(
-              alpha: isDark ? 0.12 : 0.04,
-            ),
+            color: context.shadow.withValues(alpha: isDark ? 0.12 : 0.04),
             blurRadius: 14,
             offset: const Offset(0, 4),
           ),

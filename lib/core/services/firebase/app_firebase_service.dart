@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,7 @@ import 'app_check_diagnostics_service.dart';
 import 'firebase_analytics_service.dart';
 import 'firebase_app_check_service.dart';
 import 'firebase_messaging_service.dart';
+import 'firebase_remote_config_service.dart';
 
 /// المنسق الرئيسي لتهيئة خدمات Firebase المعتمدة في التطبيق:
 /// 1. Firebase Core (تهيئة عامة بمشروع rwnaqk-516119)
@@ -41,19 +43,24 @@ class AppFirebaseService {
         }
       }
 
-      // تفعيل Crashlytics في غير وضع التطوير دون تعطيل التطبيق عند فشل الإعداد
+      // 2. تهيئة Firebase Remote Config بمهلة إقلاع قصيرة لقراءة بوابات الصيانة والتحديث ومفاتيح الطوارئ
+      await FirebaseRemoteConfigService.instance.initialize();
+      final remoteConfig = FirebaseRemoteConfigService.instance.current;
+
+      // تفعيل Crashlytics في غير وضع التطوير وفق إعداد التحكم عن بُعد
       try {
-        await FirebaseCrashlytics.instance
-            .setCrashlyticsCollectionEnabled(!kDebugMode);
+        await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+          !kDebugMode && remoteConfig.crashlyticsEnabled,
+        );
       } catch (e) {
         debugPrint('[AppFirebaseService] Crashlytics init warning: $e');
       }
 
-      // 2. تفعيل Firebase App Check عند تفعيله في الإعدادات فقط
-      if (AppEnv.enableAppCheck) {
-        await FirebaseAppCheckService.instance
-            .initialize()
-            .timeout(const Duration(seconds: 10));
+      // 3. تفعيل Firebase App Check عند تفعيله محلياً وعدم تعطيله بمفتاح الطوارئ عن بُعد
+      if (AppEnv.enableAppCheck && remoteConfig.appCheckClientEnabled) {
+        await FirebaseAppCheckService.instance.initialize().timeout(
+          const Duration(seconds: 10),
+        );
       }
 
       _isInitialized = true;
@@ -70,7 +77,9 @@ class AppFirebaseService {
           isLocal: true,
         ),
       );
-      debugPrint('[AppFirebaseService] Firebase initialization warning: $e\n$stack');
+      debugPrint(
+        '[AppFirebaseService] Firebase initialization warning: $e\n$stack',
+      );
     }
   }
 
@@ -87,9 +96,9 @@ class AppFirebaseService {
 
     // تهيئة FCM
     try {
-      await FirebaseMessagingService.instance
-          .initialize()
-          .timeout(const Duration(seconds: 8));
+      await FirebaseMessagingService.instance.initialize().timeout(
+        const Duration(seconds: 8),
+      );
     } catch (e) {
       debugPrint('[AppFirebaseService] FCM init warning: $e');
     }

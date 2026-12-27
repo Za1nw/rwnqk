@@ -80,16 +80,16 @@ void main() {
     );
   }
 
-  testWidgets('renders dynamic categories, brands, attributes, and counts', (tester) async {
+  testWidgets('renders dynamic brands, attributes, and counts without categories section', (tester) async {
     await tester.pumpWidget(buildTestWidget());
     await tester.tap(find.text('Open Filter'));
     await tester.pumpAndSettle();
 
-    // Verify categories rendered with doc_count
-    expect(find.text('أزياء راقية'), findsOneWidget);
-    expect(find.text('أحذية رياضية'), findsOneWidget);
+    // Categories are shown as screen tabs, NOT inside the bottom sheet
+    expect(find.text('أزياء راقية'), findsNothing);
+    expect(find.text('أحذية رياضية'), findsNothing);
 
-    // Verify brands rendered with doc_count
+    // Verify brands rendered
     expect(find.text('رونق ديزاين'), findsOneWidget);
     expect(find.text('براند إيليت'), findsOneWidget);
 
@@ -118,8 +118,8 @@ void main() {
     await tester.tap(find.text('Open Filter'));
     await tester.pumpAndSettle();
 
-    // Select category in draft
-    await tester.tap(find.text('أزياء راقية'));
+    // Select brand in draft
+    await tester.tap(find.text('رونق ديزاين'));
     await tester.pumpAndSettle();
 
     // Tap Close (X) icon to cancel
@@ -130,7 +130,7 @@ void main() {
     expect(capturedResult, isNull); // Draft was discarded!
   });
 
-  testWidgets('Draft vs Applied: tapping apply returns updated draft filter', (tester) async {
+  testWidgets('Draft vs Applied: tapping apply returns updated draft filter with attribute names', (tester) async {
     AppFilterResult? capturedResult;
 
     await tester.pumpWidget(buildTestWidget(
@@ -140,10 +140,6 @@ void main() {
     ));
 
     await tester.tap(find.text('Open Filter'));
-    await tester.pumpAndSettle();
-
-    // Select a category
-    await tester.tap(find.text('أزياء راقية'));
     await tester.pumpAndSettle();
 
     // Select a brand
@@ -162,17 +158,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(capturedResult, isNotNull);
-    expect(capturedResult!.selectedCategories, contains(10));
     expect(capturedResult!.selectedBrandIds, contains(20));
     expect(capturedResult!.selectedAttributes[31], contains(311));
+    expect(capturedResult!.selectedAttributeNames[311], 'المقاس: M');
   });
 
-  testWidgets('Reset clears draft selections', (tester) async {
+  testWidgets('Reset clears sheet draft selections without wiping external category context', (tester) async {
     AppFilterResult? capturedResult;
 
     const initial = AppFilterResult(
       selectedCategories: {10},
       selectedBrandIds: {20},
+      selectedAttributes: {31: {311}},
+      selectedAttributeNames: {311: 'المقاس: M'},
       priceRange: RangeValues(50, 150),
     );
 
@@ -195,7 +193,58 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(capturedResult, isNotNull);
-    expect(capturedResult!.selectedCategories, isEmpty);
+    expect(capturedResult!.selectedCategories, contains(10));
     expect(capturedResult!.selectedBrandIds, isEmpty);
+    expect(capturedResult!.selectedAttributes, isEmpty);
+    expect(capturedResult!.selectedAttributeNames, isEmpty);
+  });
+
+  testWidgets('loads category-scoped facets automatically when opened with facets == null', (tester) async {
+    int? requestedCategoryId;
+    AppTranslations.setLocale(const Locale('ar', 'YE'));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar', 'YE'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () {
+                  showModalBottomSheet<AppFilterResult>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => AppFilterSheet(
+                      facets: null,
+                      initialCategoryContextId: 10,
+                      onLoadFacets: (categoryId) async {
+                        requestedCategoryId = categoryId;
+                        return sampleFacets;
+                      },
+                    ),
+                  );
+                },
+                child: const Text('Open Filter'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open Filter'));
+    await tester.pumpAndSettle();
+
+    expect(requestedCategoryId, 10);
+    expect(find.text('اللون'), findsOneWidget);
+    expect(find.text('المقاس'), findsOneWidget);
+    expect(find.textContaining('العروض والتخفيضات فقط (4)'), findsOneWidget);
   });
 }

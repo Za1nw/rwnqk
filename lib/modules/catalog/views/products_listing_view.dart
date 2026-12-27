@@ -100,26 +100,22 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
           initialCategoryContextId: state.categoryId != null
               ? int.tryParse(state.categoryId!)
               : null,
-          onLoadCategories: (parentId) => AppFilterUtils.loadCategoryLevel(
-            repo,
-            parentId,
-            facetCounts: state.facets?.categories,
-          ),
-          onResolveCategoryAncestors: (categoryId) =>
-              AppFilterUtils.loadCategoryAncestors(
-                repo,
-                categoryId,
-                facetCounts: state.facets?.categories,
-              ),
           onLoadBrands: (query) => AppFilterUtils.loadBrands(repo, search: query),
           onLoadFacets: (categoryId) async {
             facetsCancelToken?.cancel();
             final token = CancelToken();
             facetsCancelToken = token;
+            final multiIds = state.selectedLeafCategoryIds.length > 1
+                ? (state.selectedLeafCategoryIds.toList()..sort())
+                : null;
             final res = await repo.getProductsWithFacets(
               page: 1,
               limit: 1,
-              categoryId: categoryId?.toString(),
+              categoryId: multiIds == null ? categoryId?.toString() : null,
+              categoryIds: multiIds,
+              search: state.searchQuery,
+              isFlashSale: state.isFlashSale,
+              categoryFacetsMode: 'roots',
               skipFacets: false,
               cancelToken: token,
             );
@@ -181,9 +177,11 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
 
     final activeParentId = state.categoryPath.isNotEmpty
         ? state.categoryPath.last.id
-        : (state.selectedLeafCategoryId == null && state.categoryId != null
+        : (state.selectedLeafCategoryIds.isEmpty && state.categoryId != null
               ? int.tryParse(state.categoryId!)
-              : null);
+              : (state.initialCategoryId != null
+                    ? int.tryParse(state.initialCategoryId!)
+                    : null));
     final outerCategoriesAsync = activeParentId != null
         ? ref.watch(listingSubcategoriesProvider(activeParentId))
         : ref.watch(listingRootCategoriesProvider);
@@ -256,7 +254,7 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
                             showAllPill: true,
                             showBackButton: state.categoryPath.isNotEmpty,
                             isLoading: outerCategoriesAsync.isLoading,
-                            selectedCategoryId: state.selectedLeafCategoryId,
+                            selectedCategoryIds: state.selectedLeafCategoryIds,
                             onSelect: notifier.onOuterCategoryTap,
                             onSelectAll: notifier.onOuterAllCategoriesTap,
                             onBack: notifier.onOuterCategoryBack,

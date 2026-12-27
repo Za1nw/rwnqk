@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_button.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_input_field.dart';
@@ -28,6 +29,22 @@ class CustomerAddressEditorSheet extends ConsumerStatefulWidget {
     ShippingAddress? initialAddress,
     required Future<bool> Function(ShippingAddress address) onSave,
   }) {
+    final mapsEnabled = FirebaseRemoteConfigService
+        .instance
+        .current
+        .featureGoogleMapsPickerEnabled;
+    if (!mapsEnabled) {
+      return showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => CustomerAddressEditorSheet(
+          initialAddress: initialAddress,
+          onSave: onSave,
+        ),
+      );
+    }
     // فتح شاشة الخريطة المتكاملة الجديدة بشاشتها الكاملة وحقل البحث والكرت السفلي
     return CustomerAddressEditorScreen.open(
       context,
@@ -56,7 +73,12 @@ class _CustomerAddressEditorSheetState
   bool _isDefault = false;
   bool _isSubmitting = false;
 
-  final List<String> _labelPresets = const ['المنزل', 'العمل', 'استراحة', 'أخرى'];
+  final List<String> _labelPresets = const [
+    'المنزل',
+    'العمل',
+    'استراحة',
+    'أخرى',
+  ];
 
   @override
   void initState() {
@@ -113,8 +135,12 @@ class _CustomerAddressEditorSheetState
       return;
     }
 
-    // إلزامية الإحداثيات الصارمة: لا يُسمح بحفظ عنوان توصيل بدون خريطة
-    if (_latitude == null || _longitude == null) {
+    final mapsEnabled = FirebaseRemoteConfigService
+        .instance
+        .current
+        .featureGoogleMapsPickerEnabled;
+    // إلزامية الإحداثيات الصارمة عندما تكون الخريطة مفعلة؛ مع سماح الطوارئ النصي عند تعطيل الخرائط عن بُعد
+    if (mapsEnabled && (_latitude == null || _longitude == null)) {
       AppToast.warning(
         'تحديد موقع التوصيل على الخريطة إلزامي لضمان دقة الشحن وتفادي أخطاء التسعير.',
         title: 'الموقع الجغرافي مطلوب',
@@ -125,12 +151,10 @@ class _CustomerAddressEditorSheetState
     if (_isSubmitting) return;
     setState(() => _isSubmitting = true);
 
-    final govName = _selectedGovernorate?.name ??
-        widget.initialAddress?.city ??
-        'صنعاء';
-    final distName = _selectedDistrict?.name ??
-        widget.initialAddress?.postcode ??
-        '';
+    final govName =
+        _selectedGovernorate?.name ?? widget.initialAddress?.city ?? 'صنعاء';
+    final distName =
+        _selectedDistrict?.name ?? widget.initialAddress?.postcode ?? '';
 
     final createdAddress = ShippingAddress(
       id: widget.initialAddress?.id ?? '',
@@ -138,16 +162,15 @@ class _CustomerAddressEditorSheetState
       address: addressText,
       city: govName,
       postcode: distName,
-      governorateId: _selectedGovernorate?.id ?? widget.initialAddress?.governorateId,
+      governorateId:
+          _selectedGovernorate?.id ?? widget.initialAddress?.governorateId,
       districtId: _selectedDistrict?.id ?? widget.initialAddress?.districtId,
       latitude: _latitude,
       longitude: _longitude,
       contactName: _contactNameCtrl.text.trim().isNotEmpty
           ? _contactNameCtrl.text.trim()
           : null,
-      phone: _phoneCtrl.text.trim().isNotEmpty
-          ? _phoneCtrl.text.trim()
-          : null,
+      phone: _phoneCtrl.text.trim().isNotEmpty ? _phoneCtrl.text.trim() : null,
       label: _selectedLabel,
       isDefault: _isDefault,
     );
@@ -180,7 +203,9 @@ class _CustomerAddressEditorSheetState
     );
 
     // إذا كانت هناك محافظة سابقة مختارة، نطابق الكائن
-    if (_selectedGovernorate == null && widget.initialAddress != null && governorates.isNotEmpty) {
+    if (_selectedGovernorate == null &&
+        widget.initialAddress != null &&
+        governorates.isNotEmpty) {
       final initGovId = widget.initialAddress!.governorateId;
       final initCity = widget.initialAddress!.city;
       _selectedGovernorate = governorates.where((g) {
@@ -197,7 +222,9 @@ class _CustomerAddressEditorSheetState
       error: (_, _) => const [],
     );
 
-    if (_selectedDistrict == null && widget.initialAddress != null && districts.isNotEmpty) {
+    if (_selectedDistrict == null &&
+        widget.initialAddress != null &&
+        districts.isNotEmpty) {
       final initDistId = widget.initialAddress!.districtId;
       final initPostcode = widget.initialAddress!.postcode;
       _selectedDistrict = districts.where((d) {
@@ -213,9 +240,7 @@ class _CustomerAddressEditorSheetState
         decoration: BoxDecoration(
           color: context.card,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(
-            top: BorderSide(color: context.border),
-          ),
+          border: Border(top: BorderSide(color: context.border)),
         ),
         child: SafeArea(
           top: false,
@@ -258,7 +283,9 @@ class _CustomerAddressEditorSheetState
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isEditing ? 'تعديل عنوان التوصيل' : 'إضافة عنوان توصيل جديد',
+                            isEditing
+                                ? 'تعديل عنوان التوصيل'
+                                : 'إضافة عنوان توصيل جديد',
                             style: AppTextTheme.cairo(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
@@ -346,8 +373,12 @@ class _CustomerAddressEditorSheetState
                                           vertical: 1.5,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: Colors.red.withValues(alpha: 0.15),
-                                          borderRadius: BorderRadius.circular(6),
+                                          color: Colors.red.withValues(
+                                            alpha: 0.15,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
                                         ),
                                         child: Text(
                                           'إلزامي *',
@@ -369,7 +400,9 @@ class _CustomerAddressEditorSheetState
                                   style: AppTextTheme.cairo(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: context.foreground.withValues(alpha: 0.7),
+                                    color: context.foreground.withValues(
+                                      alpha: 0.7,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -446,7 +479,8 @@ class _CustomerAddressEditorSheetState
                         onChanged: (val) {
                           setState(() {
                             _selectedGovernorate = val;
-                            _selectedDistrict = null; // إعادة تعيين المديرية عند تغيير المحافظة
+                            _selectedDistrict =
+                                null; // إعادة تعيين المديرية عند تغيير المحافظة
                           });
                         },
                       ),
@@ -456,7 +490,9 @@ class _CustomerAddressEditorSheetState
                     Expanded(
                       child: AppSelectField<GeoLookupItem>(
                         label: 'المديرية',
-                        hint: districts.isEmpty ? 'اختر المحافظة أولاً' : 'اختر المديرية',
+                        hint: districts.isEmpty
+                            ? 'اختر المحافظة أولاً'
+                            : 'اختر المديرية',
                         value: _selectedDistrict,
                         items: districts,
                         prefixIcon: Icons.holiday_village_rounded,
@@ -510,13 +546,14 @@ class _CustomerAddressEditorSheetState
 
                 // 6. خيار العنوان الافتراضي (Default Address Switch)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: context.muted.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: context.border,
-                    ),
+                    border: Border.all(color: context.border),
                   ),
                   child: Row(
                     children: [
@@ -566,7 +603,9 @@ class _CustomerAddressEditorSheetState
                 AppButton(
                   text: _isSubmitting
                       ? 'جاري حفظ العنوان...'
-                      : (isEditing ? 'حفظ التعديلات' : 'إضافة العنوان واعتماده'),
+                      : (isEditing
+                            ? 'حفظ التعديلات'
+                            : 'إضافة العنوان واعتماده'),
                   icon: _isSubmitting ? null : Icons.check_circle_rounded,
                   onPressed: _isSubmitting ? null : _submit,
                 ),

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
-import 'package:rwnaqk_frontend/core/constants/app_env.dart';
 import 'package:rwnaqk_frontend/core/di/core_providers.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
@@ -88,6 +87,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final notificationPermission = ref.watch(notificationPermissionProvider);
     final currentTheme = ref.watch(appThemeModeProvider);
     final currentLocale = ref.watch(appLocaleProvider);
+    final remoteConfig = ref.watch(remoteConfigProvider);
+    final appVersion = ref.watch(appVersionStringProvider);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -214,8 +215,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   ),
                 ),
 
-                // لغة التطبيق (مخفية مؤقتاً حتى التحديث القادم)
-                if (false)
+                // لغة التطبيق (مربوطة بمفتاح التحكم عن بُعد للإطلاق التدريجي)
+                if (remoteConfig.featureLanguageSwitcherEnabled)
                   SettingsListTile(
                     icon: Icons.language_rounded,
                     title: Tk.settingsLanguage.tr,
@@ -279,16 +280,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   onTap: () =>
                       SupportContactActions.showContactOptions(context),
                 ),
-                SettingsListTile(
-                  icon: Icons.help_outline_rounded,
-                  title: Tk.settingsHelpCenter.tr,
-                  subtitle: Tk.settingsHelpCenterSubtitle.tr,
-                  onTap: () => AppNav.toNamed(AppRoutes.helpCenter),
-                ),
+                if (remoteConfig.featureHelpCenterEnabled)
+                  SettingsListTile(
+                    icon: Icons.help_outline_rounded,
+                    title: Tk.settingsHelpCenter.tr,
+                    subtitle: Tk.settingsHelpCenterSubtitle.tr,
+                    onTap: () => AppNav.toNamed(AppRoutes.helpCenter),
+                  ),
                 SettingsListTile(
                   icon: Icons.phone_outlined,
                   title: 'اتصال بخدمة العملاء',
-                  subtitle: 'اتصل على ${AppEnv.supportPhone}',
+                  subtitle: 'اتصل على ${remoteConfig.supportPhone}',
                   onTap: SupportContactActions.callCustomerService,
                 ),
                 if (kDebugMode)
@@ -309,14 +311,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   icon: Icons.privacy_tip_outlined,
                   title: 'سياسة الخصوصية',
                   subtitle: 'اطلع على كيفية جمع وحماية بياناتك',
-                  onTap: () =>
-                      _openLegalUrl('https://rwnqk.com/privacy-policy'),
+                  onTap: () => _openLegalUrl(remoteConfig.privacyPolicyUrl),
                 ),
                 SettingsListTile(
                   icon: Icons.description_outlined,
                   title: 'الشروط والأحكام',
                   subtitle: 'شروط استخدام تطبيق ومتجر رونقك',
-                  onTap: () => _openLegalUrl('https://rwnqk.com/terms'),
+                  onTap: () => _openLegalUrl(remoteConfig.termsUrl),
                 ),
               ],
             );
@@ -380,14 +381,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                               tooltip: 'تواصل مع خدمة العملاء عبر واتساب',
                               onTap: SupportContactActions.launchWhatsApp,
                             ),
-                            const SizedBox(width: 8),
+                            if (remoteConfig.featureHelpCenterEnabled) ...[
+                              const SizedBox(width: 8),
 
-                            // زر مركز المساعدة
-                            _TopActionButton(
-                              icon: Icons.help_outline_rounded,
-                              tooltip: Tk.settingsHelpCenter.tr,
-                              onTap: () => AppNav.toNamed(AppRoutes.helpCenter),
-                            ),
+                              // زر مركز المساعدة
+                              _TopActionButton(
+                                icon: Icons.help_outline_rounded,
+                                tooltip: Tk.settingsHelpCenter.tr,
+                                onTap: () =>
+                                    AppNav.toNamed(AppRoutes.helpCenter),
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -500,7 +504,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'الإصدار 1.0.0',
+                              'الإصدار $appVersion',
                               style: AppTextTheme.cairo(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -986,6 +990,9 @@ class _AuthenticatedSecuritySection extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final twoFactorState = ref.watch(twoFactorSettingsNotifierProvider);
     final is2FaEnabled = twoFactorState.isEnabled;
+    final show2FaOption = ref.watch(
+      remoteConfigProvider.select((c) => c.feature2faEnabled),
+    );
 
     return SettingsGroupCard(
       title: 'الأمان وحماية الحساب',
@@ -997,51 +1004,55 @@ class _AuthenticatedSecuritySection extends ConsumerWidget {
           subtitle: 'تغيير كلمة المرور وإدارة الجلسات والأجهزة النشطة',
           onTap: () => AppNav.toNamed(AppRoutes.passwordAndSecurity),
         ),
-        SettingsListTile(
-          icon: Icons.security_rounded,
-          title: 'المصادقة الثنائية',
-          subtitle: is2FaEnabled
-              ? 'المصادقة الثنائية مفعلة بحسابك'
-              : 'تأمين الحساب برمز التحقق وتطبيق المصادقة (2FA)',
-          onTap: () => AppNav.toNamed(AppRoutes.twoFactorAndPasskeys),
-          trailing: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: (is2FaEnabled ? const Color(0xFF10B981) : BrandColors.gold)
-                  .withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
+        if (show2FaOption)
+          SettingsListTile(
+            icon: Icons.security_rounded,
+            title: 'المصادقة الثنائية',
+            subtitle: is2FaEnabled
+                ? 'المصادقة الثنائية مفعلة بحسابك'
+                : 'تأمين الحساب برمز التحقق وتطبيق المصادقة (2FA)',
+            onTap: () => AppNav.toNamed(AppRoutes.twoFactorAndPasskeys),
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
                 color:
                     (is2FaEnabled ? const Color(0xFF10B981) : BrandColors.gold)
-                        .withValues(alpha: 0.35),
-                width: 1,
+                        .withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color:
+                      (is2FaEnabled
+                              ? const Color(0xFF10B981)
+                              : BrandColors.gold)
+                          .withValues(alpha: 0.35),
+                  width: 1,
+                ),
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  is2FaEnabled ? 'مفعلة' : 'إعداد',
-                  style: AppTextTheme.cairo(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    is2FaEnabled ? 'مفعلة' : 'إعداد',
+                    style: AppTextTheme.cairo(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: is2FaEnabled
+                          ? const Color(0xFF10B981)
+                          : (isDark ? BrandColors.gold : BrandColors.burgundy),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.chevron_left_rounded,
+                    size: 16,
                     color: is2FaEnabled
                         ? const Color(0xFF10B981)
                         : (isDark ? BrandColors.gold : BrandColors.burgundy),
                   ),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.chevron_left_rounded,
-                  size: 16,
-                  color: is2FaEnabled
-                      ? const Color(0xFF10B981)
-                      : (isDark ? BrandColors.gold : BrandColors.burgundy),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

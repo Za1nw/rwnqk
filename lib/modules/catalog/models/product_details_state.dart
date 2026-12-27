@@ -226,20 +226,34 @@ class ProductDetailsState {
     final base = product?.images ?? const <String>[];
     final prioritized = <String>[];
 
-    for (final g in attributeGroups) {
-      final optId = selectedAttributes[g.id];
-      if (optId != null) {
+    void addSelectedImagesFor(bool Function(ProductAttributeGroup g) test) {
+      for (final g in attributeGroups) {
+        if (!test(g)) continue;
+        final optId = selectedAttributes[g.id];
+        if (optId == null) continue;
         for (final opt in g.options) {
-          if (opt.id == optId && (opt.imageUrl ?? '').trim().isNotEmpty) {
-            prioritized.add(opt.imageUrl!.trim());
+          final isMatch = opt.id == optId || opt.label == optId;
+          final url = (opt.imageUrl ?? '').trim();
+          if (isMatch && url.isNotEmpty && !prioritized.contains(url)) {
+            prioritized.add(url);
           }
         }
       }
     }
 
+    // أولوية لصور خصائص الصورة ثم اللون ثم بقية الخصائص
+    addSelectedImagesFor((g) => g.type == ProductAttributeType.image);
+    addSelectedImagesFor((g) => g.type == ProductAttributeType.color);
+    addSelectedImagesFor(
+      (g) =>
+          g.type != ProductAttributeType.image &&
+          g.type != ProductAttributeType.color,
+    );
+
     for (final img in base) {
-      if (img.trim().isNotEmpty && !prioritized.contains(img)) {
-        prioritized.add(img);
+      final trimmed = img.trim();
+      if (trimmed.isNotEmpty && !prioritized.contains(trimmed)) {
+        prioritized.add(trimmed);
       }
     }
 

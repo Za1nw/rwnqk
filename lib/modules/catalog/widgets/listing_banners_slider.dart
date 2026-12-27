@@ -174,12 +174,15 @@ class _WideVisualBannerCard extends StatelessWidget {
     final subtitle = banner.subtitleKey.tr.trim();
     final badge = banner.badgeKey.tr.trim();
     final hasImage = banner.imageUrl.trim().isNotEmpty;
+    final hasAction = banner.hasAction;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: () => handleBannerTap(banner, context: context),
+        onTap: hasAction
+            ? () => handleBannerTap(banner, context: context)
+            : null,
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
@@ -294,36 +297,38 @@ class _WideVisualBannerCard extends StatelessWidget {
                               ),
                             ),
                           ],
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.92),
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  'تسوق الآن',
-                                  style: TextStyle(
-                                    color: BrandColors.burgundyDark,
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w900,
+                          if (hasAction) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    'تسوق الآن',
+                                    style: TextStyle(
+                                      color: BrandColors.burgundyDark,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 4),
-                                Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 12,
-                                  color: BrandColors.burgundyDark,
-                                ),
-                              ],
+                                  const SizedBox(width: 4),
+                                  Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 12,
+                                    color: BrandColors.burgundyDark,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ],

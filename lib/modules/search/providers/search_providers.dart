@@ -275,17 +275,6 @@ class ProductSearchNotifier extends Notifier<SearchState> {
         builder: (_) => AppFilterSheet(
           initial: state.filterResult,
           facets: state.facets,
-          onLoadCategories: (parentId) => AppFilterUtils.loadCategoryLevel(
-            _repo,
-            parentId,
-            facetCounts: state.facets?.categories,
-          ),
-          onResolveCategoryAncestors: (categoryId) =>
-              AppFilterUtils.loadCategoryAncestors(
-            _repo,
-            categoryId,
-            facetCounts: state.facets?.categories,
-          ),
           onLoadBrands: (query) => AppFilterUtils.loadBrands(
             _repo,
             search: query,

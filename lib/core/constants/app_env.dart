@@ -114,10 +114,7 @@ class AppEnv {
     'SOCIAL_TIKTOK_URL',
     'https://www.tiktok.com/@.rwnqk?_r=1&_t=ZS-9BxW3y7N8an',
   );
-  static String get socialYouTubeUrl => _safeGet(
-    'SOCIAL_YOUTUBE_URL',
-    'https://www.tiktok.com/@.rwnqk?_r=1&_t=ZS-9BxW3y7N8an',
-  );
+  static String get socialYouTubeUrl => _safeGet('SOCIAL_YOUTUBE_URL', '');
   static String get socialThreadsUrl =>
       _safeGet('SOCIAL_THREADS_URL', 'https://www.threads.com/@rwnqk.stor');
   static String get socialXUrl =>

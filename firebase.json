@@ -23,6 +23,9 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
+  "remoteconfig": {
+    "template": "remote_config.json"
+  },
   "functions": [
     {
       "source": "functions",

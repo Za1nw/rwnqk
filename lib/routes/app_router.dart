@@ -6,11 +6,14 @@ import 'package:rwnaqk_frontend/routes/app_route_args.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
 // Auth Views
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/app_check_error_view.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/banned_view.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/email_verification_view.dart';
+import 'package:rwnaqk_frontend/modules/auth/views/force_update_view.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/forgot_password_method_view.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/login_view.dart';
+import 'package:rwnaqk_frontend/modules/auth/views/maintenance_view.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/network_error_view.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/otp_verify_view.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/register_view.dart';
@@ -162,6 +165,21 @@ abstract final class AppRouter {
 
   static String? _checkRouteGuards(String route) {
     try {
+      final remoteConfig = globalProviderContainer.read(remoteConfigProvider);
+      final updateStatus = globalProviderContainer.read(
+        appUpdateStatusProvider,
+      );
+
+      // البوابة 1: وضع الصيانة الشامل عن بُعد (الأولوية القصوى)
+      if (remoteConfig.maintenanceModeEnabled) {
+        return route == AppRoutes.maintenance ? null : AppRoutes.maintenance;
+      }
+
+      // البوابة 2: التحديث الإجباري أو النسخة المحظورة
+      if (updateStatus == AppUpdateStatus.forceUpdateRequired) {
+        return route == AppRoutes.forceUpdate ? null : AppRoutes.forceUpdate;
+      }
+
       final session = globalProviderContainer.read(authSessionProvider);
       if (session.isInitializing) {
         return null;
@@ -170,6 +188,17 @@ abstract final class AppRouter {
       final isAuth = session.isAuthenticated;
       final isGuest = session.isGuest;
       final requiresVerification = session.requiresEmailVerification;
+
+      // منع الدخول المباشر لشاشات الصيانة والتحديث الإجباري عندما لا تكون نشطة
+      if (route == AppRoutes.maintenance || route == AppRoutes.forceUpdate) {
+        return isAuth ? AppRoutes.main : AppRoutes.login;
+      }
+
+      // إيقاف التسجيل الجديد مؤقتاً عن بُعد عند التعرض لهجمات استنزاف OTP
+      if (route == AppRoutes.register &&
+          !remoteConfig.featureRegistrationEnabled) {
+        return isAuth ? AppRoutes.main : AppRoutes.login;
+      }
 
       // الحظر الإلزامي: يُقفل التطبيق تماماً للمستخدم المحظور ويُوجّه حصراً لشاشة الحظر
       if (isBanned) {
@@ -269,6 +298,10 @@ abstract final class AppRouter {
         return (_) => const ResetPasswordScreen();
       case AppRoutes.banned:
         return (_) => const BannedScreen();
+      case AppRoutes.maintenance:
+        return (_) => const MaintenanceScreen();
+      case AppRoutes.forceUpdate:
+        return (_) => const ForceUpdateScreen();
       case AppRoutes.networkError:
         return (_) => const NetworkErrorScreen();
       case AppRoutes.appCheckError:

@@ -12,8 +12,13 @@ import 'package:rwnaqk_frontend/modules/home/widgets/banner_navigation.dart';
 /// مع مؤشر تقدم مقسّم ومقاسات متجاوبة للهاتف والتابلت.
 class HomeInlineBannersSection extends ConsumerStatefulWidget {
   final bool showHeader;
+  final bool enableAutoPlay;
 
-  const HomeInlineBannersSection({super.key, this.showHeader = true});
+  const HomeInlineBannersSection({
+    super.key,
+    this.showHeader = true,
+    this.enableAutoPlay = true,
+  });
 
   @override
   ConsumerState<HomeInlineBannersSection> createState() =>
@@ -21,10 +26,33 @@ class HomeInlineBannersSection extends ConsumerStatefulWidget {
 }
 
 class _HomeInlineBannersSectionState
-    extends ConsumerState<HomeInlineBannersSection> {
+    extends ConsumerState<HomeInlineBannersSection>
+    with WidgetsBindingObserver, BannerAutoPlayMixin {
   PageController? _pageController;
   double? _lastFraction;
   int _currentPage = 0;
+  int _itemCount = 0;
+
+  @override
+  PageController? get bannerPageController => _pageController;
+
+  @override
+  int get bannerItemCount => _itemCount;
+
+  @override
+  int get currentBannerIndex =>
+      _itemCount == 0 ? 0 : _currentPage.clamp(0, _itemCount - 1);
+
+  @override
+  bool get isAutoPlayEnabled => widget.enableAutoPlay;
+
+  @override
+  void didUpdateWidget(covariant HomeInlineBannersSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.enableAutoPlay != widget.enableAutoPlay) {
+      restartAutoPlay();
+    }
+  }
 
   PageController _ensureController(double viewportFraction, int itemCount) {
     if (_pageController != null && _lastFraction == viewportFraction) {
@@ -61,6 +89,14 @@ class _HomeInlineBannersSectionState
       ),
     );
     final banners = filterValidBanners(raw);
+
+    if (_itemCount != banners.length) {
+      _itemCount = banners.length;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        restartAutoPlay();
+      });
+    }
 
     if (banners.isEmpty) {
       return const SizedBox.shrink();
@@ -157,17 +193,20 @@ class _HomeInlineBannersSectionState
               children: [
                 SizedBox(
                   height: cardHeight,
-                  child: PageView.builder(
-                    controller: controller,
-                    padEnds: false,
-                    clipBehavior: Clip.none,
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: banners.length,
-                    onPageChanged: (index) {
-                      if (_currentPage != index) {
-                        setState(() => _currentPage = index);
-                      }
-                    },
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: handleBannerScrollNotification,
+                    child: PageView.builder(
+                      controller: controller,
+                      padEnds: false,
+                      clipBehavior: Clip.none,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: banners.length,
+                      onPageChanged: (index) {
+                        if (_currentPage != index) {
+                          setState(() => _currentPage = index);
+                        }
+                        restartAutoPlay();
+                      },
                     itemBuilder: (context, index) {
                       final isLast = index == banners.length - 1;
                       return AnimatedBuilder(
@@ -214,6 +253,7 @@ class _HomeInlineBannersSectionState
                         },
                       );
                     },
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -246,6 +286,7 @@ class _LuxuryInlineBannerCard extends StatelessWidget {
     final title = banner.titleKey.tr.trim();
     final subtitle = banner.subtitleKey.tr.trim();
     final badge = banner.badgeKey.tr.trim();
+    final hasAction = banner.hasAction;
     final isDark = context.isDark;
     final radius = BorderRadius.circular(20);
 
@@ -257,7 +298,9 @@ class _LuxuryInlineBannerCard extends StatelessWidget {
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
-          onTap: () => handleBannerTap(banner, context: context),
+          onTap: hasAction
+              ? () => handleBannerTap(banner, context: context)
+              : null,
           child: Container(
             decoration: BoxDecoration(
               borderRadius: radius,
@@ -382,39 +425,41 @@ class _LuxuryInlineBannerCard extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.55),
+                        if (hasAction) ...[
+                          const SizedBox(width: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.55),
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'اكتشف',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                              ],
                             ),
                           ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'اكتشف',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 14,
-                                color: Colors.white,
-                              ),
-                            ],
-                          ),
-                        ),
+                        ],
                       ],
                     ),
                   ),

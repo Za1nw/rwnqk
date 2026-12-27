@@ -33,6 +33,7 @@ abstract class IProductsRepository {
     double? minPrice,
     double? maxPrice,
     String? categoryId,
+    List<int>? categoryIds,
     List<int>? brandIds,
     Map<int, List<int>>? attributes,
     bool? inStock,

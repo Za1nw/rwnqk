@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_banner_item.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
@@ -59,7 +61,8 @@ List<HomeBannerItem> filterValidBanners(
       result.length > 1) {
     final preferred = result
         .where(
-          (b) => !(b.linkType == 'category' && b.linkValue == excludeCategoryId),
+          (b) =>
+              !(b.linkType == 'category' && b.linkValue == excludeCategoryId),
         )
         .toList();
     if (preferred.isNotEmpty) {
@@ -113,7 +116,10 @@ mixin BannerAutoPlayMixin<T extends StatefulWidget>
   int get bannerItemCount;
   int get currentBannerIndex;
   bool get isAutoPlayEnabled;
-  Duration get autoPlayInterval => const Duration(milliseconds: 4500);
+  Duration get autoPlayInterval => Duration(
+    milliseconds:
+        FirebaseRemoteConfigService.instance.current.bannerAutoplayIntervalMs,
+  );
   Duration get autoPlayAnimationDuration => const Duration(milliseconds: 480);
 
   @override
@@ -136,7 +142,12 @@ mixin BannerAutoPlayMixin<T extends StatefulWidget>
 
   void restartAutoPlay() {
     stopAutoPlay();
-    if (!isAutoPlayEnabled || bannerItemCount <= 1 || !_isAppForeground) {
+    final remoteAutoplay =
+        FirebaseRemoteConfigService.instance.current.bannerAutoplayEnabled;
+    if (!isAutoPlayEnabled ||
+        !remoteAutoplay ||
+        bannerItemCount <= 1 ||
+        !_isAppForeground) {
       return;
     }
     _autoPlayTimer = Timer.periodic(autoPlayInterval, (_) {

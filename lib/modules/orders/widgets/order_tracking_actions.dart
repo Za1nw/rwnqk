@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 
 class OrderTrackingActions extends StatelessWidget {
@@ -27,6 +28,15 @@ class OrderTrackingActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveCanReorder =
+        canReorder &&
+        FirebaseRemoteConfigService.instance.current.featureReorderEnabled;
+    final effectiveShowReview =
+        showReview &&
+        FirebaseRemoteConfigService
+            .instance
+            .current
+            .featureProductReviewsEnabled;
     return Column(
       children: [
         // Primary Actions Row
@@ -45,11 +55,11 @@ class OrderTrackingActions extends StatelessWidget {
             ],
             Expanded(
               child: _ActionButton(
-                text: canReorder
+                text: effectiveCanReorder
                     ? Tk.ordersActionReorder.tr
                     : Tk.ordersActionHelp.tr,
                 onTap: onHelpOrReorder,
-                icon: canReorder
+                icon: effectiveCanReorder
                     ? Icons.replay_rounded
                     : Icons.help_outline_rounded,
               ),
@@ -66,7 +76,7 @@ class OrderTrackingActions extends StatelessWidget {
           ),
         ],
 
-        if (showReview) ...[
+        if (effectiveShowReview) ...[
           const SizedBox(height: 12),
           _ActionButton(
             text: Tk.ordersActionReview.tr,

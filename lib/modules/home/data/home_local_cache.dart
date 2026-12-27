@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/modules/home/controllers/home_service.dart';
 
 /// إدارة التخزين المؤقت المحلي (Local Storage) لبيانات الشاشة الرئيسية و ETag
@@ -36,9 +38,13 @@ class HomeLocalCache {
   }
 
   /// جلب حمولة البيانات المخزنة محلياً مع فحص الصلاحية
-  Future<HomeBootstrapPayload?> getCachedPayload({
-    Duration maxAge = const Duration(days: 7),
-  }) async {
+  Future<HomeBootstrapPayload?> getCachedPayload({Duration? maxAge}) async {
+    final effectiveMaxAge =
+        maxAge ??
+        Duration(
+          hours:
+              FirebaseRemoteConfigService.instance.current.homeCacheMaxAgeHours,
+        );
     try {
       final prefs = await _getPrefs();
       if (prefs == null) return null;
@@ -52,8 +58,10 @@ class HomeLocalCache {
       // التحقق من سياسة صلاحية الكاش المحلي (الافتراضي 7 أيام كأقصى حد لحماية البيانات)
       if (timestamp != null) {
         final age = DateTime.now().millisecondsSinceEpoch - timestamp;
-        if (age > maxAge.inMilliseconds) {
-          debugPrint('[HomeLocalCache] Cached payload expired (${age ~/ 1000}s old).');
+        if (age > effectiveMaxAge.inMilliseconds) {
+          debugPrint(
+            '[HomeLocalCache] Cached payload expired (${age ~/ 1000}s old).',
+          );
           return null;
         }
       }
