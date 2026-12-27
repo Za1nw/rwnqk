@@ -287,6 +287,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       // 1. Header Card (معرض الصور، البيانات الأساسية، والخصائص والكمية المباشرة)
                       ProductDetailsHeaderCard(
                         images: state.images,
+                        selectedImageIndex: state.selectedImageIndex,
                         title: state.title,
                         shortDescription: state.shortDescription,
                         description: state.description,

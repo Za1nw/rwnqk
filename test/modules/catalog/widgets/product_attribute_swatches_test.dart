@@ -74,7 +74,7 @@ void main() {
     },
   );
 
-  test('ProductDetailsState.images prioritizes selected image attribute over color and base images', () {
+  test('ProductDetailsState keeps original gallery order and selectedImageIndex points to selected image option', () {
     const product = HomeProductItem(
       id: 'p1',
       title: 'ساعة',
@@ -83,6 +83,7 @@ void main() {
       imageUrl: 'https://example.com/base-1.jpg',
       images: [
         'https://example.com/base-1.jpg',
+        'https://example.com/style-b.jpg',
         'https://example.com/base-2.jpg',
       ],
       price: 100,
@@ -97,7 +98,7 @@ void main() {
           id: 'c1',
           label: 'أسود',
           value: '#000000',
-          imageUrl: 'https://example.com/color-black.jpg',
+          imageUrl: 'https://example.com/base-2.jpg',
         ),
       ],
     );
@@ -109,7 +110,7 @@ void main() {
         ProductAttributeOption(
           id: 'i1',
           label: 'A',
-          imageUrl: 'https://example.com/style-a.jpg',
+          imageUrl: 'https://example.com/base-1.jpg',
         ),
         ProductAttributeOption(
           id: 'i2',
@@ -125,8 +126,43 @@ void main() {
       selectedAttributes: const {'1': 'c1', '2': 'i2'},
     );
 
-    expect(state.images.first, 'https://example.com/style-b.jpg');
-    expect(state.images[1], 'https://example.com/color-black.jpg');
-    expect(state.images[2], 'https://example.com/base-1.jpg');
+    // Gallery order stays untouched with no duplicates
+    expect(state.images, [
+      'https://example.com/base-1.jpg',
+      'https://example.com/style-b.jpg',
+      'https://example.com/base-2.jpg',
+    ]);
+    // Selected image option (style-b.jpg) selects index 1 inside the gallery
+    expect(state.selectedImageIndex, 1);
+    // Cart uses the selected image option URL rather than the base product image
+    expect(state.selectedOptionImageUrl, 'https://example.com/style-b.jpg');
+
+    // Mismatched host (127.0.0.1 vs 10.0.2.2) must match the same gallery path without appending a duplicate
+    final mismatchedState = ProductDetailsState(
+      product: product.copyWith(
+        images: const [
+          'http://10.0.2.2:8000/storage/media/256/a-detail.webp',
+          'http://10.0.2.2:8000/storage/media/257/b-detail.webp',
+          'http://10.0.2.2:8000/storage/media/258/c-detail.webp',
+        ],
+      ),
+      attributeGroups: const [
+        ProductAttributeGroup(
+          id: '2',
+          name: 'الموديل',
+          type: ProductAttributeType.image,
+          options: [
+            ProductAttributeOption(
+              id: 'i2',
+              label: 'لون 2',
+              imageUrl: 'http://127.0.0.1:8000/storage/media/258/c-detail.webp',
+            ),
+          ],
+        ),
+      ],
+      selectedAttributes: const {'2': 'i2'},
+    );
+    expect(mismatchedState.images.length, 3);
+    expect(mismatchedState.selectedImageIndex, 2);
   });
 }

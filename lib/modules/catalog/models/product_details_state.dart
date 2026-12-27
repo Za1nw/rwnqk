@@ -222,11 +222,63 @@ class ProductDetailsState {
 
   String get totalPriceText => totalPrice.toStringAsFixed(2);
 
+  /// مفتاح مقارنة موحّد للصور (يعتمد على المسار عند توفره لتفادي اختلاف المضيف مثل 127.0.0.1 و 10.0.2.2).
+  String _canonicalImageKey(String rawUrl) {
+    final trimmed = rawUrl.trim();
+    if (trimmed.isEmpty) return '';
+    final uri = Uri.tryParse(trimmed);
+    if (uri != null && uri.path.isNotEmpty) {
+      return uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
+    }
+    return trimmed;
+  }
+
+  int _indexOfImageUrl(List<String> gallery, String targetUrl) {
+    final exact = gallery.indexOf(targetUrl);
+    if (exact >= 0) return exact;
+    final targetKey = _canonicalImageKey(targetUrl);
+    if (targetKey.isEmpty) return -1;
+    for (var i = 0; i < gallery.length; i++) {
+      if (_canonicalImageKey(gallery[i]) == targetKey) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /// يبقي ترتيب صور معرض المنتج الأصلي ثابتاً دون إعادة ترتيب أو تكرار.
   List<String> get images {
     final base = product?.images ?? const <String>[];
-    final prioritized = <String>[];
+    final result = <String>[];
 
-    void addSelectedImagesFor(bool Function(ProductAttributeGroup g) test) {
+    for (final img in base) {
+      final trimmed = img.trim();
+      if (trimmed.isNotEmpty && _indexOfImageUrl(result, trimmed) < 0) {
+        result.add(trimmed);
+      }
+    }
+
+    // في حال لم تكن صورة خيار محدد موجودة ضمن المعرض فعلياً، تُضاف في النهاية دون تغيير ترتيب المعرض.
+    for (final g in attributeGroups) {
+      final optId = selectedAttributes[g.id];
+      if (optId == null) continue;
+      for (final opt in g.options) {
+        final isMatch = opt.id == optId || opt.label == optId;
+        final url = (opt.imageUrl ?? '').trim();
+        if (isMatch && url.isNotEmpty && _indexOfImageUrl(result, url) < 0) {
+          result.add(url);
+        }
+      }
+    }
+
+    if (result.isNotEmpty) return result;
+    if (imageUrl.trim().isNotEmpty) return [imageUrl];
+    return const [];
+  }
+
+  /// رابط الصورة المرتبطة بخيار الصورة/اللون المحدد حالياً (للعرض في السلة والطلب).
+  String? get selectedOptionImageUrl {
+    String? findFor(bool Function(ProductAttributeGroup g) test) {
       for (final g in attributeGroups) {
         if (!test(g)) continue;
         final optId = selectedAttributes[g.id];
@@ -234,32 +286,32 @@ class ProductDetailsState {
         for (final opt in g.options) {
           final isMatch = opt.id == optId || opt.label == optId;
           final url = (opt.imageUrl ?? '').trim();
-          if (isMatch && url.isNotEmpty && !prioritized.contains(url)) {
-            prioritized.add(url);
-          }
+          if (isMatch && url.isNotEmpty) return url;
         }
       }
+      return null;
     }
 
-    // أولوية لصور خصائص الصورة ثم اللون ثم بقية الخصائص
-    addSelectedImagesFor((g) => g.type == ProductAttributeType.image);
-    addSelectedImagesFor((g) => g.type == ProductAttributeType.color);
-    addSelectedImagesFor(
-      (g) =>
-          g.type != ProductAttributeType.image &&
-          g.type != ProductAttributeType.color,
-    );
+    return findFor((g) => g.type == ProductAttributeType.image) ??
+        findFor((g) => g.type == ProductAttributeType.color) ??
+        findFor(
+          (g) =>
+              g.type != ProductAttributeType.image &&
+              g.type != ProductAttributeType.color,
+        );
+  }
 
-    for (final img in base) {
-      final trimmed = img.trim();
-      if (trimmed.isNotEmpty && !prioritized.contains(trimmed)) {
-        prioritized.add(trimmed);
-      }
+  /// الفهرس الفعلي للصورة المرتبطة بخيار الصورة/اللون المحدد حالياً داخل [images].
+  int get selectedImageIndex {
+    final gallery = images;
+    if (gallery.isEmpty) return 0;
+
+    final selectedUrl = selectedOptionImageUrl;
+    if (selectedUrl != null) {
+      final idx = _indexOfImageUrl(gallery, selectedUrl);
+      if (idx >= 0) return idx;
     }
-
-    if (prioritized.isNotEmpty) return prioritized;
-    if (imageUrl.trim().isNotEmpty) return [imageUrl];
-    return const [];
+    return 0;
   }
 
   List<String> get variationImages {

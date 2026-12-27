@@ -1021,10 +1021,14 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       final stableKey = state.stableVariantKey;
 
       final effectivePrice = state.price;
+      final selectedOptionImg = state.selectedOptionImageUrl;
       final effectiveItem = current.copyWith(
         price: effectivePrice,
         stockText: state.stockText,
         stockQty: state.selectedVariation?.stockQty ?? current.stockQty,
+        imageUrl: (selectedOptionImg != null && selectedOptionImg.isNotEmpty)
+            ? selectedOptionImg
+            : current.imageUrl,
       );
 
       final added = ref
@@ -1085,10 +1089,14 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
     final variantText = AppProductUtils.joinInline(state.selectedOptionChips);
     final stableKey = state.stableVariantKey;
     final effectivePrice = state.price;
+    final selectedOptionImg = state.selectedOptionImageUrl;
     final effectiveItem = current.copyWith(
       price: effectivePrice,
       stockText: state.stockText,
       stockQty: state.selectedVariation?.stockQty ?? current.stockQty,
+      imageUrl: (selectedOptionImg != null && selectedOptionImg.isNotEmpty)
+          ? selectedOptionImg
+          : current.imageUrl,
     );
 
     final added = ref

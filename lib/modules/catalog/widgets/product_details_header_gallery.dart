@@ -7,6 +7,7 @@ import 'package:rwnaqk_frontend/core/widgets/app_network_image.dart';
 
 class ProductDetailsHeaderGallery extends StatefulWidget {
   final List<String> images;
+  final int? selectedIndex;
   final double radius;
   final bool isFavorite;
   final VoidCallback? onFavorite;
@@ -15,6 +16,7 @@ class ProductDetailsHeaderGallery extends StatefulWidget {
   const ProductDetailsHeaderGallery({
     super.key,
     required this.images,
+    this.selectedIndex,
     required this.radius,
     required this.isFavorite,
     required this.onFavorite,
@@ -41,22 +43,51 @@ class _ProductDetailsHeaderGalleryState
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
+    final initial =
+        widget.images.isNotEmpty && widget.selectedIndex != null
+            ? widget.selectedIndex!.clamp(0, widget.images.length - 1)
+            : 0;
+    _index = initial;
+    _pageController = PageController(initialPage: initial);
     _thumbScrollController = ScrollController();
+    if (initial > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _scrollThumbnailIntoView(initial);
+      });
+    }
   }
 
   @override
   void didUpdateWidget(covariant ProductDetailsHeaderGallery oldWidget) {
     super.didUpdateWidget(oldWidget);
     final imagesChanged = !_sameImageList(oldWidget.images, widget.images);
+    final targetIndex =
+        widget.images.isNotEmpty && widget.selectedIndex != null
+            ? widget.selectedIndex!.clamp(0, widget.images.length - 1)
+            : null;
+
     if (imagesChanged) {
       _pageZoomKeys.clear();
       _isCurrentZoomed = false;
-      _index = 0;
+      _index = targetIndex ?? 0;
       if (_pageController.hasClients) {
-        _pageController.jumpToPage(0);
+        _pageController.jumpToPage(_index);
       }
-      _scrollThumbnailIntoView(0);
+      _scrollThumbnailIntoView(_index);
+    } else if (targetIndex != null &&
+        targetIndex != oldWidget.selectedIndex &&
+        targetIndex != _index) {
+      _pageZoomKeys[_index]?.currentState?.resetZoom(animate: false);
+      _isCurrentZoomed = false;
+      _index = targetIndex;
+      if (_pageController.hasClients) {
+        _pageController.animateToPage(
+          targetIndex,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+      _scrollThumbnailIntoView(targetIndex);
     } else if (widget.images.isNotEmpty && _index >= widget.images.length) {
       _index = widget.images.length - 1;
       _isCurrentZoomed = false;
