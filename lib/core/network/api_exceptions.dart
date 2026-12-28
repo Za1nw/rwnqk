@@ -69,7 +69,8 @@ class ForbiddenException extends ApiException {
 /// استثناء الحساب المحظور (403 Forbidden - Account Banned)
 class AccountBannedException extends ForbiddenException {
   const AccountBannedException({
-    super.message = 'تم حظر حسابك. يرجى التواصل مع إدارة المتجر لمزيد من التفاصيل.',
+    super.message =
+        'تم حظر حسابك. يرجى التواصل مع إدارة المتجر لمزيد من التفاصيل.',
     super.statusCode = 403,
     super.rawResponse,
     this.customerData,
@@ -118,6 +119,33 @@ class AppCheckException extends ApiException {
   final String? originalErrorType;
 }
 
+/// استثناء إلزامية تحديث التطبيق من السيرفر (426 Upgrade Required)
+class UpgradeRequiredException extends ApiException {
+  const UpgradeRequiredException({
+    super.message = 'يتطلب هذا الإصدار تحديث التطبيق لأحدث نسخة للمتابعة.',
+    super.statusCode = 426,
+    super.rawResponse,
+    this.minRequiredBuild,
+    this.storeUrl,
+  });
+
+  final int? minRequiredBuild;
+  final String? storeUrl;
+}
+
+/// استثناء وضع الصيانة المهيكل من السيرفر (503 Maintenance Mode)
+class MaintenanceModeException extends ServerException {
+  const MaintenanceModeException({
+    super.message =
+        'متجر رَوْنَقُك في صيانة مجدولة قصيرة وسيعود خلال وقت وجيز.',
+    super.statusCode = 503,
+    super.rawResponse,
+    this.expectedEndIso,
+  });
+
+  final String? expectedEndIso;
+}
+
 /// استثناء أخطاء الخادم الداخلية (500/502/503/504 Server Errors)
 class ServerException extends ApiException {
   const ServerException({
@@ -135,4 +163,3 @@ class NetworkException extends ApiException {
     super.rawResponse,
   });
 }
-

@@ -52,15 +52,16 @@ class _AppButtonState extends State<AppButton> {
 
     final defaultBg = widget.outlined
         ? Colors.transparent
-        : (widget.backgroundColor ?? (isDark ? BrandColors.gold : BrandColors.burgundy));
+        : (widget.backgroundColor ??
+              (isDark ? BrandColors.gold : BrandColors.burgundy));
 
     final defaultFg = widget.outlined
-        ? (widget.foregroundColor ?? (isDark ? BrandColors.gold : BrandColors.burgundy))
-        : (widget.foregroundColor ?? (isDark ? const Color(0xFF1E0A17) : Colors.white));
+        ? (widget.foregroundColor ??
+              (isDark ? BrandColors.gold : BrandColors.burgundy))
+        : (widget.foregroundColor ??
+              (isDark ? const Color(0xFF1E0A17) : Colors.white));
 
     final bool isActionable = widget.onPressed != null && !widget.isLoading;
-    // إزالة shadow للظهر المسطح (Flat appearance - no glow effects)
-    final bool showShadow = false;
 
     return GestureDetector(
       onTapDown: isActionable ? (_) => setState(() => _isPressed = true) : null,

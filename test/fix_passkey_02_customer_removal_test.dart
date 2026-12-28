@@ -148,6 +148,7 @@ class StubAuthRepo implements IAuthRepository {
     String? email,
     String? mobile,
     String? gender,
+    String? dateOfBirth,
     String? avatarFilePath,
   }) async {
     return const CustomerModel(id: 1, email: 'customer@rwnaqk.com');

@@ -10,6 +10,7 @@ class BannerCarousel extends StatefulWidget {
   final int index;
   final ValueChanged<int> onChanged;
   final PageController? controller;
+  final bool enableAutoPlay;
 
   const BannerCarousel({
     super.key,
@@ -17,16 +18,37 @@ class BannerCarousel extends StatefulWidget {
     required this.index,
     required this.onChanged,
     this.controller,
+    this.enableAutoPlay = true,
   });
 
   @override
   State<BannerCarousel> createState() => _BannerCarouselState();
 }
 
-class _BannerCarouselState extends State<BannerCarousel> {
+class _BannerCarouselState extends State<BannerCarousel>
+    with WidgetsBindingObserver, BannerAutoPlayMixin {
   PageController? _pageController;
   double? _lastFraction;
   bool _ownsController = false;
+
+  @override
+  PageController? get bannerPageController => widget.controller ?? _pageController;
+
+  @override
+  int get bannerItemCount => widget.items.length;
+
+  @override
+  int get currentBannerIndex =>
+      widget.items.isEmpty ? 0 : widget.index.clamp(0, widget.items.length - 1);
+
+  @override
+  bool get isAutoPlayEnabled => widget.enableAutoPlay;
+
+  @override
+  void initState() {
+    super.initState();
+    restartAutoPlay();
+  }
 
   PageController _ensureController(double viewportFraction) {
     if (widget.controller != null) {
@@ -64,6 +86,11 @@ class _BannerCarouselState extends State<BannerCarousel> {
         curve: Curves.easeOutCubic,
       );
     }
+
+    if (oldWidget.items.length != widget.items.length ||
+        oldWidget.enableAutoPlay != widget.enableAutoPlay) {
+      restartAutoPlay();
+    }
   }
 
   @override
@@ -96,13 +123,18 @@ class _BannerCarouselState extends State<BannerCarousel> {
 
         Widget pageView = SizedBox(
           height: h,
-          child: PageView.builder(
-            controller: controller,
-            itemCount: widget.items.length,
-            onPageChanged: widget.onChanged,
-            padEnds: true,
-            clipBehavior: Clip.none,
-            physics: const BouncingScrollPhysics(),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: handleBannerScrollNotification,
+            child: PageView.builder(
+              controller: controller,
+              itemCount: widget.items.length,
+              onPageChanged: (newIndex) {
+                widget.onChanged(newIndex);
+                restartAutoPlay();
+              },
+              padEnds: true,
+              clipBehavior: Clip.none,
+              physics: const BouncingScrollPhysics(),
             itemBuilder: (context, i) {
               return AnimatedBuilder(
                 animation: controller,
@@ -149,6 +181,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
                 child: _BannerCard(item: widget.items[i]),
               );
             },
+          ),
           ),
         );
 
@@ -197,8 +230,10 @@ class _BannerCard extends StatelessWidget {
     final badge = item.badgeKey.tr;
     final hasText = title.isNotEmpty || subtitle.isNotEmpty || badge.isNotEmpty;
 
+    final hasAction = item.hasAction;
+
     return InkWell(
-      onTap: () => _onTap(context),
+      onTap: hasAction ? () => _onTap(context) : null,
       borderRadius: radius,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 4),
@@ -351,8 +386,10 @@ class _BannerCard extends StatelessWidget {
                                 ),
                               ),
                             ],
-                            const SizedBox(height: 8),
-                            _CtaButton(isDark: isDark),
+                            if (hasAction) ...[
+                              const SizedBox(height: 8),
+                              _CtaButton(isDark: isDark),
+                            ],
                           ],
                         ),
                       ),

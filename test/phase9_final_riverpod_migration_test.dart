@@ -335,8 +335,8 @@ void main() {
         expect(profileData.phone, '777888999');
         expect(profileData.email, 'lulu@rawnaqk.com');
         expect(profileData.membershipTier, '');
-        expect(profileData.stats.length, 4);
-        expect(profileData.infoItems.length, 4);
+        expect(profileData.stats.length, 2);
+        expect(profileData.infoItems.length, 5);
       },
     );
   });

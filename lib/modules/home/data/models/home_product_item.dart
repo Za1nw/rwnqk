@@ -535,7 +535,15 @@ class HomeProductItem {
               final valName = (c['value_name'] ?? '').toString();
               final valColor = (c['value_color'] ?? c['value'] ?? '')
                   .toString();
-              final imgUrl = (c['image_url'] ?? c['imageUrl'])?.toString();
+              final rawImgUrl = (c['image_url'] ?? c['imageUrl'])?.toString();
+              final resolvedOptImg =
+                  (rawImgUrl != null && rawImgUrl.trim().isNotEmpty)
+                      ? resolveImageUrl(rawImgUrl)
+                      : null;
+              final imgUrl =
+                  (resolvedOptImg != null && resolvedOptImg.isNotEmpty)
+                      ? resolvedOptImg
+                      : null;
 
               if (vId.isEmpty && vName.isEmpty) continue;
               final key = vId.isNotEmpty ? vId : vName;

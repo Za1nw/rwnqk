@@ -16,6 +16,7 @@ import 'package:rwnaqk_frontend/core/network/api_exceptions.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rwnaqk_frontend/core/services/firebase/firebase_messaging_service.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/utils/app_notifier.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
@@ -120,7 +121,8 @@ class FcmNotificationService {
         'body': message.notification?.body ?? message.data['body'] ?? '',
       });
 
-  static const List<String> _publicTopics = ['all_customers', 'promotions'];
+  List<String> get _publicTopics =>
+      FirebaseRemoteConfigService.instance.current.fcmPublicTopics;
 
   bool _isTokenAlreadyRegistered(
     String deviceToken,
@@ -354,6 +356,9 @@ class FcmNotificationService {
   }
 
   Future<void> syncCartReminder() async {
+    if (!FirebaseRemoteConfigService.instance.current.fcmCartReminderEnabled) {
+      return;
+    }
     final session = _sessionKey();
     if (session == null || _stopping) return;
     final hasItems = ref.read(cartProvider).isNotEmpty;
@@ -402,7 +407,9 @@ class FcmNotificationService {
     if (_foregroundSeen.contains(key) || !_foregroundInFlight.add(key)) return;
     try {
       final verified = await _verifyNotification(item.id, userInitiated: false);
-      if (verified == null || _sessionKey() != session || verified.uuid != item.uuid) {
+      if (verified == null ||
+          _sessionKey() != session ||
+          verified.uuid != item.uuid) {
         return;
       }
       ref.invalidate(notificationsProvider);

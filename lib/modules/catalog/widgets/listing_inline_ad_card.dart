@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_network_image.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_banner_item.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/banner_navigation.dart';
@@ -23,6 +24,12 @@ class ListingInlineAdCard extends StatelessWidget {
     List<HomeBannerItem> banners, {
     String? currentCategoryId,
   }) {
+    if (!FirebaseRemoteConfigService
+        .instance
+        .current
+        .featureListingInlineAdsEnabled) {
+      return null;
+    }
     final valid = banners.where((b) {
       final hasImage = b.imageUrl.trim().isNotEmpty;
       final hasTitle = b.titleKey.tr.trim().isNotEmpty;

@@ -6,6 +6,7 @@ import 'package:dio/io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:rwnaqk_frontend/core/constants/app_env.dart';
 import 'package:rwnaqk_frontend/core/network/api_exceptions.dart';
+import 'package:rwnaqk_frontend/core/network/api_http3_client.dart';
 import 'package:rwnaqk_frontend/core/network/api_warm_connection.dart';
 import 'package:rwnaqk_frontend/core/network/startup_http2.dart';
 import 'package:rwnaqk_frontend/core/services/auth/auth_token_storage.dart';
@@ -13,6 +14,7 @@ import 'package:rwnaqk_frontend/core/services/auth/models/auth_session_state.dar
     show AuthSessionStatus;
 import 'package:rwnaqk_frontend/core/services/firebase/firebase_app_check_interceptor.dart';
 import 'package:rwnaqk_frontend/core/services/firebase/firebase_app_check_service.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/modules/auth/data/auth_endpoints.dart';
 import 'package:rwnaqk_frontend/modules/notifications/data/notification_endpoints.dart';
 
@@ -66,6 +68,7 @@ class SessionTokenContext {
 class _ApiIoAdapter extends IOHttpClientAdapter {
   _ApiIoAdapter(ApiWarmConnection? warm)
     : _http2 = warm == null ? null : StartupHttp2(warm),
+      _http3 = ApiHttp3Client(),
       super(
         createHttpClient: () {
           final client = HttpClient()
@@ -75,9 +78,11 @@ class _ApiIoAdapter extends IOHttpClientAdapter {
       );
 
   final StartupHttp2? _http2;
+  final ApiHttp3Client _http3;
 
   @override
   void close({bool force = false}) {
+    _http3.close();
     _http2?.close();
     super.close(force: force);
   }
@@ -93,7 +98,10 @@ class _ApiIoAdapter extends IOHttpClientAdapter {
       options.extra['_dispatchMs'] = timer.elapsedMilliseconds;
     }
     options.extra['_protocol'] = 'http/1.1';
+    final http3Enabled =
+        FirebaseRemoteConfigService.instance.current.networkHttp3Enabled;
     final response =
+        (http3Enabled ? await _http3.fetch(options, cancelFuture) : null) ??
         await _http2?.fetch(options, cancelFuture, body: requestStream) ??
         await super.fetch(options, requestStream, cancelFuture);
     // Dio receives a stream here. Body transfer and decoding happen later.
@@ -124,6 +132,8 @@ class ApiClient {
     this.onAccountBanned,
     this.onAppCheckFailed,
     this.onAppCheckException,
+    this.onForceUpgradeRequired,
+    this.onMaintenanceModeDetected,
     this.onSlowOrFailedRequest,
     this.getSessionGeneration,
     this.getSessionTokenContext,
@@ -137,6 +147,7 @@ class ApiClient {
             connectTimeout: Duration(seconds: AppEnv.apiTimeoutSeconds),
             receiveTimeout: Duration(seconds: AppEnv.apiTimeoutSeconds),
             sendTimeout: Duration(seconds: AppEnv.apiTimeoutSeconds),
+            listFormat: ListFormat.multiCompatible,
             headers: const <String, dynamic>{
               'Accept': 'application/json',
               'Content-Type': 'application/json',
@@ -164,6 +175,10 @@ class ApiClient {
   onAccountBanned;
   final void Function(String? reason)? onAppCheckFailed;
   final void Function(AppCheckException exception)? onAppCheckException;
+  final void Function(String? message, int? minBuild, String? storeUrl)?
+  onForceUpgradeRequired;
+  final void Function(String? message, String? expectedEndIso)?
+  onMaintenanceModeDetected;
   final void Function(
     String method,
     String path,
@@ -212,7 +227,9 @@ class ApiClient {
     if (timer is! Stopwatch) return;
     final durationMs = timer.elapsedMilliseconds;
     final statusCode = response?.statusCode;
-    final isSlow = durationMs >= 1500;
+    final slowThresholdMs =
+        FirebaseRemoteConfigService.instance.current.slowRequestThresholdMs;
+    final isSlow = durationMs >= slowThresholdMs;
     final isServerError = statusCode != null && statusCode >= 500;
     final report = isSlow || isServerError;
     if (!report &&
@@ -266,6 +283,14 @@ class ApiClient {
           // 1. تنظيف مسبق لبيانات الطلب لضمان عدم إعادة استخدام قيم قديمة من محاولات سابقة
           options.extra.remove('requestToken');
           options.extra.remove('requestSessionGeneration');
+
+          // إرفاق ترويسات تعريف إصدار التطبيق لتمكين السيرفر من التحقق الأمني وبوابات التحديث
+          final rcService = FirebaseRemoteConfigService.instance;
+          options.headers['X-App-Version'] = rcService.appVersion;
+          options.headers['X-App-Build'] = '${rcService.normalizedBuildNumber}';
+          options.headers['X-App-Platform'] = kIsWeb
+              ? 'web'
+              : defaultTargetPlatform.name.toLowerCase();
 
           // 2. إذا كان الطلب مسار مصادقة عام: تجريد الترويسات وتمرير الطلب كطلب غير موثق
           if (isPublicAuthEndpoint(options.method, options.path)) {
@@ -412,8 +437,9 @@ class ApiClient {
       ),
     );
 
-    // ربط معترض Firebase App Check عند تفعيله في الإعدادات فقط
-    if (AppEnv.enableAppCheck) {
+    // ربط معترض Firebase App Check عند تفعيله في الإعدادات وعدم إيقافه بمفتاح الطوارئ عن بُعد
+    if (AppEnv.enableAppCheck &&
+        FirebaseRemoteConfigService.instance.current.appCheckClientEnabled) {
       FirebaseAppCheckInterceptor.attach(_dio, appCheckService);
     }
   }
@@ -549,6 +575,25 @@ class ApiClient {
           rawResponse: data,
         );
 
+      case 426:
+        int? minBuild;
+        String? storeUrl;
+        if (data is Map<String, dynamic>) {
+          final rawMin = data['min_required_build'];
+          minBuild = rawMin is int
+              ? rawMin
+              : int.tryParse(rawMin?.toString() ?? '');
+          storeUrl = data['store_url']?.toString();
+        }
+        onForceUpgradeRequired?.call(errorMessage, minBuild, storeUrl);
+        return UpgradeRequiredException(
+          message: errorMessage,
+          statusCode: 426,
+          rawResponse: data,
+          minRequiredBuild: minBuild,
+          storeUrl: storeUrl,
+        );
+
       case 429:
         return RateLimitException(
           message: errorMessage,
@@ -557,6 +602,20 @@ class ApiClient {
         );
 
       default:
+        if (statusCode == 503 &&
+            data is Map<String, dynamic> &&
+            (data['error_code'] == 'MAINTENANCE_MODE' ||
+                data['maintenance'] == true)) {
+          final eta = data['expected_end_iso']?.toString();
+          onMaintenanceModeDetected?.call(errorMessage, eta);
+          return MaintenanceModeException(
+            message: errorMessage,
+            statusCode: 503,
+            rawResponse: data,
+            expectedEndIso: eta,
+          );
+        }
+
         if (statusCode != null && statusCode >= 500 && statusCode < 600) {
           final serverMsg =
               (statusCode == 502 || statusCode == 503 || statusCode == 504)

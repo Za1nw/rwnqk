@@ -3,15 +3,13 @@ import 'dart:collection';
 import 'package:dio/dio.dart';
 import 'package:rwnaqk_frontend/core/constants/app_env.dart';
 import 'package:rwnaqk_frontend/core/network/api_client.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/catalog_endpoints.dart';
 import 'package:rwnaqk_frontend/modules/search/models/search_suggestion_item.dart';
 import 'package:rwnaqk_frontend/modules/search/utils/arabic_normalizer.dart';
 
 class _CachedSuggestionEntry<T> {
-  const _CachedSuggestionEntry({
-    required this.items,
-    required this.expiresAt,
-  });
+  const _CachedSuggestionEntry({required this.items, required this.expiresAt});
 
   final List<T> items;
   final DateTime expiresAt;
@@ -40,8 +38,8 @@ class ApiSearchSuggestionsDataSource implements ISearchSuggestionsDataSource {
     this.maxCacheEntries = 50,
     this.cacheTtl = const Duration(minutes: 3),
     DateTime Function()? clock,
-  })  : _api = apiClient,
-        _clock = clock ?? DateTime.now;
+  }) : _api = apiClient,
+       _clock = clock ?? DateTime.now;
 
   static const int minQueryLength = 2;
 
@@ -96,16 +94,21 @@ class ApiSearchSuggestionsDataSource implements ISearchSuggestionsDataSource {
     int limit = 10,
     CancelToken? cancelToken,
   }) async {
-    if (AppEnv.enableMockData) {
+    final rc = FirebaseRemoteConfigService.instance.current;
+    if (AppEnv.enableMockData || !rc.searchRemoteSuggestionsEnabled) {
       return const [];
     }
 
+    final effectiveMinLen = rc.searchMinQueryLength > minQueryLength
+        ? rc.searchMinQueryLength
+        : minQueryLength;
     final q = query?.trim();
-    if (q != null && q.isNotEmpty && q.length < minQueryLength) {
+    if (q != null && q.isNotEmpty && q.length < effectiveMinLen) {
       return const [];
     }
 
-    final cacheKey = normalizeCacheKey(q, limit, format: 'legacy');
+    final effectiveLimit = limit == 10 ? rc.searchSuggestionsLimit : limit;
+    final cacheKey = normalizeCacheKey(q, effectiveLimit, format: 'legacy');
     final cached = _readCache<String>(cacheKey);
     if (cached != null) {
       return cached;
@@ -115,7 +118,7 @@ class ApiSearchSuggestionsDataSource implements ISearchSuggestionsDataSource {
       final response = await _api.get<dynamic>(
         CatalogEndpoints.productSuggestions,
         queryParameters: <String, dynamic>{
-          'limit': limit,
+          'limit': effectiveLimit,
           if (q != null && q.isNotEmpty) 'q': q,
         },
         cancelToken: cancelToken,
@@ -151,16 +154,21 @@ class ApiSearchSuggestionsDataSource implements ISearchSuggestionsDataSource {
     int limit = 10,
     CancelToken? cancelToken,
   }) async {
-    if (AppEnv.enableMockData) {
+    final rc = FirebaseRemoteConfigService.instance.current;
+    if (AppEnv.enableMockData || !rc.searchRemoteSuggestionsEnabled) {
       return const [];
     }
 
+    final effectiveMinLen = rc.searchMinQueryLength > minQueryLength
+        ? rc.searchMinQueryLength
+        : minQueryLength;
     final q = query?.trim();
-    if (q != null && q.isNotEmpty && q.length < minQueryLength) {
+    if (q != null && q.isNotEmpty && q.length < effectiveMinLen) {
       return const [];
     }
 
-    final cacheKey = normalizeCacheKey(q, limit, format: 'structured');
+    final effectiveLimit = limit == 10 ? rc.searchSuggestionsLimit : limit;
+    final cacheKey = normalizeCacheKey(q, effectiveLimit, format: 'structured');
     final cached = _readCache<SearchSuggestionItem>(cacheKey);
     if (cached != null) {
       return cached;
@@ -170,7 +178,7 @@ class ApiSearchSuggestionsDataSource implements ISearchSuggestionsDataSource {
       final response = await _api.get<dynamic>(
         CatalogEndpoints.productSuggestions,
         queryParameters: <String, dynamic>{
-          'limit': limit,
+          'limit': effectiveLimit,
           'format': 'structured',
           if (q != null && q.isNotEmpty) 'q': q,
         },

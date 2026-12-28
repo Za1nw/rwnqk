@@ -130,6 +130,11 @@ class AppNetworkImage extends StatelessWidget {
     }
 
     if (resolvedUrl.isEmpty || resolvedUrl.toLowerCase().endsWith('.svg')) {
+      if (kDebugMode) {
+        final reason = resolvedUrl.isEmpty ? 'empty-url' : 'unsupported-svg';
+        final safePath = Uri.tryParse(resolvedUrl)?.path ?? '';
+        debugPrint('[AppNetworkImage] Skipped image ($reason) path=$safePath');
+      }
       return buildError();
     }
 
@@ -155,10 +160,15 @@ class AppNetworkImage extends StatelessWidget {
       fadeOutDuration: const Duration(milliseconds: 120),
       placeholder: (_, _) => buildPlaceholder(),
       errorListener: (error) {
-        if (kDebugMode && AppEnv.enableDebugLogs) {
-          final host = Uri.tryParse(resolvedUrl)?.host;
-          final source = host == null || host.isEmpty ? 'an unknown host' : host;
-          debugPrint('[AppNetworkImage] Failed to load an image from $source (${error.runtimeType}).');
+        if (kDebugMode) {
+          final parsed = Uri.tryParse(resolvedUrl);
+          final safeUrl = (parsed != null && parsed.host.isNotEmpty)
+              ? '${parsed.scheme}://${parsed.host}${parsed.path}'
+              : '<invalid-url>';
+          debugPrint(
+            '[AppNetworkImage] FAILED url=$safeUrl '
+            'type=${error.runtimeType} error=$error',
+          );
         }
       },
       errorWidget: (_, _, _) => buildError(),

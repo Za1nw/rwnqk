@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_breakpoints.dart';
+import 'package:rwnaqk_frontend/core/widgets/common/operational_banner_card.dart';
 import 'package:rwnaqk_frontend/modules/customer/providers/addresses_providers.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_banner_item.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
@@ -31,8 +33,7 @@ class HomeScreen extends ConsumerWidget {
     );
     final hasFeaturedOffers = ref.watch(
       homeContentProvider.select(
-        (s) =>
-            s.hasFeaturedOffers || s.isSectionLoading(HomeSection.flashSale),
+        (s) => s.hasFeaturedOffers || s.isSectionLoading(HomeSection.flashSale),
       ),
     );
     final hasTopBanners = ref.watch(
@@ -44,6 +45,9 @@ class HomeScreen extends ConsumerWidget {
     );
     final hasCollections = ref.watch(
       homeContentProvider.select((s) => s.collections.isNotEmpty),
+    );
+    final sectionVisibility = ref.watch(
+      remoteConfigProvider.select((c) => c.homeSectionsVisibility),
     );
 
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -136,24 +140,33 @@ class HomeScreen extends ConsumerWidget {
                           wishlistCount: wishlistCount,
                         ),
 
-                        if (hasTopBanners) ...[
+                        const OperationalBannerCard(
+                          placement: 'home',
+                          margin: EdgeInsets.only(top: 12),
+                        ),
+
+                        if (hasTopBanners && sectionVisibility.banners) ...[
                           const SizedBox(height: 14),
                           // 2. البانر الرئيسي
                           const HomeBannerSection(),
                         ],
 
-                        const SizedBox(height: 18),
+                        if (sectionVisibility.categories) ...[
+                          const SizedBox(height: 18),
 
-                        // 3. تسوق حسب الفئة (مختصرة 6-8 فئات)
-                        const HomeCategoriesSection(),
+                          // 3. تسوق حسب الفئة (مختصرة 6-8 فئات)
+                          const HomeCategoriesSection(),
+                        ],
 
-                        if (hasCollections) ...[
+                        if (hasCollections &&
+                            sectionVisibility.collections) ...[
                           const SizedBox(height: 22),
                           // 4. تشكيلات رونقك
                           const HomeCollectionsSection(),
                         ],
 
-                        if (hasFeaturedOffers) ...[
+                        if (hasFeaturedOffers &&
+                            sectionVisibility.featuredOffers) ...[
                           const SizedBox(height: 22),
                           // 5. عروض مميزة (مدمجة بدون تكرار)
                           HomeFeaturedOffersSection(
@@ -162,10 +175,12 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ],
 
-                        const SizedBox(height: 22),
+                        if (sectionVisibility.discover) ...[
+                          const SizedBox(height: 22),
 
-                        // 6. اكتشف منتجاتنا (تبويبات منظمة)
-                        HomeDiscoverSection(crossAxisCount: justCols),
+                          // 6. اكتشف منتجاتنا (تبويبات منظمة)
+                          HomeDiscoverSection(crossAxisCount: justCols),
+                        ],
                       ],
                     ),
                   ),

@@ -8,6 +8,7 @@ import 'package:rwnaqk_frontend/modules/catalog/widgets/product_details_header_i
 
 class ProductDetailsHeaderCard extends StatelessWidget {
   final List<String> images;
+  final int? selectedImageIndex;
 
   final String title;
   final String? shortDescription;
@@ -52,6 +53,7 @@ class ProductDetailsHeaderCard extends StatelessWidget {
   const ProductDetailsHeaderCard({
     super.key,
     required this.images,
+    this.selectedImageIndex,
     required this.title,
     this.shortDescription,
     required this.description,
@@ -104,6 +106,7 @@ class ProductDetailsHeaderCard extends StatelessWidget {
 
         final gallery = ProductDetailsHeaderGallery(
           images: images,
+          selectedIndex: selectedImageIndex,
           radius: isSplit ? 14.0 : radius,
           isFavorite: isFavorite,
           onFavorite: onFavorite,
@@ -195,7 +198,10 @@ class ProductDetailsHeaderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // 1. Gallery
-                    gallery,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                      child: gallery,
+                    ),
 
                     // 2. Info & Selection Card
                     infoSection,

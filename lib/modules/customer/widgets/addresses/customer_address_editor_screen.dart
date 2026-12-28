@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/services/geo/native_places_service.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/utils/app_validators.dart';
@@ -77,8 +78,8 @@ class _CustomerAddressEditorScreenState
   static const LatLng _sanaaCenter = LatLng(15.369445, 44.191006);
   static const double _defaultZoom = 15.8;
 
-  // المدن السريعة للانتقال الفوري
-  static const List<Map<String, dynamic>> _cityPresets = [
+  // المدن السريعة للانتقال الفوري (قابلة للتوسعة عن بُعد عبر Remote Config)
+  static const List<Map<String, dynamic>> _defaultCityPresets = [
     {'name': 'صنعاء', 'lat': 15.369445, 'lng': 44.191006},
     {'name': 'عدن', 'lat': 12.785496, 'lng': 45.018671},
     {'name': 'تعز', 'lat': 13.577545, 'lng': 44.017361},
@@ -88,6 +89,17 @@ class _CustomerAddressEditorScreenState
     {'name': 'ذمار', 'lat': 14.550000, 'lng': 44.400000},
     {'name': 'مأرب', 'lat': 15.460000, 'lng': 45.325000},
   ];
+
+  List<Map<String, dynamic>> get _cityPresets {
+    final custom =
+        FirebaseRemoteConfigService.instance.current.customCityPresets;
+    if (custom.isEmpty) return _defaultCityPresets;
+    return custom
+        .map(
+          (c) => <String, dynamic>{'name': c.name, 'lat': c.lat, 'lng': c.lng},
+        )
+        .toList(growable: false);
+  }
 
   // قاعدة بيانات بحث محلية فورية للأماكن والأحياء الأكثر طلباً في اليمن
   static const List<_PlaceSuggestion> _popularYemenPlaces = [
@@ -678,9 +690,7 @@ class _CustomerAddressEditorScreenState
           decoration: BoxDecoration(
             color: ctx.card,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border(
-              top: BorderSide(color: ctx.border),
-            ),
+            border: Border(top: BorderSide(color: ctx.border)),
           ),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
           child: Column(
@@ -988,9 +998,7 @@ class _CustomerAddressEditorScreenState
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _isCameraMoving
-                            ? context.card
-                            : context.primary,
+                        color: _isCameraMoving ? context.card : context.primary,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: _isCameraMoving
@@ -1067,9 +1075,7 @@ class _CustomerAddressEditorScreenState
                       decoration: BoxDecoration(
                         color: context.card.withValues(alpha: 0.96),
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: context.border,
-                        ),
+                        border: Border.all(color: context.border),
                       ),
                       child: Row(
                         children: [
@@ -1149,74 +1155,78 @@ class _CustomerAddressEditorScreenState
                         decoration: BoxDecoration(
                           color: context.card.withValues(alpha: 0.98),
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: context.border,
-                          ),
+                          border: Border.all(color: context.border),
                         ),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          itemCount: _filteredSearchPlaces.length,
-                          separatorBuilder: (_, _) => Divider(
-                            height: 1,
-                            color: context.border.withValues(alpha: 0.5),
-                          ),
-                          itemBuilder: (context, index) {
-                            final place = _filteredSearchPlaces[index];
-                            final isGpsAction = place.isCurrentLocationAction;
+                        child: Material(
+                          type: MaterialType.transparency,
+                          borderRadius: BorderRadius.circular(16),
+                          clipBehavior: Clip.antiAlias,
+                          child: ListView.separated(
+                            shrinkWrap: true,
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            itemCount: _filteredSearchPlaces.length,
+                            separatorBuilder: (_, _) => Divider(
+                              height: 1,
+                              color: context.border.withValues(alpha: 0.5),
+                            ),
+                            itemBuilder: (context, index) {
+                              final place = _filteredSearchPlaces[index];
+                              final isGpsAction = place.isCurrentLocationAction;
 
-                            return ListTile(
-                              dense: true,
-                              visualDensity: VisualDensity.compact,
-                              leading: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: (isGpsAction
-                                          ? context.success
-                                          : context.primary)
-                                      .withValues(alpha: 0.12),
-                                  shape: BoxShape.circle,
+                              return ListTile(
+                                dense: true,
+                                visualDensity: VisualDensity.compact,
+                                leading: Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        (isGpsAction
+                                                ? context.success
+                                                : context.primary)
+                                            .withValues(alpha: 0.12),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    isGpsAction
+                                        ? Icons.my_location_rounded
+                                        : Icons.location_on_rounded,
+                                    color: isGpsAction
+                                        ? context.success
+                                        : context.primary,
+                                    size: 16,
+                                  ),
                                 ),
-                                child: Icon(
+                                title: Text(
+                                  place.title,
+                                  style: AppTextTheme.cairo(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: isGpsAction
+                                        ? context.success
+                                        : context.foreground,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  place.subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextTheme.cairo(
+                                    fontSize: 10,
+                                    color: context.mutedForeground,
+                                  ),
+                                ),
+                                trailing: Icon(
                                   isGpsAction
-                                      ? Icons.my_location_rounded
-                                      : Icons.location_on_rounded,
-                                  color: isGpsAction
-                                      ? context.success
-                                      : context.primary,
-                                  size: 16,
-                                ),
-                              ),
-                              title: Text(
-                                place.title,
-                                style: AppTextTheme.cairo(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: isGpsAction
-                                      ? context.success
-                                      : context.foreground,
-                                ),
-                              ),
-                              subtitle: Text(
-                                place.subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextTheme.cairo(
-                                  fontSize: 10,
+                                      ? Icons.gps_fixed_rounded
+                                      : Icons.north_west_rounded,
+                                  size: 15,
                                   color: context.mutedForeground,
                                 ),
-                              ),
-                              trailing: Icon(
-                                isGpsAction
-                                    ? Icons.gps_fixed_rounded
-                                    : Icons.north_west_rounded,
-                                size: 15,
-                                color: context.mutedForeground,
-                              ),
-                              onTap: () =>
-                                  _selectSearchPlace(place, governorates),
-                            );
-                          },
+                                onTap: () =>
+                                    _selectSearchPlace(place, governorates),
+                              );
+                            },
+                          ),
                         ),
                       ),
 
@@ -1569,9 +1579,7 @@ class _CustomerAddressEditorScreenState
         decoration: BoxDecoration(
           color: context.card,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(
-            top: BorderSide(color: context.border),
-          ),
+          border: Border(top: BorderSide(color: context.border)),
         ),
         padding: EdgeInsets.fromLTRB(16, 8, 16, 10 + bottomSafeArea),
         child: Column(
@@ -1682,9 +1690,7 @@ class _CustomerAddressEditorScreenState
       decoration: BoxDecoration(
         color: context.card,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-        border: Border(
-          top: BorderSide(color: context.border),
-        ),
+        border: Border(top: BorderSide(color: context.border)),
       ),
       child: SafeArea(
         top: false,

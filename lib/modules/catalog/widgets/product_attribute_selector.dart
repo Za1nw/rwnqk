@@ -157,8 +157,8 @@ class _AttributeGroupBlock extends StatelessWidget {
 
   Widget _buildColorSwatches(BuildContext context) {
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 10,
+      runSpacing: 10,
       children: group.options.map((opt) {
         final isSelected =
             opt.id == selectedOptionId || opt.label == selectedOptionId;
@@ -166,79 +166,67 @@ class _AttributeGroupBlock extends StatelessWidget {
         final inStock = _isInStock(opt);
         final enabled = compatible && inStock;
         final color = opt.colorValue;
+        final isLightColor = color != null && color.computeLuminance() > 0.65;
 
-        return Opacity(
-          opacity: enabled ? 1.0 : 0.45,
-          child: InkWell(
-            onTap: enabled
-                ? () {
-                    HapticFeedback.selectionClick();
-                    onSelect?.call(group.id, opt.id);
-                  }
-                : null,
-            borderRadius: BorderRadius.circular(99),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsetsDirectional.fromSTEB(6, 5, 10, 5),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? context.primary.withValues(alpha: 0.11)
-                    : context.card,
-                borderRadius: BorderRadius.circular(99),
-                border: Border.all(
-                  color: isSelected
-                      ? context.primary
-                      : context.border.withValues(alpha: 0.55),
-                  width: isSelected ? 1.6 : 1,
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 22,
-                    height: 22,
+        return Semantics(
+          label: opt.label.tr,
+          selected: isSelected,
+          button: true,
+          enabled: enabled,
+          child: Tooltip(
+            message: opt.label.tr,
+            child: Opacity(
+              opacity: enabled ? 1.0 : 0.42,
+              child: InkWell(
+                onTap: enabled
+                    ? () {
+                        HapticFeedback.selectionClick();
+                        onSelect?.call(group.id, opt.id);
+                      }
+                    : null,
+                borderRadius: BorderRadius.circular(999),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 36,
+                  height: 36,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isSelected
+                          ? context.primary
+                          : context.border.withValues(alpha: 0.45),
+                      width: isSelected ? 2 : 1,
+                    ),
+                  ),
+                  child: Container(
                     decoration: BoxDecoration(
                       color: color ?? context.muted,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: isSelected
-                            ? context.primary
-                            : (color == Colors.white
-                                  ? Colors.black26
-                                  : Colors.white.withValues(alpha: 0.85)),
-                        width: isSelected ? 1.6 : 1,
+                        color: color == Colors.white || isLightColor
+                            ? Colors.black12
+                            : Colors.black.withValues(alpha: 0.08),
+                        width: 0.8,
                       ),
                     ),
                     child: isSelected
                         ? Icon(
                             Icons.check_rounded,
-                            size: 13,
-                            color: (color != null &&
-                                    color.computeLuminance() > 0.65)
-                                ? Colors.black87
-                                : Colors.white,
+                            size: 16,
+                            color: isLightColor ? Colors.black87 : Colors.white,
                           )
                         : (!enabled
-                              ? const Icon(
+                              ? Icon(
                                   Icons.close_rounded,
-                                  size: 12,
-                                  color: Colors.white70,
+                                  size: 14,
+                                  color: isLightColor
+                                      ? Colors.black54
+                                      : Colors.white70,
                                 )
                               : null),
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    opt.label.tr,
-                    style: TextStyle(
-                      color: isSelected ? context.primary : context.foreground,
-                      fontSize: 12,
-                      fontWeight:
-                          isSelected ? FontWeight.w900 : FontWeight.w700,
-                      decoration: !enabled ? TextDecoration.lineThrough : null,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -280,9 +268,7 @@ class _AttributeGroupBlock extends StatelessWidget {
                           : context.muted.withValues(alpha: 0.35)),
                 borderRadius: BorderRadius.circular(11),
                 border: Border.all(
-                  color: isSelected
-                      ? context.primary
-                      : context.border,
+                  color: isSelected ? context.primary : context.border,
                   width: isSelected ? 1.5 : 1,
                 ),
               ),
@@ -317,69 +303,99 @@ class _AttributeGroupBlock extends StatelessWidget {
         final compatible = _isCompatible(opt);
         final inStock = _isInStock(opt);
         final enabled = compatible && inStock;
-        final imgUrl = opt.imageUrl ?? '';
+        final imgUrl = (opt.imageUrl ?? '').trim();
 
-        return Opacity(
-          opacity: enabled ? 1.0 : 0.45,
-          child: InkWell(
-            onTap: enabled
-                ? () {
-                    HapticFeedback.selectionClick();
-                    onSelect?.call(group.id, opt.id);
-                  }
-                : null,
-            borderRadius: BorderRadius.circular(10),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? context.primary.withValues(alpha: 0.12)
-                    : context.card,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
+        if (imgUrl.isEmpty) {
+          return Opacity(
+            opacity: enabled ? 1.0 : 0.45,
+            child: InkWell(
+              onTap: enabled
+                  ? () {
+                      HapticFeedback.selectionClick();
+                      onSelect?.call(group.id, opt.id);
+                    }
+                  : null,
+              borderRadius: BorderRadius.circular(10),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
                   color: isSelected
-                      ? context.primary
-                      : context.border.withValues(alpha: 0.5),
-                  width: isSelected ? 1.6 : 1,
+                      ? context.primary.withValues(alpha: 0.12)
+                      : context.card,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isSelected
+                        ? context.primary
+                        : context.border.withValues(alpha: 0.5),
+                    width: isSelected ? 1.6 : 1,
+                  ),
+                ),
+                child: Text(
+                  opt.label.tr,
+                  style: TextStyle(
+                    color: isSelected ? context.primary : context.foreground,
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
+                    decoration: !enabled ? TextDecoration.lineThrough : null,
+                  ),
                 ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: SizedBox(
-                      width: 26,
-                      height: 26,
-                      child: imgUrl.isNotEmpty
-                          ? AppNetworkImage(url: imgUrl, fit: BoxFit.cover)
-                          : Container(
-                              color: context.primary.withValues(alpha: 0.08),
-                              child: Icon(
-                                Icons.image_outlined,
-                                size: 14,
-                                color: context.primary,
-                              ),
-                            ),
+            ),
+          );
+        }
+
+        return Semantics(
+          label: opt.label.tr,
+          selected: isSelected,
+          button: true,
+          enabled: enabled,
+          child: Tooltip(
+            message: opt.label.tr,
+            child: Opacity(
+              opacity: enabled ? 1.0 : 0.42,
+              child: InkWell(
+                onTap: enabled
+                    ? () {
+                        HapticFeedback.selectionClick();
+                        onSelect?.call(group.id, opt.id);
+                      }
+                    : null,
+                borderRadius: BorderRadius.circular(12),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 52,
+                  height: 52,
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: BoxDecoration(
+                    color: context.card,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected
+                          ? context.primary
+                          : context.border.withValues(alpha: 0.55),
+                      width: isSelected ? 2 : 1,
                     ),
                   ),
-                  if (opt.label.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      opt.label.tr,
-                      style: TextStyle(
-                        color:
-                            isSelected ? context.primary : context.foreground,
-                        fontSize: 12,
-                        fontWeight:
-                            isSelected ? FontWeight.w900 : FontWeight.w700,
-                        decoration:
-                            !enabled ? TextDecoration.lineThrough : null,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: Container(
+                      color: context.isDark ? context.card : Colors.white,
+                      padding: const EdgeInsets.all(2),
+                      child: AppNetworkImage(
+                        url: imgUrl,
+                        fit: BoxFit.contain,
+                        backgroundColor: context.isDark
+                            ? context.card
+                            : Colors.white,
+                        memCacheWidth: 200,
                       ),
                     ),
-                  ],
-                ],
+                  ),
+                ),
               ),
             ),
           ),

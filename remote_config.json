@@ -1,0 +1,598 @@
+{
+  "conditions": [
+    {
+      "name": "Android",
+      "expression": "device.os == 'android'",
+      "tagColor": "GREEN"
+    },
+    {
+      "name": "iOS",
+      "expression": "device.os == 'ios'",
+      "tagColor": "BLUE"
+    }
+  ],
+  "parameterGroups": {
+    "1_Maintenance_And_Updates": {
+      "description": "إدارة وضع الصيانة الشامل والجزئي وتحديثات التطبيق الإجبارية والاختيارية",
+      "parameters": {
+        "maintenance_mode_enabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "تفعيل شاشة الصيانة الكاملة وإيقاف طلبات التطبيق مؤقتاً",
+          "valueType": "BOOLEAN"
+        },
+        "maintenance_checkout_only_disabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "السماح بتصفح المتجر وإضافة السلة مع إيقاف إتمام الطلب فقط",
+          "valueType": "BOOLEAN"
+        },
+        "maintenance_title_ar": {
+          "defaultValue": {
+            "value": "نُجري تحسينات لخدمتكم بشكل أفضل"
+          },
+          "description": "العنوان الرئيسي في شاشة الصيانة",
+          "valueType": "STRING"
+        },
+        "maintenance_message_ar": {
+          "defaultValue": {
+            "value": "متجر رَوْنَقُك في صيانة مجدولة قصيرة وسيعود خلال وقت وجيز. شكراً لتفهمكم."
+          },
+          "description": "النص التوضيحي في شاشة الصيانة",
+          "valueType": "STRING"
+        },
+        "maintenance_eta_iso": {
+          "defaultValue": {
+            "value": ""
+          },
+          "description": "اختر التاريخ والوقت المتوقع لانتهاء الصيانة (اتركه فارغاً لإخفائه من شاشة الصيانة)",
+          "valueType": "STRING"
+        },
+        "maintenance_whatsapp_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "إظهار زر التواصل مع خدمة العملاء عبر واتساب داخل شاشة الصيانة",
+          "valueType": "BOOLEAN"
+        },
+        "min_required_version": {
+          "defaultValue": {
+            "value": "1.0.0"
+          },
+          "conditionalValues": {
+            "Android": {
+              "value": "1.0.0"
+            },
+            "iOS": {
+              "value": "1.0.0"
+            }
+          },
+          "description": "الحد الأدنى الإلزامي للإصدار الدلالي (SemVer)؛ ما دونه يُحجب بشاشة التحديث الإجباري",
+          "valueType": "STRING"
+        },
+        "min_required_build": {
+          "defaultValue": {
+            "value": "94"
+          },
+          "conditionalValues": {
+            "Android": {
+              "value": "94"
+            },
+            "iOS": {
+              "value": "94"
+            }
+          },
+          "description": "الحد الأدنى الإلزامي لرقم البناء (Build Number)؛ ما دونه يُحجب بشاشة التحديث الإجباري",
+          "valueType": "NUMBER"
+        },
+        "latest_recommended_version": {
+          "defaultValue": {
+            "value": "1.0.0"
+          },
+          "conditionalValues": {
+            "Android": {
+              "value": "1.0.0"
+            },
+            "iOS": {
+              "value": "1.0.0"
+            }
+          },
+          "description": "أحدث إصدار متاح لعرض نافذة التحديث الاختياري القابلة للتخطي",
+          "valueType": "STRING"
+        },
+        "latest_recommended_build": {
+          "defaultValue": {
+            "value": "94"
+          },
+          "conditionalValues": {
+            "Android": {
+              "value": "94"
+            },
+            "iOS": {
+              "value": "94"
+            }
+          },
+          "description": "أحدث رقم بناء متاح لعرض نافذة التحديث الاختياري القابلة للتخطي",
+          "valueType": "NUMBER"
+        },
+        "blocked_builds_csv": {
+          "defaultValue": {
+            "value": "93"
+          },
+          "description": "قائمة أرقام بناء محظورة بعينها مفصولة بفواصل مثل 91,92",
+          "valueType": "STRING"
+        },
+        "soft_update_cooldown_hours": {
+          "defaultValue": {
+            "value": "48"
+          },
+          "description": "عدد الساعات قبل إعادة تذكير المستخدم بنافذة التحديث الاختياري",
+          "valueType": "NUMBER"
+        },
+        "store_url_android": {
+          "defaultValue": {
+            "value": "https://play.google.com/store/apps/details?id=com.rwnaqk.app"
+          },
+          "description": "رابط تطبيق رَوْنَقُك على متجر Google Play",
+          "valueType": "STRING"
+        },
+        "store_url_ios": {
+          "defaultValue": {
+            "value": ""
+          },
+          "description": "رابط تطبيق رَوْنَقُك على متجر Apple App Store",
+          "valueType": "STRING"
+        },
+        "update_title_ar": {
+          "defaultValue": {
+            "value": "تحديث جديد متاح لتطبيق رَوْنَقُك"
+          },
+          "description": "عنوان شاشة/نافذة تحديث التطبيق",
+          "valueType": "STRING"
+        },
+        "update_body_ar": {
+          "defaultValue": {
+            "value": "حدّث التطبيق الآن للاستمتاع بتجربة أسرع ومزايا جديدة."
+          },
+          "description": "رسالة ومزايا التحديث الجديد",
+          "valueType": "STRING"
+        }
+      }
+    },
+    "2_Security_And_Emergency_Switches": {
+      "description": "مفاتيح الطوارئ الأمنية، الشبكة، وحماية بوابة التسجيل والـ OTP",
+      "parameters": {
+        "app_check_client_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "مفتاح طوارئ لتفعيل/تعطيل إرفاق توكن Firebase App Check من العميل",
+          "valueType": "BOOLEAN"
+        },
+        "app_check_diagnostics_upload_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "تفعيل/إيقاف رفع تقارير تشخيص أخطاء App Check لحماية الحصة",
+          "valueType": "BOOLEAN"
+        },
+        "app_check_rate_limit_cooldown_sec": {
+          "defaultValue": {
+            "value": "30"
+          },
+          "description": "مدة التهدئة بالثواني عند تجاوز حد محاولات App Check",
+          "valueType": "NUMBER"
+        },
+        "network_custom_http2_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "عطّله للعودة لـ HTTP/1.1 القياسي عند تعارض الشبكات",
+          "valueType": "BOOLEAN"
+        },
+        "network_http3_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "تفعيل Cronet/NSURLSession لطلبات الصور وGET/HEAD فقط؛ عطّله للعودة الفورية إلى HTTP/2 وHTTP/1.1",
+          "valueType": "BOOLEAN"
+        },
+        "feature_registration_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "يمكن إيقافه مؤقتاً عند هجمات استنزاف رسائل OTP",
+          "valueType": "BOOLEAN"
+        },
+        "otp_resend_cooldown_seconds": {
+          "defaultValue": {
+            "value": "60"
+          },
+          "description": "المهلة بالثواني قبل السماح بإعادة طلب رمز التحقق OTP",
+          "valueType": "NUMBER"
+        },
+        "auth_phone_regex": {
+          "defaultValue": {
+            "value": "^(?:(?:\\+|00)?967|0)?(7[01378]\\d{7})$"
+          },
+          "description": "التعبير النمطي المعتمد للتحقق من أرقام الهواتف المسموحة",
+          "valueType": "STRING"
+        },
+        "auth_phone_validation_msg_ar": {
+          "defaultValue": {
+            "value": "يرجى إدخال رقم هاتف يمني صالح (يبدأ بـ 77، 78، 73، 71، أو 70)"
+          },
+          "description": "رسالة الخطأ الظاهرة عند إدخال رقم هاتف غير مطابق للتعبير النمطي",
+          "valueType": "STRING"
+        }
+      }
+    },
+    "3_Support_Legal_And_FAQ": {
+      "description": "أرقام خدمة العملاء، حسابات التواصل الاجتماعي، الروابط القانونية، وشريط التنبيهات",
+      "parameters": {
+        "support_whatsapp": {
+          "defaultValue": {
+            "value": "+967736914461"
+          },
+          "description": "رقم واتساب خدمة العملاء الموحد في جميع شاشات التطبيق",
+          "valueType": "STRING"
+        },
+        "support_phone": {
+          "defaultValue": {
+            "value": "+967736914461"
+          },
+          "description": "رقم الاتصال الهاتفي المباشر بخدمة العملاء",
+          "valueType": "STRING"
+        },
+        "support_email": {
+          "defaultValue": {
+            "value": "support@rwnaqk.com"
+          },
+          "description": "البريد الإلكتروني الرسمي للدعم الفني ومراجعة الحسابات",
+          "valueType": "STRING"
+        },
+        "support_whatsapp_prefill_ar": {
+          "defaultValue": {
+            "value": "مرحباً خدمة عملاء رَوْنَقُك، لدي استفسار."
+          },
+          "description": "النص التلقائي المعبأ مسبقاً عند فتح محادثة واتساب الدعم",
+          "valueType": "STRING"
+        },
+        "terms_url": {
+          "defaultValue": {
+            "value": "https://rwnqk.com/terms"
+          },
+          "description": "رابط صفحة الشروط والأحكام",
+          "valueType": "STRING"
+        },
+        "privacy_policy_url": {
+          "defaultValue": {
+            "value": "https://rwnqk.com/privacy-policy"
+          },
+          "description": "رابط صفحة سياسة الخصوصية",
+          "valueType": "STRING"
+        },
+        "account_deletion_web_url": {
+          "defaultValue": {
+            "value": "https://rwnqk.com/account-deletion"
+          },
+          "description": "رابط صفحة حذف الحساب المتوافق مع سياسات المتجرين",
+          "valueType": "STRING"
+        },
+        "social_links_json": {
+          "defaultValue": {
+            "value": "{\"instagram\":\"https://www.instagram.com/rwnqk.stor/\",\"facebook\":\"\",\"tiktok\":\"https://www.tiktok.com/@.rwnqk?_r=1&_t=ZS-9BxW3y7N8an\",\"youtube\":\"\",\"threads\":\"https://www.threads.com/@rwnqk.stor\",\"x\":\"https://x.com/rwnqkstor\",\"snapchat\":\"https://www.snapchat.com/add/rwnqk.stor?share_id=foX3NBYZJgA&locale=ar-OM\"}"
+          },
+          "description": "أي حساب يُترك فارغاً يختفي تلقائياً من شاشة التواصل في التطبيق",
+          "valueType": "JSON"
+        },
+        "operational_banner_json": {
+          "defaultValue": {
+            "value": "{\"enabled\":true,\"id\":\"default_operational_notice\",\"placement\":\"home\",\"severity\":\"promo\",\"text_ar\":\"أهلاً بكم في متجر رَوْنَقُك — توصيل سريع لكافة المحافظات.\",\"dismissible\":false}"
+          },
+          "description": "شريط إعلاني أو تحذيري داخل الرئيسية/السلة/إتمام الطلب",
+          "valueType": "JSON"
+        },
+        "feature_help_center_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "إظهار أو إخفاء قسم وزر مركز المساعدة والأسئلة الشائعة في التطبيق",
+          "valueType": "BOOLEAN"
+        },
+        "help_center_title_ar": {
+          "defaultValue": {
+            "value": "إجابات واضحة لأسئلتك"
+          },
+          "description": "العنوان الترحيبي أعلى شاشة مركز المساعدة والأسئلة الشائعة",
+          "valueType": "STRING"
+        },
+        "help_center_subtitle_ar": {
+          "defaultValue": {
+            "value": "تصفح الأسئلة الشائعة واختر السؤال لمعرفة التفاصيل."
+          },
+          "description": "الوصف الإرشادي أعلى شاشة مركز المساعدة والأسئلة الشائعة",
+          "valueType": "STRING"
+        },
+        "help_faq_items_json": {
+          "defaultValue": {
+            "value": "[{\"enabled\":true,\"question\":\"كيف أطلب منتجًا؟\",\"answer\":\"اختر المنتج وأضفه إلى السلة، ثم افتح السلة وأكمل عنوان التوصيل وطريقة الدفع لتأكيد الطلب.\"},{\"enabled\":true,\"question\":\"كيف أتابع حالة طلبي؟\",\"answer\":\"من تبويب «طلباتي» افتح الطلب المطلوب. ستجد حالته وتفاصيل التوصيل في صفحة تتبع الطلب.\"},{\"enabled\":true,\"question\":\"كيف أستخدم كوبون الخصم؟\",\"answer\":\"أدخل رمز الكوبون في خانة الكوبون داخل السلة واضغط «تطبيق». يظهر الخصم في ملخص المبلغ إذا كان الكوبون صالحًا.\"},{\"enabled\":true,\"question\":\"ما طرق الدفع المتاحة؟\",\"answer\":\"تعرض شاشة الدفع الطرق المتاحة لطلبك ومنطقتك. اختر الطريقة المناسبة واتبع التعليمات الظاهرة قبل تأكيد الطلب.\"},{\"enabled\":true,\"question\":\"هل يمكنني تعديل عنوان التوصيل؟\",\"answer\":\"يمكنك إدارة عناوينك من صفحة «عناويني». بعد تأكيد الطلب، تواصل مع خدمة العملاء سريعًا لمعرفة إمكانية تعديل العنوان.\"},{\"enabled\":true,\"question\":\"كيف ألغي طلبًا؟\",\"answer\":\"افتح تفاصيل الطلب. إذا كان الإلغاء متاحًا ستجد خيار الإلغاء هناك؛ وقد يتوقف توفره بعد بدء تجهيز الطلب أو شحنه.\"},{\"enabled\":true,\"question\":\"ماذا أفعل إذا واجهت مشكلة في الطلب؟\",\"answer\":\"احتفظ برقم الطلب وتواصل مع خدمة العملاء عبر واتساب من قسم «الدعم والمساعدة» لمساعدتك.\"},{\"enabled\":true,\"question\":\"كيف أغيّر بيانات حسابي؟\",\"answer\":\"افتح ملفك الشخصي من صفحة «حسابي» لتعديل البيانات المتاحة وإدارة إعدادات الحساب.\"}]"
+          },
+          "description": "إضافة أو تعديل أو إعادة ترتيب أو تعطيل أي سؤال بشكل مستقل",
+          "valueType": "JSON"
+        }
+      }
+    },
+    "4_Feature_Flags_And_Storefront": {
+      "description": "مفاتيح التحكم بالميزات وأقسام الواجهة الرئيسية وتجربة التسوق",
+      "parameters": {
+        "feature_language_switcher_enabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "إظهار خيار تبديل لغة التطبيق (العربية/الإنجليزية)",
+          "valueType": "BOOLEAN"
+        },
+        "feature_guest_mode_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "السماح بتصفح المتجر كزائر بدون تسجيل دخول",
+          "valueType": "BOOLEAN"
+        },
+        "feature_onboarding_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "عرض شاشات الترحيب التعريفية للمستخدمين الجدد عند أول تشغيل",
+          "valueType": "BOOLEAN"
+        },
+        "feature_cart_coupon_enabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "إظهار حقل إدخال كوبون الخصم في شاشة السلة",
+          "valueType": "BOOLEAN"
+        },
+        "feature_free_shipping_meter_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "إظهار شريط التقدم التدريجي لعروض التوصيل المجاني في السلة",
+          "valueType": "BOOLEAN"
+        },
+        "feature_product_reviews_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "إظهار قسم تقييمات ومراجعات العملاء في صفحة المنتج والطلبات",
+          "valueType": "BOOLEAN"
+        },
+        "feature_listing_inline_ads_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "إظهار البطاقات الإعلانية المدمجة داخل قوائم المنتجات",
+          "valueType": "BOOLEAN"
+        },
+        "feature_2fa_enabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "إظهار إعدادات المصادقة الثنائية (2FA) في أمان الحساب",
+          "valueType": "BOOLEAN"
+        },
+        "feature_biometric_auth_enabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "تفعيل خدمة المصادقة الحيوية (البصمة/الوجه)",
+          "valueType": "BOOLEAN"
+        },
+        "feature_reorder_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "تفعيل زر إعادة الطلب في شاشة تتبع وتفاصيل الطلبات",
+          "valueType": "BOOLEAN"
+        },
+        "home_sections_visibility_json": {
+          "defaultValue": {
+            "value": "{\"banners\":true,\"categories\":true,\"collections\":true,\"featured_offers\":true,\"discover\":true}"
+          },
+          "description": "التحكم بإظهار أو إخفاء كل قسم في الرئيسية بشكل مستقل",
+          "valueType": "JSON"
+        },
+        "banner_autoplay_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "تفعيل التقليب التلقائي لبانرات الشاشة الرئيسية",
+          "valueType": "BOOLEAN"
+        },
+        "banner_autoplay_interval_ms": {
+          "defaultValue": {
+            "value": "4500"
+          },
+          "description": "الفاصل الزمني للتقليب التلقائي للبانرات بالملي ثانية (4500 = 4.5 ثانية)",
+          "valueType": "NUMBER"
+        },
+        "post_order_review_prompt_enabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "تفعيل طلب تقييم التطبيق في المتجر بعد إتمام طلب ناجح",
+          "valueType": "BOOLEAN"
+        }
+      }
+    },
+    "5_Maps_Cache_Network_And_Telemetry": {
+      "description": "التحكم بتكاليف Google Places والخرائط، الكاش، CDN، البحث، والتحليلات",
+      "parameters": {
+        "places_paid_sdk_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "عطّله للتحول الفوري لـ Geocoder المجاني عند ارتفاع التكلفة",
+          "valueType": "BOOLEAN"
+        },
+        "places_min_query_chars": {
+          "defaultValue": {
+            "value": "3"
+          },
+          "description": "الحد الأدنى لعدد الحروف قبل إرسال طلب بحث الأماكن لتقليل الفوترة",
+          "valueType": "NUMBER"
+        },
+        "places_countries_csv": {
+          "defaultValue": {
+            "value": "YE"
+          },
+          "description": "رموز الدول بصيغة ISO-2 مفصولة بفواصل مثل YE",
+          "valueType": "STRING"
+        },
+        "feature_google_maps_picker_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "عطّله للتحول لنموذج المحافظة/المديرية النصي عند نفاد حصة الخرائط",
+          "valueType": "BOOLEAN"
+        },
+        "location_city_presets_json": {
+          "defaultValue": {
+            "value": "[{\"name\":\"صنعاء\",\"lat\":15.369445,\"lng\":44.191006},{\"name\":\"عدن\",\"lat\":12.785496,\"lng\":45.018671},{\"name\":\"تعز\",\"lat\":13.577545,\"lng\":44.017361},{\"name\":\"الحديدة\",\"lat\":14.797814,\"lng\":42.954518},{\"name\":\"إب\",\"lat\":13.975854,\"lng\":44.184391},{\"name\":\"المكلا\",\"lat\":14.542475,\"lng\":49.124233},{\"name\":\"ذمار\",\"lat\":14.55,\"lng\":44.4},{\"name\":\"مأرب\",\"lat\":15.46,\"lng\":45.325}]"
+          },
+          "description": "قائمة المدن للانتقال الفوري في شاشة تحديد الموقع",
+          "valueType": "JSON"
+        },
+        "remote_cache_epoch": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "ارفعه بمقدار 1 لمسح كاش الرئيسية والكتالوج لدى جميع العملاء فوراً",
+          "valueType": "NUMBER"
+        },
+        "home_cache_max_age_hours": {
+          "defaultValue": {
+            "value": "168"
+          },
+          "description": "أقصى مدة صلاحية لكاش الشاشة الرئيسية المحلي بالساعات (168 = 7 أيام)",
+          "valueType": "NUMBER"
+        },
+        "media_cdn_base_url": {
+          "defaultValue": {
+            "value": ""
+          },
+          "description": "اتركه فارغاً لاستخدام نطاق السيرفر الأساسي",
+          "valueType": "STRING"
+        },
+        "api_timeout_seconds": {
+          "defaultValue": {
+            "value": "30"
+          },
+          "description": "مهلة الاتصال والقراءة لطلبات الشبكة بالثواني",
+          "valueType": "NUMBER"
+        },
+        "default_page_size": {
+          "defaultValue": {
+            "value": "15"
+          },
+          "description": "عدد المنتجات الافتراضي في كل صفحة تحميل",
+          "valueType": "NUMBER"
+        },
+        "slow_request_threshold_ms": {
+          "defaultValue": {
+            "value": "1500"
+          },
+          "description": "عتبة اعتبار طلب الـ API بطيئاً لأغراض المراقبة",
+          "valueType": "NUMBER"
+        },
+        "receipt_upload_max_dimension": {
+          "defaultValue": {
+            "value": "1600"
+          },
+          "description": "أقصى بُعد بالبكسل لضغط صور سندات التحويل قبل رفعها",
+          "valueType": "NUMBER"
+        },
+        "receipt_upload_quality": {
+          "defaultValue": {
+            "value": "75"
+          },
+          "description": "نسبة جودة ضغط JPEG لصور سندات التحويل (40 إلى 95)",
+          "valueType": "NUMBER"
+        },
+        "search_trending_terms_json": {
+          "defaultValue": {
+            "value": "[]"
+          },
+          "description": "كلمات البحث المقترحة في شاشة البحث",
+          "valueType": "JSON"
+        },
+        "search_remote_suggestions_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "تفعيل طلبات الاقتراحات التلقائية أثناء الكتابة في البحث",
+          "valueType": "BOOLEAN"
+        },
+        "search_min_query_length": {
+          "defaultValue": {
+            "value": "3"
+          },
+          "description": "أقل عدد أحرف لتشغيل اقتراحات البحث من الخادم",
+          "valueType": "NUMBER"
+        },
+        "search_suggestions_limit": {
+          "defaultValue": {
+            "value": "10"
+          },
+          "description": "الحد الأقصى لعدد اقتراحات البحث المسترجعة في الطلب الواحد",
+          "valueType": "NUMBER"
+        },
+        "analytics_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "تفعيل جمع أحداث التحليلات عبر Firebase Analytics",
+          "valueType": "BOOLEAN"
+        },
+        "analytics_currency_code": {
+          "defaultValue": {
+            "value": "YER"
+          },
+          "description": "رمز العملة المعتمد في أحداث المبيعات والسلة (مثل YER)",
+          "valueType": "STRING"
+        },
+        "crashlytics_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "تفعيل تقارير الأعطال عبر Firebase Crashlytics في نسخ الإنتاج",
+          "valueType": "BOOLEAN"
+        },
+        "fcm_auto_prompt_on_startup": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "طلب إذن الإشعارات تلقائياً عند أول تشغيل للتطبيق",
+          "valueType": "BOOLEAN"
+        },
+        "fcm_public_topics_json": {
+          "defaultValue": {
+            "value": "[\"all_customers\",\"promotions\"]"
+          },
+          "description": "قائمة المواضيع التي يشترك بها التطبيق تلقائياً",
+          "valueType": "JSON"
+        },
+        "fcm_cart_reminder_enabled": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "تفعيل مزامنة حالة تذكير السلة المتروكة مع السيرفر",
+          "valueType": "BOOLEAN"
+        }
+      }
+    }
+  }
+}

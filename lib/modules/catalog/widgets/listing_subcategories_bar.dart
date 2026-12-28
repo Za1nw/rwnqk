@@ -15,6 +15,7 @@ class ListingSubcategoriesBar extends StatelessWidget {
   final bool showBackButton;
   final bool isLoading;
   final int? selectedCategoryId;
+  final Set<int> selectedCategoryIds;
 
   const ListingSubcategoriesBar({
     super.key,
@@ -26,6 +27,7 @@ class ListingSubcategoriesBar extends StatelessWidget {
     this.showBackButton = false,
     this.isLoading = false,
     this.selectedCategoryId,
+    this.selectedCategoryIds = const <int>{},
   });
 
   IconData _iconForCategory(String name) {
@@ -64,7 +66,8 @@ class ListingSubcategoriesBar extends StatelessWidget {
     }
 
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final isAllSelected = selectedCategoryId == null;
+    final isAllSelected =
+        selectedCategoryIds.isEmpty && selectedCategoryId == null;
 
     final entries = <Widget>[];
 
@@ -97,11 +100,14 @@ class ListingSubcategoriesBar extends StatelessWidget {
       }
     } else {
       for (final cat in categories) {
+        final isSelected =
+            selectedCategoryIds.contains(cat.id) ||
+            selectedCategoryId == cat.id;
         entries.add(
           _CategoryBarPill(
             label: cat.name,
             icon: _iconForCategory(cat.name),
-            selected: selectedCategoryId == cat.id,
+            selected: isSelected,
             hasChildren: cat.hasChildren == true,
             onTap: () => onSelect(cat),
           ),

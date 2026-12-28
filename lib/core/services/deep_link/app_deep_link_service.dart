@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_env.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/core/services/auth/models/auth_session_state.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
 /// مزود خدمة استقبال الروابط العميقة للمنتجات [AppDeepLinkService].
@@ -161,6 +162,11 @@ class AppDeepLinkService {
   }
 
   bool _canOpenPublicProduct(AuthSessionState session) {
+    final rcService = FirebaseRemoteConfigService.instance;
+    if (rcService.current.maintenanceModeEnabled ||
+        rcService.updateStatus == AppUpdateStatus.forceUpdateRequired) {
+      return false;
+    }
     return switch (session.status) {
       AuthSessionStatus.banned || AuthSessionStatus.appCheckFailed => false,
       _ => true,

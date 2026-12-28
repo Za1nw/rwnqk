@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import androidx.activity.enableEdgeToEdge
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
@@ -29,6 +30,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var placesClient: PlacesClient? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         createDefaultNotificationChannel()
         initPlacesClient()
@@ -116,17 +118,24 @@ class MainActivity : FlutterFragmentActivity() {
             when (call.method) {
                 "searchPlaces" -> {
                     val query = call.argument<String>("query")?.trim().orEmpty()
+                    val usePaidPlaces = call.argument<Boolean>("usePaidPlaces") ?: true
+                    val countries = call.argument<List<String>>("countries")
+                        ?.map { it.trim().uppercase(Locale.ROOT) }
+                        ?.filter { it.length == 2 }
+                        ?.ifEmpty { listOf("YE") }
+                        ?: listOf("YE")
                     if (query.length < 2) {
                         result.success(emptyList<Map<String, Any?>>())
                         return@setMethodCallHandler
                     }
-                    handleSearchPlaces(query, result)
+                    handleSearchPlaces(query, usePaidPlaces, countries, result)
                 }
 
                 "getPlaceDetails" -> {
                     val placeId = call.argument<String>("placeId")?.trim().orEmpty()
                     val fallbackQuery = call.argument<String>("fallbackQuery")?.trim().orEmpty()
-                    handleGetPlaceDetails(placeId, fallbackQuery, result)
+                    val usePaidPlaces = call.argument<Boolean>("usePaidPlaces") ?: true
+                    handleGetPlaceDetails(placeId, fallbackQuery, usePaidPlaces, result)
                 }
 
                 else -> result.notImplemented()
@@ -134,16 +143,21 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
-    private fun handleSearchPlaces(query: String, result: MethodChannel.Result) {
+    private fun handleSearchPlaces(
+        query: String,
+        usePaidPlaces: Boolean,
+        countries: List<String>,
+        result: MethodChannel.Result,
+    ) {
         val client = placesClient
-        if (client == null) {
+        if (!usePaidPlaces || client == null) {
             geocodeFallbackList(query, result)
             return
         }
 
         val request = FindAutocompletePredictionsRequest.builder()
             .setQuery(query)
-            .setCountries(listOf("YE"))
+            .setCountries(countries)
             .build()
 
         client.findAutocompletePredictions(request)
@@ -171,10 +185,11 @@ class MainActivity : FlutterFragmentActivity() {
     private fun handleGetPlaceDetails(
         placeId: String,
         fallbackQuery: String,
+        usePaidPlaces: Boolean,
         result: MethodChannel.Result,
     ) {
         val client = placesClient
-        if (client == null || placeId.isEmpty()) {
+        if (!usePaidPlaces || client == null || placeId.isEmpty()) {
             geocodeFallbackSingle(fallbackQuery, result)
             return
         }

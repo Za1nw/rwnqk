@@ -26,8 +26,8 @@ class AppTheme {
         centerTitle: true,
         scrolledUnderElevation: 1,
         systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.dark,
+          systemNavigationBarIconBrightness: Brightness.dark,
         ),
         titleTextStyle: TextStyle(
           fontFamily: AppTextTheme.fontFamily,
@@ -152,8 +152,8 @@ class AppTheme {
         centerTitle: true,
         scrolledUnderElevation: 1,
         systemOverlayStyle: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
           statusBarIconBrightness: Brightness.light,
+          systemNavigationBarIconBrightness: Brightness.light,
         ),
         titleTextStyle: TextStyle(
           fontFamily: AppTextTheme.fontFamily,

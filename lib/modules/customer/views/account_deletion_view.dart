@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:rwnaqk_frontend/core/services/auth/providers/auth_session_providers.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/core/utils/app_notifier.dart';
 import 'package:rwnaqk_frontend/modules/customer/providers/account_deletion_providers.dart';
 
@@ -37,7 +38,12 @@ class _AccountDeletionScreenState extends ConsumerState<AccountDeletionScreen> {
   }
 
   Future<void> _openWebDeletionPage() async {
-    final uri = Uri.parse('https://rwnqk.com/account-deletion');
+    final rawUrl = ref.read(remoteConfigProvider).accountDeletionWebUrl.trim();
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null || !uri.hasScheme) {
+      AppNotifier.error('رابط صفحة حذف الحساب غير متاح حالياً.');
+      return;
+    }
     final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!launched && mounted) {
       AppNotifier.error('تعذر فتح صفحة حذف الحساب في المتصفح.');
@@ -48,7 +54,8 @@ class _AccountDeletionScreenState extends ConsumerState<AccountDeletionScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(accountDeletionProvider);
     final notifier = ref.read(accountDeletionProvider.notifier);
-    final customerPhone = ref.watch(currentCustomerProvider)?.phone?.trim() ?? '';
+    final customerPhone =
+        ref.watch(currentCustomerProvider)?.phone?.trim() ?? '';
     if (_phoneController.text.isEmpty && customerPhone.isNotEmpty) {
       _phoneController.text = customerPhone;
     }
@@ -106,7 +113,9 @@ class _AccountDeletionScreenState extends ConsumerState<AccountDeletionScreen> {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: state.isLoading || _phoneController.text.trim().isEmpty
+                      onPressed:
+                          state.isLoading ||
+                              _phoneController.text.trim().isEmpty
                           ? null
                           : () => notifier.requestOtp(_phoneController.text),
                       child: state.isLoading

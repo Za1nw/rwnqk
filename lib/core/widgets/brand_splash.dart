@@ -159,11 +159,7 @@ class _BrandSplashState extends State<BrandSplash>
     final showStaticLogo = reduceMotion || widget.onRetry != null;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-          .copyWith(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: context.background,
-          ),
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: context.background,
         body: AuthBlobBackground(
@@ -204,22 +200,12 @@ class _BrandSplashState extends State<BrandSplash>
                                             ? LottieDelegates(
                                                 values: [
                                                   ValueDelegate.color(
-                                                    const ['**'],
-                                                    callback: (frameInfo) {
-                                                      final c =
-                                                          frameInfo.startValue;
-                                                      if (c != null &&
-                                                          c.computeLuminance() <
-                                                              0.15) {
-                                                        return const Color(
-                                                          0xFFFCFCFC,
-                                                        );
-                                                      }
-                                                      return c ??
-                                                          const Color(
-                                                            0xFFFCFCFC,
-                                                          );
-                                                    },
+                                                    // Target named fills only; keep
+                                                    // the gold engraving strokes.
+                                                    const ['**', 'Brand Fill'],
+                                                    value: const Color(
+                                                      0xFFFCFCFC,
+                                                    ),
                                                   ),
                                                 ],
                                               )

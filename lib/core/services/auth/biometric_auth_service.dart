@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 
 /// موفر خدمة المصادقة الحيوية والبصمة وقفل الجهاز
 final biometricAuthServiceProvider = Provider<BiometricAuthService>((ref) {
@@ -15,14 +16,15 @@ class BiometricAuthService {
   BiometricAuthService({
     LocalAuthentication? localAuth,
     FlutterSecureStorage? secureStorage,
-  })  : _localAuth = localAuth ?? LocalAuthentication(),
-        _storage = secureStorage ??
-            const FlutterSecureStorage(
-              aOptions: AndroidOptions(resetOnError: true),
-              iOptions: IOSOptions(
-                accessibility: KeychainAccessibility.first_unlock,
-              ),
-            );
+  }) : _localAuth = localAuth ?? LocalAuthentication(),
+       _storage =
+           secureStorage ??
+           const FlutterSecureStorage(
+             aOptions: AndroidOptions(resetOnError: true),
+             iOptions: IOSOptions(
+               accessibility: KeychainAccessibility.first_unlock,
+             ),
+           );
 
   final LocalAuthentication _localAuth;
   final FlutterSecureStorage _storage;
@@ -33,8 +35,14 @@ class BiometricAuthService {
   static const String _secretKey = 'biometric_credential_secret';
   static const String _enabledKey = 'biometric_login_enabled';
 
-  /// فحص ما إذا كان الجهاز يدعم المصادقة البيومترية أو قفل الجهاز
+  /// فحص ما إذا كان الجهاز يدعم المصادقة البيومترية أو قفل الجهاز (مع احترام مفتاح التحكم عن بُعد)
   Future<bool> isBiometricsAvailable() async {
+    if (!FirebaseRemoteConfigService
+        .instance
+        .current
+        .featureBiometricAuthEnabled) {
+      return false;
+    }
     try {
       final isSupported = await _localAuth.isDeviceSupported();
       if (!isSupported) return false;
@@ -48,7 +56,8 @@ class BiometricAuthService {
 
   /// طلب تأكيد بصمة الإصبع أو رمز قفل الهاتف من المستخدم
   Future<bool> authenticate({
-    String reason = 'يرجى تأكيد بصمة الإصبع أو رمز قفل الهاتف للمتابعة في رَوْنَقُك',
+    String reason =
+        'يرجى تأكيد بصمة الإصبع أو رمز قفل الهاتف للمتابعة في رَوْنَقُك',
   }) async {
     try {
       return await _localAuth.authenticate(
@@ -58,7 +67,9 @@ class BiometricAuthService {
         persistAcrossBackgrounding: true,
       );
     } on PlatformException catch (e) {
-      debugPrint('[BiometricAuthService] PlatformException: ${e.code} - ${e.message}');
+      debugPrint(
+        '[BiometricAuthService] PlatformException: ${e.code} - ${e.message}',
+      );
       return false;
     } catch (e) {
       debugPrint('[BiometricAuthService] Unexpected authenticate error: $e');

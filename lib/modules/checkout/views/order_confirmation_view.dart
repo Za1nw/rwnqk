@@ -832,26 +832,32 @@ class _InvoiceRow extends StatelessWidget {
         ? context.primary
         : (isDiscount ? context.success : context.foreground);
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: labelColor,
-            fontWeight: isTotal || isDiscount
-                ? FontWeight.w900
-                : FontWeight.w700,
-            fontSize: isTotal ? 14.5 : 12.5,
-            fontFamily: 'Cairo',
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: labelColor,
+              fontWeight: isTotal || isDiscount
+                  ? FontWeight.w900
+                  : FontWeight.w700,
+              fontSize: isTotal ? 14.5 : 12.5,
+              fontFamily: 'Cairo',
+            ),
           ),
         ),
-        Text(
-          value,
-          style: TextStyle(
-            color: valueColor,
-            fontWeight: FontWeight.w900,
-            fontSize: isTotal ? 17.5 : 13,
-            fontFamily: 'Cairo',
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              color: valueColor,
+              fontWeight: FontWeight.w900,
+              fontSize: isTotal ? 17.5 : 13,
+              fontFamily: 'Cairo',
+            ),
           ),
         ),
       ],

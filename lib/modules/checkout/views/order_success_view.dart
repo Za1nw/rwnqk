@@ -140,12 +140,10 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E0D1A) : Colors.white,
+              color: isDark ? DarkColors.card : LightColors.background,
               border: Border(
                 top: BorderSide(
-                  color: isDark
-                      ? BrandColors.gold.withValues(alpha: 0.12)
-                      : const Color(0xFFEBE0E6),
+                  color: context.border.withValues(alpha: isDark ? 0.9 : 0.75),
                   width: 1.0,
                 ),
               ),
@@ -165,9 +163,11 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                         onPressed: _goToTracking,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: context.primary,
-                          foregroundColor: Colors.white,
-                          elevation: 4,
-                          shadowColor: context.primary.withValues(alpha: 0.35),
+                          foregroundColor: context.primaryForeground,
+                          elevation: isDark ? 0 : 4,
+                          shadowColor: isDark
+                              ? Colors.transparent
+                              : context.primary.withValues(alpha: 0.35),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
                           ),
@@ -198,7 +198,9 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                         style: OutlinedButton.styleFrom(
                           foregroundColor: context.foreground,
                           side: BorderSide(
-                            color: context.border.withValues(alpha: 0.45),
+                            color: context.border.withValues(
+                              alpha: isDark ? 0.9 : 0.65,
+                            ),
                             width: 1.2,
                           ),
                           shape: RoundedRectangleBorder(
@@ -277,19 +279,19 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                       begin: AlignmentDirectional.topStart,
                       end: AlignmentDirectional.bottomEnd,
                       colors: isDark
-                          ? const [Color(0xFF2B1225), Color(0xFF1D0B19)]
-                          : const [Color(0xFFFFFFFF), Color(0xFFFDF7FA)],
+                          ? const [DarkColors.popover, DarkColors.card]
+                          : const [LightColors.background, LightColors.card],
                     ),
                     border: Border.all(
                       color: isDark
-                          ? BrandColors.gold.withValues(alpha: 0.28)
+                          ? DarkColors.border
                           : BrandColors.burgundy.withValues(alpha: 0.12),
                       width: 1.2,
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(
-                          alpha: isDark ? 0.34 : 0.06,
+                        color: context.shadow.withValues(
+                          alpha: isDark ? 0.28 : 0.08,
                         ),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
@@ -306,30 +308,32 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: const Color(0xFF10B981)
-                                .withValues(alpha: isDark ? 0.14 : 0.10),
+                            color: context.success.withValues(
+                              alpha: isDark ? 0.16 : 0.12,
+                            ),
                           ),
                           child: Container(
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFF10B981), Color(0xFF059669)],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF10B981)
-                                      .withValues(alpha: 0.35),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
+                              color: context.success,
+                              boxShadow: isDark
+                                  ? null
+                                  : [
+                                      BoxShadow(
+                                        color: context.success.withValues(
+                                          alpha: 0.30,
+                                        ),
+                                        blurRadius: 18,
+                                        offset: const Offset(0, 6),
+                                      ),
+                                    ],
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Icon(
                                 Icons.check_rounded,
-                                color: Colors.white,
+                                color: isDark
+                                    ? DarkColors.background
+                                    : Colors.white,
                                 size: 48,
                               ),
                             ),
@@ -381,11 +385,13 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                         ),
                         decoration: BoxDecoration(
                           color: isDark
-                              ? const Color(0xFF24111F)
-                              : const Color(0xFFF9F3F6),
+                              ? DarkColors.muted
+                              : LightColors.muted.withValues(alpha: 0.45),
                           borderRadius: BorderRadius.circular(99),
                           border: Border.all(
-                            color: BrandColors.gold.withValues(alpha: 0.45),
+                            color: isDark
+                                ? context.primary.withValues(alpha: 0.35)
+                                : BrandColors.gold.withValues(alpha: 0.45),
                             width: 1.1,
                           ),
                         ),
@@ -408,9 +414,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: isDark
-                                      ? BrandColors.gold
-                                      : BrandColors.burgundy,
+                                  color: context.primary,
                                   fontSize: 14.5,
                                   fontWeight: FontWeight.w900,
                                   letterSpacing: 0.5,
@@ -433,9 +437,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                                   child: Icon(
                                     Icons.copy_rounded,
                                     size: 16,
-                                    color: isDark
-                                        ? BrandColors.gold
-                                        : BrandColors.burgundy,
+                                    color: context.primary,
                                   ),
                                 ),
                               ),
@@ -454,14 +456,14 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                     color: context.card,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: isDark
-                          ? BrandColors.gold.withValues(alpha: 0.20)
-                          : context.border.withValues(alpha: 0.55),
+                      color: context.border.withValues(
+                        alpha: isDark ? 1.0 : 0.65,
+                      ),
                     ),
                     boxShadow: [
                       BoxShadow(
                         color: context.shadow.withValues(
-                          alpha: isDark ? 0.18 : 0.05,
+                          alpha: isDark ? 0.22 : 0.06,
                         ),
                         blurRadius: 14,
                         offset: const Offset(0, 5),
@@ -476,9 +478,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                         height: 4,
                         decoration: BoxDecoration(
                           gradient: isDark
-                              ? const LinearGradient(
-                                  colors: [BrandColors.gold, Color(0xFFD97706)],
-                                )
+                              ? BrandGradients.luxuryGold
                               : BrandGradients.royalBurgundy,
                         ),
                       ),
@@ -517,17 +517,19 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                                   decoration: BoxDecoration(
                                     color:
                                         (isPendingCoordination
-                                                ? const Color(0xFFF59E0B)
-                                                : const Color(0xFF10B981))
-                                            .withValues(alpha: 0.15),
+                                                ? context.warning
+                                                : context.success)
+                                            .withValues(
+                                              alpha: isDark ? 0.16 : 0.12,
+                                            ),
                                     borderRadius: BorderRadius.circular(99),
                                   ),
                                   child: Text(
                                     statusBadgeText,
                                     style: TextStyle(
                                       color: isPendingCoordination
-                                          ? const Color(0xFFD97706)
-                                          : const Color(0xFF059669),
+                                          ? context.warning
+                                          : context.success,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 10.5,
                                       fontFamily: 'Cairo',
@@ -539,7 +541,9 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                             const SizedBox(height: 14),
                             Divider(
                               height: 1,
-                              color: context.border.withValues(alpha: 0.25),
+                              color: context.border.withValues(
+                                alpha: isDark ? 0.7 : 0.45,
+                              ),
                             ),
                             const SizedBox(height: 14),
                             _ReceiptRow(
@@ -637,9 +641,7 @@ class _ReceiptRow extends StatelessWidget {
             value,
             textAlign: TextAlign.end,
             style: TextStyle(
-              color: isEmphasized
-                  ? (isDark ? BrandColors.gold : BrandColors.burgundy)
-                  : context.foreground,
+              color: isEmphasized ? context.primary : context.foreground,
               fontSize: isEmphasized ? 15 : 12.5,
               fontWeight: isEmphasized ? FontWeight.w800 : FontWeight.w700,
               fontFamily: 'Cairo',

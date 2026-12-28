@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/modules/customer/providers/customer_profile_providers.dart';
 
 class AppToggles extends ConsumerWidget {
@@ -25,8 +26,14 @@ class AppToggles extends ConsumerWidget {
     final isDark = context.isDark;
     final locale = ref.watch(appLocaleProvider);
     final themeMode = ref.watch(appThemeModeProvider);
-    final isDarkMode = themeMode == ThemeMode.dark ||
+    final isDarkMode =
+        themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system && isDark);
+    final canShowLanguage =
+        showLanguage &&
+        ref.watch(
+          remoteConfigProvider.select((c) => c.featureLanguageSwitcherEnabled),
+        );
 
     return Align(
       alignment: alignment,
@@ -56,8 +63,8 @@ class AppToggles extends ConsumerWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            /// زر اللغة (مخفي مؤقتاً حتى التحديث القادم)
-            if (false && showLanguage)
+            /// زر اللغة (مربوط بمفتاح التحكم عن بُعد للإطلاق التدريجي)
+            if (canShowLanguage)
               _ToggleButton(
                 icon: Icons.language_rounded,
                 enableShadow: enableShadow,
@@ -70,7 +77,7 @@ class AppToggles extends ConsumerWidget {
               ),
 
             /// مسافة فقط إذا كان الإثنان ظاهرين
-            if (false && showLanguage && showTheme) const SizedBox(width: 6),
+            if (canShowLanguage && showTheme) const SizedBox(width: 6),
 
             /// زر الثيم
             if (showTheme)
@@ -80,7 +87,9 @@ class AppToggles extends ConsumerWidget {
                     : Icons.light_mode_rounded,
                 enableShadow: enableShadow,
                 onTap: () {
-                  ref.read(appThemeModeProvider.notifier).setThemeMode(
+                  ref
+                      .read(appThemeModeProvider.notifier)
+                      .setThemeMode(
                         isDarkMode ? ThemeMode.light : ThemeMode.dark,
                       );
                 },

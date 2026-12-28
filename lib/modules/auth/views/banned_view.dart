@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/core/services/auth/providers/auth_session_providers.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/utils/app_notifier.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_button.dart';
@@ -29,8 +30,12 @@ class _BannedScreenState extends ConsumerState<BannedScreen>
   late final Animation<double> _fadeAnim;
   late final Animation<Offset> _slideAnim;
 
-  static const String _supportPhone = '967771508902';
-  static const String _supportEmail = 'support@rawnaqk.com';
+  String get _supportPhone => ref
+      .read(remoteConfigProvider)
+      .supportWhatsapp
+      .replaceAll(RegExp(r'[^0-9]'), '');
+
+  String get _supportEmail => ref.read(remoteConfigProvider).supportEmail;
 
   @override
   void initState() {
@@ -69,20 +74,21 @@ class _BannedScreenState extends ConsumerState<BannedScreen>
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri, mode: LaunchMode.externalApplication);
       } else {
-        await Clipboard.setData(const ClipboardData(text: _supportPhone));
+        await Clipboard.setData(ClipboardData(text: _supportPhone));
         AppNotifier.info('تم نسخ رقم الدعم الفني: $_supportPhone');
       }
     } catch (_) {
-      await Clipboard.setData(const ClipboardData(text: _supportPhone));
+      await Clipboard.setData(ClipboardData(text: _supportPhone));
       AppNotifier.info('تم نسخ رقم الدعم الفني: $_supportPhone');
     }
   }
 
   Future<void> _contactViaEmail() async {
     HapticFeedback.lightImpact();
+    final email = _supportEmail;
     final uri = Uri(
       scheme: 'mailto',
-      path: _supportEmail,
+      path: email,
       queryParameters: <String, String>{
         'subject': 'طلب مراجعة حساب محظور - تطبيق رَوْنَقُك',
       },
@@ -92,12 +98,12 @@ class _BannedScreenState extends ConsumerState<BannedScreen>
       if (await canLaunchUrl(uri)) {
         await launchUrl(uri);
       } else {
-        await Clipboard.setData(const ClipboardData(text: _supportEmail));
-        AppNotifier.info('تم نسخ بريد الدعم الفني: $_supportEmail');
+        await Clipboard.setData(ClipboardData(text: email));
+        AppNotifier.info('تم نسخ بريد الدعم الفني: $email');
       }
     } catch (_) {
-      await Clipboard.setData(const ClipboardData(text: _supportEmail));
-      AppNotifier.info('تم نسخ بريد الدعم الفني: $_supportEmail');
+      await Clipboard.setData(ClipboardData(text: email));
+      AppNotifier.info('تم نسخ بريد الدعم الفني: $email');
     }
   }
 

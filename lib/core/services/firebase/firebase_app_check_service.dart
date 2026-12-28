@@ -6,14 +6,10 @@ import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:flutter/foundation.dart';
 import 'package:rwnaqk_frontend/core/services/firebase/app_check_diagnostics_service.dart';
 import 'package:rwnaqk_frontend/core/services/firebase/firebase_app_check_interceptor.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 
 /// سبب فشل جلب توكن App Check محلياً لتفريق أعطال الشبكة عن أعطال السلامة.
-enum AppCheckTokenFailureReason {
-  none,
-  network,
-  rateLimit,
-  attestation,
-}
+enum AppCheckTokenFailureReason { none, network, rateLimit, attestation }
 
 /// تفاصيل الخطأ الأصلي المحفوظة عند فشل App Check دون اختزالها.
 @immutable
@@ -42,9 +38,9 @@ class AppCheckFailureDetails {
 /// مع دعم Debug Provider أثناء بيئة التطوير لتجنب حظر الاختبارات
 class FirebaseAppCheckService {
   FirebaseAppCheckService([this._appCheck])
-      : _now = DateTime.now,
-        _failureCooldown = const Duration(seconds: 5),
-        _rateLimitCooldown = const Duration(seconds: 30);
+    : _now = DateTime.now,
+      _failureCooldown = const Duration(seconds: 5),
+      _rateLimitCooldown = const Duration(seconds: 30);
 
   @visibleForTesting
   FirebaseAppCheckService.withConfig({
@@ -52,10 +48,12 @@ class FirebaseAppCheckService {
     DateTime Function()? now,
     Duration failureCooldown = const Duration(seconds: 5),
     Duration rateLimitCooldown = const Duration(seconds: 30),
-  })  : _appCheck = appCheck, // ignore: prefer_initializing_formals
-        _now = now ?? DateTime.now,
-        _failureCooldown = failureCooldown, // ignore: prefer_initializing_formals
-        _rateLimitCooldown = rateLimitCooldown; // ignore: prefer_initializing_formals
+  }) : _appCheck = appCheck, // ignore: prefer_initializing_formals
+       _now = now ?? DateTime.now,
+       // ignore: prefer_initializing_formals
+       _failureCooldown = failureCooldown,
+       // ignore: prefer_initializing_formals
+       _rateLimitCooldown = rateLimitCooldown;
 
   static FirebaseAppCheckService? _instance;
 
@@ -265,7 +263,15 @@ class FirebaseAppCheckService {
       } else if (errorText.contains('too many attempts') ||
           errorText.contains('too-many-attempts')) {
         _lastFailureReason = AppCheckTokenFailureReason.rateLimit;
-        _rateLimitCooldownUntil = currentTime.add(_rateLimitCooldown);
+        final configuredSec = FirebaseRemoteConfigService
+            .instance
+            .current
+            .appCheckRateLimitCooldownSec;
+        final effectiveCooldown =
+            _rateLimitCooldown == const Duration(seconds: 30)
+            ? Duration(seconds: configuredSec)
+            : _rateLimitCooldown;
+        _rateLimitCooldownUntil = currentTime.add(effectiveCooldown);
       } else {
         _lastFailureReason = AppCheckTokenFailureReason.attestation;
         _failureCooldownUntil = currentTime.add(_failureCooldown);

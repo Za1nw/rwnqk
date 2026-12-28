@@ -183,6 +183,7 @@ class FakeAuthRepository implements IAuthRepository {
     String? email,
     String? mobile,
     String? gender,
+    String? dateOfBirth,
     String? avatarFilePath,
   }) async {
     return returnedCustomer!;
@@ -546,20 +547,17 @@ void main() {
       expect(container.read(authSessionProvider).isAuthenticated, isTrue);
     });
 
-    test(
-      '3. طلب OTP لاستعادة كلمة المرور لا ينشئ جلسة أو يكتب توكن',
-      () async {
-        final forgotService = ForgotPasswordService(fakeRepo);
+    test('3. طلب OTP لاستعادة كلمة المرور لا ينشئ جلسة أو يكتب توكن', () async {
+      final forgotService = ForgotPasswordService(fakeRepo);
 
-        final challenge = await forgotService.requestPasswordReset(
-          phone: '+967777000111',
-        );
+      final challenge = await forgotService.requestPasswordReset(
+        phone: '+967777000111',
+      );
 
-        expect(challenge.challengeId, 'challenge-1');
-        expect(trackingStorage.writeCount, equals(0));
-        expect(container.read(authSessionProvider).isAuthenticated, isFalse);
-      },
-    );
+      expect(challenge.challengeId, 'challenge-1');
+      expect(trackingStorage.writeCount, equals(0));
+      expect(container.read(authSessionProvider).isAuthenticated, isFalse);
+    });
 
     test('4. تسجيل الخروج logout يستدعي clearToken ويصفي الجلسة', () async {
       final notifier = container.read(authSessionProvider.notifier);

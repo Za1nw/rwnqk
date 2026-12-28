@@ -9,6 +9,8 @@ abstract class AppRoutes {
   static const otp = '/otp';
   static const reset = '/reset';
   static const banned = '/banned';
+  static const maintenance = '/maintenance';
+  static const forceUpdate = '/force-update';
   static const networkError = '/network-error';
   static const appCheckError = '/app-check-error';
   static const home = '/home';

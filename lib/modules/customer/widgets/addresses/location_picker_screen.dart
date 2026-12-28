@@ -1,8 +1,10 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/widgets/feedback/app_toast.dart';
 
@@ -59,8 +61,8 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
   static const LatLng _sanaaCenter = LatLng(15.369445, 44.191006);
   static const double _defaultZoom = 15.0;
 
-  // المدن السريعة للانتقال الفوري
-  static const List<Map<String, dynamic>> _cityPresets = [
+  // المدن السريعة للانتقال الفوري (تتحدث ديناميكياً عبر Remote Config مع احتياطي محلي)
+  static const List<Map<String, dynamic>> _defaultCityPresets = [
     {'name': 'صنعاء', 'lat': 15.369445, 'lng': 44.191006},
     {'name': 'عدن', 'lat': 12.785496, 'lng': 45.018671},
     {'name': 'تعز', 'lat': 13.577545, 'lng': 44.017361},
@@ -68,6 +70,17 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
     {'name': 'إب', 'lat': 13.975854, 'lng': 44.184391},
     {'name': 'المكلا', 'lat': 14.542475, 'lng': 49.124233},
   ];
+
+  List<Map<String, dynamic>> get _cityPresets {
+    final custom =
+        FirebaseRemoteConfigService.instance.current.customCityPresets;
+    if (custom.isEmpty) return _defaultCityPresets;
+    return custom
+        .map(
+          (c) => <String, dynamic>{'name': c.name, 'lat': c.lat, 'lng': c.lng},
+        )
+        .toList(growable: false);
+  }
 
   GoogleMapController? _mapController;
   late LatLng _targetPosition;
@@ -309,7 +322,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.primary.withValues(alpha: 0.12)
-              : (isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey.withValues(alpha: 0.08)),
+              : (isDark
+                    ? Colors.white.withValues(alpha: 0.05)
+                    : Colors.grey.withValues(alpha: 0.08)),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected ? AppColors.primary : Colors.transparent,
@@ -322,7 +337,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
             Icon(
               icon,
               size: 26,
-              color: isSelected ? AppColors.primary : (isDark ? Colors.white70 : Colors.black54),
+              color: isSelected
+                  ? AppColors.primary
+                  : (isDark ? Colors.white70 : Colors.black54),
             ),
             const SizedBox(height: 6),
             Text(
@@ -330,7 +347,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
               style: AppTextTheme.cairo(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? AppColors.primary : (isDark ? Colors.white70 : Colors.black87),
+                color: isSelected
+                    ? AppColors.primary
+                    : (isDark ? Colors.white70 : Colors.black87),
               ),
             ),
           ],
@@ -360,9 +379,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
               },
               onTap: (point) {
                 _targetPosition = point;
-                _mapController?.animateCamera(
-                  CameraUpdate.newLatLng(point),
-                );
+                _mapController?.animateCamera(CameraUpdate.newLatLng(point));
                 _onCameraIdle();
               },
               onCameraMoveStarted: _onCameraMoveStarted,
@@ -523,8 +540,10 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
                               color: context.foreground,
                             ),
                           ),
-                          backgroundColor: (isDark ? context.card : Colors.white)
-                              .withValues(alpha: 0.92),
+                          backgroundColor:
+                              (isDark ? context.card : Colors.white).withValues(
+                                alpha: 0.92,
+                              ),
                           elevation: 2,
                           shadowColor: Colors.black.withValues(alpha: 0.08),
                           shape: RoundedRectangleBorder(
@@ -601,7 +620,9 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: (isDark ? context.card : Colors.white).withValues(alpha: 0.97),
+                color: (isDark ? context.card : Colors.white).withValues(
+                  alpha: 0.97,
+                ),
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
@@ -646,9 +667,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              _isCameraMoving
-                                  ? 'اترك الخريطة لتثبيت الموقع'
-                                  : 'حرّك الخريطة وضع الدبوس على باب منزلك أو عنوانك بدقة',
+                              _isCameraMoving ? 'اترك الخريطة لتثبيت الموقع' : 'حرّك الخريطة وضع الدبوس على باب منزلك أو عنوانك بدقة',
                               style: AppTextTheme.cairo(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,

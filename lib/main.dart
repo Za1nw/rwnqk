@@ -28,6 +28,7 @@ import 'core/services/firebase/firebase_providers.dart';
 import 'core/theme/dark_theme.dart';
 import 'core/theme/light_theme.dart';
 import 'core/widgets/app_startup.dart';
+import 'modules/auth/views/force_update_view.dart';
 import 'modules/customer/providers/customer_profile_providers.dart';
 import 'modules/home/providers/home_providers.dart';
 import 'routes/app_router.dart';
@@ -54,7 +55,9 @@ Future<void> main() async {
             : await _prepareConnection();
         final app = await _initializeApplication(warm);
         if (kDebugMode && useEarly) {
-          debugPrint('[Startup] sessionReadyMs: ${startupClock.elapsedMilliseconds}');
+          debugPrint(
+            '[Startup] sessionReadyMs: ${startupClock.elapsedMilliseconds}',
+          );
         }
         return app;
       },
@@ -65,7 +68,16 @@ Future<void> main() async {
 
 Future<ApiWarmConnection?> _prepareConnection() async {
   await dotenv.load(fileName: '.env');
-  return !kIsWeb && Platform.isAndroid && !AppEnv.enableMockData
+  var customHttp2Enabled = true;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    customHttp2Enabled =
+        prefs.getBool(LocalStorageKeys.remoteCustomHttp2Enabled) ?? true;
+  } catch (_) {}
+  return !kIsWeb &&
+          Platform.isAndroid &&
+          !AppEnv.enableMockData &&
+          customHttp2Enabled
       ? ApiWarmConnection.start(Uri.parse(AppEnv.apiBaseUrl))
       : null;
 }
@@ -103,10 +115,17 @@ Future<Widget> _initializeSession(ApiWarmConnection? warm) async {
     ],
   );
   try {
+    final remoteConfig = container.read(remoteConfigProvider);
+    final updateStatus = container.read(appUpdateStatusProvider);
+    final isBlockedByGate =
+        remoteConfig.maintenanceModeEnabled ||
+        updateStatus == AppUpdateStatus.forceUpdateRequired;
+
     container.read(authSessionProvider.notifier).beginInitialization();
     final deepLinks = container.read(appDeepLinkServiceProvider);
     await Future.wait<void>([
-      if (hasSeenOnboarding)
+      if (!isBlockedByGate &&
+          (hasSeenOnboarding || !remoteConfig.featureOnboardingEnabled))
         container.read(authSessionProvider.notifier).bootstrapSession(),
       deepLinks.captureInitialLink(),
     ]);
@@ -114,8 +133,12 @@ Future<Widget> _initializeSession(ApiWarmConnection? warm) async {
     final initialRoute = resolveInitialRoute(
       hasSeenOnboarding: hasSeenOnboarding,
       session: session,
+      remoteConfig: remoteConfig,
+      updateStatus: updateStatus,
     );
-    final initialShareCode = deepLinks.takePendingShareCode(session);
+    final initialShareCode = isBlockedByGate
+        ? null
+        : deepLinks.takePendingShareCode(session);
     // Start the same non-auto-disposed provider that Home watches, so the
     // splash transition and first layout overlap cache loading/revalidation.
     if (initialRoute == AppRoutes.main && initialShareCode == null) {
@@ -158,8 +181,27 @@ void _configureGlobalErrorHandlers() {
 }
 
 void _onAppStartupReady() {
-  _scheduleFirstLaunchNotificationPermissionRequest();
+  final config = globalProviderContainer.read(remoteConfigProvider);
+  if (config.fcmAutoPromptOnStartup && !config.maintenanceModeEnabled) {
+    _scheduleFirstLaunchNotificationPermissionRequest();
+  }
   _scheduleDeepLinkHandling(globalProviderContainer);
+  _scheduleSoftUpdatePrompt(globalProviderContainer);
+}
+
+void _scheduleSoftUpdatePrompt(ProviderContainer container) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(
+      Future<void>.delayed(const Duration(milliseconds: 1200), () async {
+        final lifecycleState = WidgetsBinding.instance.lifecycleState;
+        if (lifecycleState != null &&
+            lifecycleState != AppLifecycleState.resumed) {
+          return;
+        }
+        await SoftUpdateSheet.maybeShow(container);
+      }),
+    );
+  });
 }
 
 void _scheduleDeepLinkHandling(ProviderContainer container) {
@@ -191,12 +233,23 @@ void _scheduleFirstLaunchNotificationPermissionRequest() {
   });
 }
 
-/// تحديد الشاشة الأولى للتطبيق انطلاقاً من حالة المصادقة المركزية المحسومة
+/// تحديد الشاشة الأولى للتطبيق انطلاقاً من بوابات Remote Config وحالة المصادقة المركزية المحسومة
 String resolveInitialRoute({
   required bool hasSeenOnboarding,
   required AuthSessionState session,
+  AppRemoteConfig? remoteConfig,
+  AppUpdateStatus updateStatus = AppUpdateStatus.upToDate,
 }) {
-  if (!hasSeenOnboarding) {
+  if (remoteConfig?.maintenanceModeEnabled == true) {
+    return AppRoutes.maintenance;
+  }
+
+  if (updateStatus == AppUpdateStatus.forceUpdateRequired) {
+    return AppRoutes.forceUpdate;
+  }
+
+  final onboardingEnabled = remoteConfig?.featureOnboardingEnabled ?? true;
+  if (!hasSeenOnboarding && onboardingEnabled) {
     return AppRoutes.onboarding;
   }
 
@@ -235,6 +288,34 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(appThemeModeProvider);
     final locale = ref.watch(appLocaleProvider);
+
+    ref.listen<AppRemoteConfig>(remoteConfigProvider, (previous, next) {
+      if (next.maintenanceModeEnabled &&
+          AppNav.currentRoute != AppRoutes.maintenance) {
+        if (appNavigatorKey.currentState != null) {
+          AppNav.offAllNamed(AppRoutes.maintenance);
+        } else {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            AppNav.offAllNamed(AppRoutes.maintenance);
+          });
+          WidgetsBinding.instance.ensureVisualUpdate();
+        }
+        return;
+      }
+      final status = ref.read(appUpdateStatusProvider);
+      if (!next.maintenanceModeEnabled &&
+          status == AppUpdateStatus.forceUpdateRequired &&
+          AppNav.currentRoute != AppRoutes.forceUpdate) {
+        if (appNavigatorKey.currentState != null) {
+          AppNav.offAllNamed(AppRoutes.forceUpdate);
+        } else {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            AppNav.offAllNamed(AppRoutes.forceUpdate);
+          });
+          WidgetsBinding.instance.ensureVisualUpdate();
+        }
+      }
+    });
 
     return MaterialApp(
       navigatorKey: appNavigatorKey,

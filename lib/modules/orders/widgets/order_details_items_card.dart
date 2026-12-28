@@ -142,7 +142,7 @@ class OrderDetailsItemsCard extends StatelessWidget {
                                       url: item.imageUrl!.trim(),
                                       width: 68,
                                       height: 74,
-                                      fit: BoxFit.cover,
+                                      fit: BoxFit.contain,
                                       errorWidget: _ItemFallbackIcon(
                                         accentColor: accentColor,
                                       ),

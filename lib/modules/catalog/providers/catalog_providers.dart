@@ -102,8 +102,15 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
   ProductsListingService get _service =>
       ref.read(productsListingServiceProvider);
 
+  int _requestSeq = 0;
+  CancelToken? _activeCancelToken;
+
   @override
   ProductsListingState build() {
+    ref.onDispose(() {
+      _activeCancelToken?.cancel('ProductsListingNotifier disposed');
+      _activeCancelToken = null;
+    });
     return ProductsListingState.initial();
   }
 
@@ -184,7 +191,11 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
           ? () => (initialList.isNotEmpty ? initialList.length : null)
           : null,
       categoryPath: isNewContext ? const [] : state.categoryPath,
-      selectedLeafCategoryId: isNewContext ? () => null : null,
+      selectedLeafCategoryIds:
+          isNewContext ? const <int>{} : state.selectedLeafCategoryIds,
+      initialCategoryId: () => catId,
+      initialTitle: resolvedTitle,
+      initialSource: resolvedSource,
       errorMessage: () => null,
     );
 
@@ -219,6 +230,11 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     bool forceRefresh = false,
     bool showSkeleton = false,
   }) async {
+    _activeCancelToken?.cancel('Superseded by newer listing request');
+    final token = CancelToken();
+    _activeCancelToken = token;
+    final seq = ++_requestSeq;
+
     state = state.copyWith(
       isLoading: state.items.isEmpty || forceRefresh || showSkeleton,
       errorMessage: () => null,
@@ -229,10 +245,10 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     try {
       final double? minPrice = state.filterResult?.priceRange.start;
       final double? maxPrice = state.filterResult?.priceRange.end;
-      final categoryId =
-          (state.filterResult?.selectedCategories.isNotEmpty == true)
-          ? state.filterResult!.selectedCategories.first.toString()
-          : state.categoryId;
+      final List<int>? categoryIds = state.selectedLeafCategoryIds.length > 1
+          ? (state.selectedLeafCategoryIds.toList()..sort())
+          : null;
+      final categoryId = categoryIds == null ? state.categoryId : null;
       final brandIds = state.filterResult?.selectedBrandIds.isNotEmpty == true
           ? state.filterResult!.selectedBrandIds.toList()
           : (state.brandId != null ? [state.brandId!] : null);
@@ -249,6 +265,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         minPrice: minPrice,
         maxPrice: maxPrice,
         categoryId: categoryId,
+        categoryIds: categoryIds,
         brandIds: brandIds,
         attributes: attributes,
         inStock: inStock,
@@ -258,7 +275,10 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         categoryFacetsMode: 'roots',
         forceRefresh: forceRefresh,
         skipFacets: false,
+        cancelToken: token,
       );
+
+      if (!ref.mounted || seq != _requestSeq) return;
 
       state = state.copyWith(
         initialItems: const [],
@@ -271,7 +291,9 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         hasMore: envelope.pagination.currentPage < envelope.pagination.lastPage,
         page: 1,
       );
-    } catch (_) {
+    } catch (e) {
+      if (e is DioException && e.type == DioExceptionType.cancel) return;
+      if (!ref.mounted || seq != _requestSeq) return;
       final hasItems = state.items.isNotEmpty;
       state = state.copyWith(
         isLoading: false,
@@ -293,13 +315,14 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     state = state.copyWith(isLoadingMore: true);
 
     try {
+      final seq = _requestSeq;
       final nextPage = state.page + 1;
       final double? minPrice = state.filterResult?.priceRange.start;
       final double? maxPrice = state.filterResult?.priceRange.end;
-      final categoryId =
-          (state.filterResult?.selectedCategories.isNotEmpty == true)
-          ? state.filterResult!.selectedCategories.first.toString()
-          : state.categoryId;
+      final List<int>? categoryIds = state.selectedLeafCategoryIds.length > 1
+          ? (state.selectedLeafCategoryIds.toList()..sort())
+          : null;
+      final categoryId = categoryIds == null ? state.categoryId : null;
       final brandIds = state.filterResult?.selectedBrandIds.isNotEmpty == true
           ? state.filterResult!.selectedBrandIds.toList()
           : (state.brandId != null ? [state.brandId!] : null);
@@ -316,6 +339,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         minPrice: minPrice,
         maxPrice: maxPrice,
         categoryId: categoryId,
+        categoryIds: categoryIds,
         brandIds: brandIds,
         attributes: attributes,
         inStock: inStock,
@@ -324,6 +348,8 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         isFlashSale: state.isFlashSale,
         skipFacets: true,
       );
+
+      if (!ref.mounted || seq != _requestSeq) return;
 
       final more = envelope.items;
       if (more.isEmpty) {
@@ -373,22 +399,14 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
     if (hasSubcategories) {
       final nextPath = [...state.categoryPath, category];
-      final nextFilter = _syncFilterCategory(
-        categoryId: category.id,
-        categoryName: category.name,
-        navPath: nextPath,
-      );
-      final count = nextFilter != null
-          ? AppFilterUtils.countActive(nextFilter, state.facets?.priceRange)
-          : 0;
       state = state.copyWith(
         categoryPath: nextPath,
-        selectedLeafCategoryId: () => null,
+        selectedLeafCategoryIds: const <int>{},
         categoryId: () => category.id.toString(),
-        source: state.source == 'all' ? 'all' : 'category_${category.id}',
+        source: state.initialSource == 'all' ? 'all' : 'category_${category.id}',
         title: category.name,
-        filterResult: () => nextFilter,
-        activeFilterCount: count,
+        filterResult: () => null,
+        activeFilterCount: 0,
         initialItems: const [],
         facets: () => null,
         totalCount: () => null,
@@ -397,22 +415,42 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       return;
     }
 
-    // فئة نهائية بدون أبناء: تتبدل حالة اللون من «الكل» إلى الفئة المحددة مع التصفية عليها
-    final nextFilter = _syncFilterCategory(
-      categoryId: category.id,
-      categoryName: category.name,
-      navPath: state.categoryPath,
-    );
-    final count = nextFilter != null
-        ? AppFilterUtils.countActive(nextFilter, state.facets?.priceRange)
-        : 0;
+    // فئة نهائية بدون أبناء: تبديل (تحديد / إلغاء تحديد) لإتاحة اختيار أكثر من فئة على نفس المستوى
+    final nextSelected = Set<int>.from(state.selectedLeafCategoryIds);
+    if (nextSelected.contains(category.id)) {
+      nextSelected.remove(category.id);
+    } else {
+      nextSelected.add(category.id);
+    }
+
+    if (nextSelected.isEmpty) {
+      await onOuterAllCategoriesTap();
+      return;
+    }
+
+    final fallbackParent = state.categoryPath.isNotEmpty
+        ? state.categoryPath.last
+        : null;
+    final String nextCategoryId = nextSelected.length == 1
+        ? nextSelected.first.toString()
+        : (fallbackParent?.id.toString() ?? state.initialCategoryId ?? nextSelected.first.toString());
+    final String baseMultiTitle = fallbackParent?.name ?? state.initialTitle;
+    final String nextTitle = nextSelected.length == 1
+        ? category.name
+        : '$baseMultiTitle (${nextSelected.length})';
+    final String nextSource = state.initialSource == 'all'
+        ? 'all'
+        : (nextSelected.length == 1
+              ? 'category_${nextSelected.first}'
+              : state.initialSource);
+
     state = state.copyWith(
-      selectedLeafCategoryId: () => category.id,
-      categoryId: () => category.id.toString(),
-      source: state.source == 'all' ? 'all' : 'category_${category.id}',
-      title: category.name,
-      filterResult: () => nextFilter,
-      activeFilterCount: count,
+      selectedLeafCategoryIds: nextSelected,
+      categoryId: () => nextCategoryId,
+      source: nextSource,
+      title: nextTitle,
+      filterResult: () => null,
+      activeFilterCount: 0,
       initialItems: const [],
       facets: () => null,
       totalCount: () => null,
@@ -422,25 +460,17 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
   /// الضغط على زر «الكل» في شريط الفئات الخارجي
   Future<void> onOuterAllCategoriesTap() async {
-    if (state.selectedLeafCategoryId == null && state.categoryPath.isEmpty) {
+    if (state.selectedLeafCategoryIds.isEmpty && state.categoryPath.isEmpty) {
       return;
     }
     if (state.categoryPath.isEmpty) {
-      final clearedFilter = _syncFilterCategory(
-        categoryId: null,
-        categoryName: null,
-        navPath: const [],
-      );
-      final count = clearedFilter != null
-          ? AppFilterUtils.countActive(clearedFilter, state.facets?.priceRange)
-          : 0;
       state = state.copyWith(
-        selectedLeafCategoryId: () => null,
-        categoryId: () => null,
-        source: 'all',
-        title: 'منتجاتنا',
-        filterResult: () => clearedFilter,
-        activeFilterCount: count,
+        selectedLeafCategoryIds: const <int>{},
+        categoryId: () => state.initialCategoryId,
+        source: state.initialSource,
+        title: state.initialTitle,
+        filterResult: () => null,
+        activeFilterCount: 0,
         initialItems: const [],
         facets: () => null,
         totalCount: () => null,
@@ -450,21 +480,13 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     }
 
     final parent = state.categoryPath.last;
-    final nextFilter = _syncFilterCategory(
-      categoryId: parent.id,
-      categoryName: parent.name,
-      navPath: state.categoryPath,
-    );
-    final count = nextFilter != null
-        ? AppFilterUtils.countActive(nextFilter, state.facets?.priceRange)
-        : 0;
     state = state.copyWith(
-      selectedLeafCategoryId: () => null,
+      selectedLeafCategoryIds: const <int>{},
       categoryId: () => parent.id.toString(),
-      source: state.source == 'all' ? 'all' : 'category_${parent.id}',
+      source: state.initialSource == 'all' ? 'all' : 'category_${parent.id}',
       title: parent.name,
-      filterResult: () => nextFilter,
-      activeFilterCount: count,
+      filterResult: () => null,
+      activeFilterCount: 0,
       initialItems: const [],
       facets: () => null,
       totalCount: () => null,
@@ -480,22 +502,14 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       state.categoryPath.length - 1,
     );
     if (nextPath.isEmpty) {
-      final clearedFilter = _syncFilterCategory(
-        categoryId: null,
-        categoryName: null,
-        navPath: const [],
-      );
-      final count = clearedFilter != null
-          ? AppFilterUtils.countActive(clearedFilter, state.facets?.priceRange)
-          : 0;
       state = state.copyWith(
         categoryPath: const [],
-        selectedLeafCategoryId: () => null,
-        categoryId: () => null,
-        source: 'all',
-        title: 'منتجاتنا',
-        filterResult: () => clearedFilter,
-        activeFilterCount: count,
+        selectedLeafCategoryIds: const <int>{},
+        categoryId: () => state.initialCategoryId,
+        source: state.initialSource,
+        title: state.initialTitle,
+        filterResult: () => null,
+        activeFilterCount: 0,
         initialItems: const [],
         facets: () => null,
         totalCount: () => null,
@@ -505,52 +519,19 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     }
 
     final parent = nextPath.last;
-    final nextFilter = _syncFilterCategory(
-      categoryId: parent.id,
-      categoryName: parent.name,
-      navPath: nextPath,
-    );
-    final count = nextFilter != null
-        ? AppFilterUtils.countActive(nextFilter, state.facets?.priceRange)
-        : 0;
     state = state.copyWith(
       categoryPath: nextPath,
-      selectedLeafCategoryId: () => null,
+      selectedLeafCategoryIds: const <int>{},
       categoryId: () => parent.id.toString(),
-      source: state.source == 'all' ? 'all' : 'category_${parent.id}',
+      source: state.initialSource == 'all' ? 'all' : 'category_${parent.id}',
       title: parent.name,
-      filterResult: () => nextFilter,
-      activeFilterCount: count,
+      filterResult: () => null,
+      activeFilterCount: 0,
       initialItems: const [],
       facets: () => null,
       totalCount: () => null,
     );
     await refreshList(showSkeleton: true);
-  }
-
-  AppFilterResult? _syncFilterCategory({
-    required int? categoryId,
-    required String? categoryName,
-    required List<CategoryFacetItem> navPath,
-  }) {
-    final existing = state.filterResult;
-    final priceFacet = state.facets?.priceRange;
-    final defaultRange = priceFacet != null
-        ? RangeValues(priceFacet.min, priceFacet.max)
-        : const RangeValues(0, 10000);
-    if (existing == null && categoryId == null && navPath.isEmpty) {
-      return null;
-    }
-    final base =
-        existing ?? AppFilterResult(priceRange: defaultRange);
-    return base.copyWith(
-      selectedCategories: categoryId != null ? {categoryId} : const <int>{},
-      selectedCategoryNames:
-          (categoryId != null && categoryName != null)
-              ? {categoryId: categoryName}
-              : const <int, String>{},
-      categoryNavigationPath: navPath,
-    );
   }
 
   /// تغيير ترتيب العناصر
@@ -563,62 +544,32 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     }
   }
 
-  /// تطبيق فلاتر البحث والأسعار ومزامنة شريط الفئات الخارجي مع الـ Bottom Sheet
+  /// تطبيق فلاتر البحث والأسعار دون تغيير تبويب الفئة النشط على الشاشة
   void setFilter(AppFilterResult? filter) {
-    final count = filter != null
-        ? AppFilterUtils.countActive(filter, state.facets?.priceRange)
+    final normalizedFilter = filter?.copyWith(
+      selectedCategories: const <int>{},
+      selectedCategoryNames: const <int, String>{},
+      categoryNavigationPath: const <CategoryFacetItem>[],
+    );
+    final count = normalizedFilter != null
+        ? AppFilterUtils.countActive(normalizedFilter, state.facets?.priceRange)
         : 0;
-    final selectedCats = filter?.selectedCategories ?? const <int>{};
-    final navPath = filter?.categoryNavigationPath ?? const <CategoryFacetItem>[];
-
-    List<CategoryFacetItem> nextPath = state.categoryPath;
-    int? nextLeafId = state.selectedLeafCategoryId;
-    String? nextCategoryId = state.categoryId;
-    String nextTitle = state.title;
-
-    if (selectedCats.isEmpty) {
-      nextPath = navPath;
-      nextLeafId = null;
-      if (state.source == 'all') {
-        nextCategoryId = navPath.isNotEmpty ? navPath.last.id.toString() : null;
-        nextTitle = navPath.isNotEmpty ? navPath.last.name : 'منتجاتنا';
-      }
-    } else {
-      final selId = selectedCats.first;
-      nextCategoryId = selId.toString();
-      nextTitle = filter?.selectedCategoryNames[selId] ?? state.title;
-      if (navPath.isNotEmpty && navPath.last.id == selId) {
-        nextPath = navPath;
-        nextLeafId = null;
-      } else {
-        nextPath = navPath;
-        nextLeafId = selId;
-      }
-    }
 
     state = state.copyWith(
-      filterResult: () => filter,
+      filterResult: () => normalizedFilter,
       activeFilterCount: count,
-      categoryPath: nextPath,
-      selectedLeafCategoryId: () => nextLeafId,
-      categoryId: () => nextCategoryId,
-      title: nextTitle,
     );
     _applySortAndFilter();
-    if (state.initialItems.isEmpty || filter != null) {
+    if (state.initialItems.isEmpty || normalizedFilter != null) {
       refreshList(showSkeleton: true);
     }
   }
 
-  /// إعادة تعيين الفلاتر
+  /// إعادة تعيين فلاتر الورقة مع الإبقاء على الفئة النشطة في الشريط العلوي
   void clearFilters() {
     state = state.copyWith(
       filterResult: () => null,
       activeFilterCount: 0,
-      categoryPath: const [],
-      selectedLeafCategoryId: () => null,
-      categoryId: () => state.source == 'all' ? null : state.categoryId,
-      title: state.source == 'all' ? 'منتجاتنا' : state.title,
     );
     _applySortAndFilter();
     if (state.initialItems.isEmpty) {
@@ -1070,10 +1021,14 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       final stableKey = state.stableVariantKey;
 
       final effectivePrice = state.price;
+      final selectedOptionImg = state.selectedOptionImageUrl;
       final effectiveItem = current.copyWith(
         price: effectivePrice,
         stockText: state.stockText,
         stockQty: state.selectedVariation?.stockQty ?? current.stockQty,
+        imageUrl: (selectedOptionImg != null && selectedOptionImg.isNotEmpty)
+            ? selectedOptionImg
+            : current.imageUrl,
       );
 
       final added = ref
@@ -1134,10 +1089,14 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
     final variantText = AppProductUtils.joinInline(state.selectedOptionChips);
     final stableKey = state.stableVariantKey;
     final effectivePrice = state.price;
+    final selectedOptionImg = state.selectedOptionImageUrl;
     final effectiveItem = current.copyWith(
       price: effectivePrice,
       stockText: state.stockText,
       stockQty: state.selectedVariation?.stockQty ?? current.stockQty,
+      imageUrl: (selectedOptionImg != null && selectedOptionImg.isNotEmpty)
+          ? selectedOptionImg
+          : current.imageUrl,
     );
 
     final added = ref
@@ -1357,17 +1316,6 @@ class FlashSaleNotifier extends Notifier<FlashSaleState> {
         builder: (_) => AppFilterSheet(
           initial: state.filterResult,
           facets: state.facets,
-          onLoadCategories: (parentId) => AppFilterUtils.loadCategoryLevel(
-            _repo,
-            parentId,
-            facetCounts: state.facets?.categories,
-          ),
-          onResolveCategoryAncestors: (categoryId) =>
-              AppFilterUtils.loadCategoryAncestors(
-                _repo,
-                categoryId,
-                facetCounts: state.facets?.categories,
-              ),
           onLoadBrands: (query) =>
               AppFilterUtils.loadBrands(_repo, search: query),
           onLoadFacets: (categoryId) async {

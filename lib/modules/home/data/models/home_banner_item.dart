@@ -34,6 +34,13 @@ class HomeBannerItem {
 
   int orderForPlacement(String placement) => placementOrders[placement] ?? 0;
 
+  /// هل يرتبط البانر بحدث انتقال فعلي (منتج أو فئة)؟
+  bool get hasAction {
+    final value = linkValue?.trim() ?? '';
+    return value.isNotEmpty &&
+        (linkType == 'product' || linkType == 'category');
+  }
+
   /// تحويل مسار الصورة ليتوافق مع عنوان الخادم الحقيقي للهاتف أو المحاكي
   static String resolveImageUrl(String? raw) =>
       AppImageUrlUtils.resolveImageUrl(raw);

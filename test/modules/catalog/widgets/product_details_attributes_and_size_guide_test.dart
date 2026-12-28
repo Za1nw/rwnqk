@@ -57,9 +57,7 @@ void main() {
     id: '3',
     name: 'Material',
     type: ProductAttributeType.text,
-    options: [
-      ProductAttributeOption(id: '11', label: 'قطن'),
-    ],
+    options: [ProductAttributeOption(id: '11', label: 'قطن')],
   );
 
   const variations = [
@@ -246,156 +244,161 @@ void main() {
     expect(updated.images.first, 'https://example.com/navy.jpg');
   });
 
-  testWidgets('Size Guide button shows only when size group + valid size guide exist, and opens sheet at 320px RTL',
-      (tester) async {
-    final guide = ProductSizeGuide.tryParse('M: 82 سم | XL: 94 سم');
-    await tester.binding.setSurfaceSize(const Size(320, 780));
+  testWidgets(
+    'Size Guide button shows only when size group + valid size guide exist, and opens sheet at 320px RTL',
+    (tester) async {
+      final guide = ProductSizeGuide.tryParse('M: 82 سم | XL: 94 سم');
+      await tester.binding.setSurfaceSize(const Size(320, 780));
 
-    // 1. Has Size group + valid guide -> button appears & opens sheet
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Scaffold(
-            body: Builder(
-              builder: (context) => ProductAttributeSelector(
-                groups: const [colorGroup, sizeGroup, materialGroup],
-                selectedAttributes: const {'1': '5', '2': '7', '3': '11'},
-                hasSizeGuide: true,
-                onSizeGuideTap: () => ProductSizeGuideSheet.show(
-                  context,
-                  sizeGuide: guide,
-                  currentSelectedSize: 'M',
+      // 1. Has Size group + valid guide -> button appears & opens sheet
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: Builder(
+                builder: (context) => ProductAttributeSelector(
+                  groups: const [colorGroup, sizeGroup, materialGroup],
+                  selectedAttributes: const {'1': '5', '2': '7', '3': '11'},
+                  hasSizeGuide: true,
+                  onSizeGuideTap: () => ProductSizeGuideSheet.show(
+                    context,
+                    sizeGuide: guide,
+                    currentSelectedSize: 'M',
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.straighten_rounded), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      );
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.straighten_rounded), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byIcon(Icons.straighten_rounded));
-    await tester.pumpAndSettle();
-    expect(find.byType(ProductSizeGuideSheet), findsOneWidget);
-    expect(find.text('82 سم'), findsOneWidget);
-    await tester.tap(find.text('إغلاق الدليل'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.straighten_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProductSizeGuideSheet), findsOneWidget);
+      expect(find.text('82 سم'), findsOneWidget);
+      await tester.tap(find.text('إغلاق الدليل'));
+      await tester.pumpAndSettle();
 
-    // 2. Has Size group + NO guide -> button hidden
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Scaffold(
-            body: ProductAttributeSelector(
-              groups: [colorGroup, sizeGroup],
-              selectedAttributes: {'1': '5', '2': '7'},
-              hasSizeGuide: false,
+      // 2. Has Size group + NO guide -> button hidden
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: ProductAttributeSelector(
+                groups: [colorGroup, sizeGroup],
+                selectedAttributes: {'1': '5', '2': '7'},
+                hasSizeGuide: false,
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    expect(find.byIcon(Icons.straighten_rounded), findsNothing);
+      );
+      await tester.pump();
+      expect(find.byIcon(Icons.straighten_rounded), findsNothing);
 
-    // 3. NO Size group (only Color & Material) even if hasSizeGuide=true -> button hidden
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Scaffold(
-            body: ProductAttributeSelector(
-              groups: const [colorGroup, materialGroup],
-              selectedAttributes: const {'1': '5', '3': '11'},
-              hasSizeGuide: true,
-              onSizeGuideTap: () {},
+      // 3. NO Size group (only Color & Material) even if hasSizeGuide=true -> button hidden
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: ProductAttributeSelector(
+                groups: const [colorGroup, materialGroup],
+                selectedAttributes: const {'1': '5', '3': '11'},
+                hasSizeGuide: true,
+                onSizeGuideTap: () {},
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    expect(find.byIcon(Icons.straighten_rounded), findsNothing);
-    expect(tester.takeException(), isNull);
-    await tester.binding.setSurfaceSize(null);
-  });
+      );
+      await tester.pump();
+      expect(find.byIcon(Icons.straighten_rounded), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.binding.setSurfaceSize(null);
+    },
+  );
 
-  testWidgets('Out-of-stock options are disabled in ProductAttributeSelector and rejected in selectAttribute',
-      (tester) async {
-    final product = HomeProductItem(
-      id: '52',
-      title: 'بنطال تشينو',
-      imageUrl: '',
-      price: 14000,
-      hasVariation: true,
-      variations: variations,
-      attributeGroups: const [colorGroup, sizeGroup, materialGroup],
-    );
+  testWidgets(
+    'Out-of-stock options are disabled in ProductAttributeSelector and rejected in selectAttribute',
+    (tester) async {
+      final product = HomeProductItem(
+        id: '52',
+        title: 'بنطال تشينو',
+        imageUrl: '',
+        price: 14000,
+        hasVariation: true,
+        variations: variations,
+        attributeGroups: const [colorGroup, sizeGroup, materialGroup],
+      );
 
-    final container = ProviderContainer(
-      overrides: [
-        productDetailsFamily('52').overrideWith(
-          () => _TestProductDetailsNotifier(
-            '52',
-            ProductDetailsState(
-              product: product,
-              attributeGroups: const [colorGroup, sizeGroup, materialGroup],
-              selectedAttributes: const {'1': '5', '2': '7', '3': '11'},
-              selectedColorId: '5',
-              selectedSize: 'M',
+      final container = ProviderContainer(
+        overrides: [
+          productDetailsFamily('52').overrideWith(
+            () => _TestProductDetailsNotifier(
+              '52',
+              ProductDetailsState(
+                product: product,
+                attributeGroups: const [colorGroup, sizeGroup, materialGroup],
+                selectedAttributes: const {'1': '5', '2': '7', '3': '11'},
+                selectedColorId: '5',
+                selectedSize: 'M',
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(productDetailsFamily('52').notifier);
+
+      // L (id '8') has stockQty: 0 for Black (id '5') -> selectAttribute must ignore it
+      notifier.selectAttribute('2', '8');
+      final afterAttempt = container.read(productDetailsFamily('52'));
+      expect(afterAttempt.selectedAttributes['2'], '7');
+      expect(afterAttempt.selectedSize, 'M');
+
+      String? tappedOptionId;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: ProductAttributeSelector(
+                groups: const [colorGroup, sizeGroup],
+                selectedAttributes: const {'1': '5', '2': '7'},
+                isOptionCompatible: (groupId, optionId) =>
+                    !(groupId == '2' && optionId == '9'),
+                isOptionInStock: (groupId, optionId) =>
+                    !(groupId == '2' && optionId == '8'),
+                onSelect: (_, optionId) {
+                  tappedOptionId = optionId;
+                },
+              ),
             ),
           ),
         ),
-      ],
-    );
-    addTearDown(container.dispose);
+      );
+      await tester.pump();
 
-    final notifier = container.read(productDetailsFamily('52').notifier);
+      // Tapping out-of-stock 'L' must not trigger onOptionSelected
+      await tester.tap(find.text('L'));
+      await tester.pump();
+      expect(tappedOptionId, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-    // L (id '8') has stockQty: 0 for Black (id '5') -> selectAttribute must ignore it
-    notifier.selectAttribute('2', '8');
-    final afterAttempt = container.read(productDetailsFamily('52'));
-    expect(afterAttempt.selectedAttributes['2'], '7');
-    expect(afterAttempt.selectedSize, 'M');
-
-    String? tappedOptionId;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Scaffold(
-            body: ProductAttributeSelector(
-              groups: const [colorGroup, sizeGroup],
-              selectedAttributes: const {'1': '5', '2': '7'},
-              isOptionCompatible: (groupId, optionId) =>
-                  !(groupId == '2' && optionId == '9'),
-              isOptionInStock: (groupId, optionId) =>
-                  !(groupId == '2' && optionId == '8'),
-              onSelect: (_, optionId) {
-                tappedOptionId = optionId;
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-
-    // Tapping out-of-stock 'L' must not trigger onOptionSelected
-    await tester.tap(find.text('L'));
-    await tester.pump();
-    expect(tappedOptionId, isNull);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('ProductSpecificationsCard renders HTML rich text, lists, and tables at 320px RTL without overflow',
-      (tester) async {
-    await tester.binding.setSurfaceSize(const Size(320, 780));
-    const htmlDescription = '''
+  testWidgets(
+    'ProductSpecificationsCard renders HTML rich text, lists, and tables at 320px RTL without overflow',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 780));
+      const htmlDescription = '''
       <h2>مواصفات الساعة</h2>
       <p>ساعة <strong>فاخرة</strong> <span style="color: #FF0000">مقاومة للماء</span>.</p>
       <ul>
@@ -408,48 +411,55 @@ void main() {
       </table>
     ''';
 
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Scaffold(
-            body: SingleChildScrollView(
-              child: ProductSpecificationsCard(description: htmlDescription),
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: ProductSpecificationsCard(description: htmlDescription),
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byType(Table), findsOneWidget);
-    expect(find.text('مواصفات الساعة', findRichText: true), findsOneWidget);
-    expect(find.textContaining('فاخرة', findRichText: true), findsOneWidget);
-    expect(find.textContaining('الهيكل: ستانلس ستيل', findRichText: true), findsOneWidget);
-    expect(find.text('القطر', findRichText: true), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      expect(find.byType(Table), findsNothing);
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(Table), findsOneWidget);
+      expect(find.text('مواصفات الساعة', findRichText: true), findsOneWidget);
+      expect(find.textContaining('فاخرة', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('الهيكل: ستانلس ستيل', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.text('القطر', findRichText: true), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
-    // Also verify plain-text fallback continues to work cleanly
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Scaffold(
-            body: ProductSpecificationsCard(
-              description: 'الخامة: قطن صافي\n• قصة مريحة',
+      // Also verify plain-text fallback continues to work cleanly
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: ProductSpecificationsCard(
+                description: 'الخامة: قطن صافي\n• قصة مريحة',
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
-    expect(find.text('الخامة'), findsOneWidget);
-    expect(find.text('قطن صافي'), findsOneWidget);
-    expect(find.text('قصة مريحة'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      );
+      await tester.pump();
+      expect(find.text('الخامة'), findsOneWidget);
+      expect(find.text('قطن صافي'), findsOneWidget);
+      expect(find.text('قصة مريحة'), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
-    await tester.binding.setSurfaceSize(null);
-  });
+      await tester.binding.setSurfaceSize(null);
+    },
+  );
 
   test('Fixed discount subtracts exact amount and formats badge as currency instead of percent', () {
     final fixedJeans = HomeProductItem.fromMap({
@@ -487,61 +497,66 @@ void main() {
     expect(percentProduct.discountBadgeText, '-10%');
   });
 
-  testWidgets('Out-of-stock product shows red status and blocks Add to Cart in Wishlist and ProductDetails',
-      (tester) async {
-    final outOfStockWatch = HomeProductItem.fromMap({
-      'id': 88,
-      'name': 'ساعة رجالية كلاسيكية بميناء فاخر وسوار جلد طبيعي',
-      'price': 98000,
-      'stock_qty': 0,
-      'stockText': 'غير متوفر',
-      'imageUrl': '',
-    });
+  testWidgets(
+    'Out-of-stock product shows red status and blocks Add to Cart in Wishlist and ProductDetails',
+    (tester) async {
+      final outOfStockWatch = HomeProductItem.fromMap({
+        'id': 88,
+        'name': 'ساعة رجالية كلاسيكية بميناء فاخر وسوار جلد طبيعي',
+        'price': 98000,
+        'stock_qty': 0,
+        'stockText': 'غير متوفر',
+        'imageUrl': '',
+      });
 
-    expect(outOfStockWatch.isOutOfStock, isTrue);
-    expect(ProductDetailsState(product: outOfStockWatch).isOutOfStock, isTrue);
+      expect(outOfStockWatch.isOutOfStock, isTrue);
+      expect(
+        ProductDetailsState(product: outOfStockWatch).isOutOfStock,
+        isTrue,
+      );
 
-    bool addTapped = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: Scaffold(
-            body: Column(
-              children: [
-                const ProductDetailsHeaderInfo(
-                  title: 'ساعة رجالية كلاسيكية',
-                  description: '',
-                  priceText: '98,000 ر.ي',
-                  infoText: 'غير متوفر',
-                  titleSize: 16,
-                  priceSize: 18,
-                  descSize: 12,
-                  rowGap: 8,
-                  isWide: false,
-                ),
-                WishlistItemTile(
-                  item: outOfStockWatch,
-                  onTap: () {},
-                  onRemove: () {},
-                  onAddToCart: () => addTapped = true,
-                ),
-              ],
+      bool addTapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: Scaffold(
+              body: Column(
+                children: [
+                  const ProductDetailsHeaderInfo(
+                    title: 'ساعة رجالية كلاسيكية',
+                    description: '',
+                    priceText: '98,000 ر.ي',
+                    infoText: 'غير متوفر',
+                    titleSize: 16,
+                    priceSize: 18,
+                    descSize: 12,
+                    rowGap: 8,
+                    isWide: false,
+                  ),
+                  WishlistItemTile(
+                    item: outOfStockWatch,
+                    onTap: () {},
+                    onRemove: () {},
+                    onAddToCart: () => addTapped = true,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    expect(find.text('غير متوفر'), findsNWidgets(3));
-    expect(find.text('متوفر في المخزون'), findsNothing);
+      expect(find.text('غير متوفر'), findsNWidgets(3));
+      expect(find.text('متوفر في المخزون'), findsNothing);
 
-    await tester.tap(find.byType(WishlistItemTile));
-    // Tapping the disabled 'غير متوفر' button inside WishlistItemTile must not trigger onAddToCart
-    await tester.tap(find.text('غير متوفر').last);
-    await tester.pump();
-    expect(addTapped, isFalse);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.tap(find.byType(WishlistItemTile));
+      // Tapping the disabled 'غير متوفر' button inside WishlistItemTile must not trigger onAddToCart
+      await tester.tap(find.text('غير متوفر').last);
+      await tester.pump();
+      expect(addTapped, isFalse);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

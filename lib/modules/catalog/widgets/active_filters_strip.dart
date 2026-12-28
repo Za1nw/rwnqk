@@ -205,10 +205,15 @@ class ActiveFiltersStrip extends StatelessWidget {
           for (final v in group.values) v.id: v.name,
       };
       for (final valId in entry.value) {
-        final valName = valById[valId] ?? '#$valId';
+        final resolvedFromFacets = valById[valId];
+        final label = resolvedFromFacets != null
+            ? (group != null
+                  ? '${group.name}: $resolvedFromFacets'
+                  : resolvedFromFacets)
+            : (filter.selectedAttributeNames[valId] ?? '#$valId');
         chips.add(
           _StripChipData(
-            label: group != null ? '${group.name}: $valName' : valName,
+            label: label,
             onRemove: () {
               final nextMap = <int, Set<int>>{};
               for (final e in filter.selectedAttributes.entries) {
@@ -218,7 +223,15 @@ class ActiveFiltersStrip extends StatelessWidget {
               if (nextMap[entry.key]?.isEmpty ?? false) {
                 nextMap.remove(entry.key);
               }
-              _applyOrClear(filter.copyWith(selectedAttributes: nextMap));
+              final nextAttrNames = Map<int, String>.from(
+                filter.selectedAttributeNames,
+              )..remove(valId);
+              _applyOrClear(
+                filter.copyWith(
+                  selectedAttributes: nextMap,
+                  selectedAttributeNames: nextAttrNames,
+                ),
+              );
             },
           ),
         );
@@ -280,12 +293,10 @@ class ActiveFiltersStrip extends StatelessWidget {
         (next.priceRange.start > minBound + 0.01 ||
             next.priceRange.end < maxBound - 0.01);
 
-    final stillActive = next.selectedCategories.isNotEmpty ||
-        next.selectedBrandIds.isNotEmpty ||
+    final stillActive = next.selectedBrandIds.isNotEmpty ||
         next.selectedAttributes.values.any((s) => s.isNotEmpty) ||
         next.inStockOnly ||
         next.discountOnly ||
-        next.sort != FilterSort.popular ||
         hasPrice;
 
     if (!stillActive) {

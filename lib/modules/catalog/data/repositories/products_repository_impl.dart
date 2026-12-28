@@ -101,6 +101,7 @@ class ProductsRepositoryImpl implements IProductsRepository {
     double? minPrice,
     double? maxPrice,
     String? categoryId,
+    List<int>? categoryIds,
     List<int>? brandIds,
     Map<int, List<int>>? attributes,
     bool? inStock,
@@ -122,6 +123,7 @@ class ProductsRepositoryImpl implements IProductsRepository {
         minPrice: minPrice,
         maxPrice: maxPrice,
         categoryId: categoryId,
+        categoryIds: categoryIds,
         brandIds: brandIds,
         attributes: attributes,
         inStock: inStock,
@@ -144,6 +146,7 @@ class ProductsRepositoryImpl implements IProductsRepository {
       minPrice: minPrice,
       maxPrice: maxPrice,
       categoryId: categoryId,
+      categoryIds: categoryIds,
       brandIds: brandIds,
       attributes: attributes,
       inStock: inStock,
@@ -164,7 +167,11 @@ class ProductsRepositoryImpl implements IProductsRepository {
         'sort': sort.name,
         'min_price': ?minPrice,
         'max_price': ?maxPrice,
-        if (categoryId != null && categoryId.isNotEmpty)
+        if (categoryIds != null && categoryIds.length > 1)
+          'category_ids': categoryIds
+        else if (categoryIds != null && categoryIds.length == 1)
+          'category_id': categoryIds.first.toString()
+        else if (categoryId != null && categoryId.isNotEmpty)
           'category_id': categoryId,
         if (brandIds != null && brandIds.isNotEmpty) 'brand_ids': brandIds,
         if (attributes != null && attributes.isNotEmpty)

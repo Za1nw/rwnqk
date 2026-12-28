@@ -292,19 +292,11 @@ class RawnaqkToastCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: visual.borderColor, width: 1.2),
             boxShadow: [
-              // ظل ناعم عميق
+              // ظل ناعم عميق بدون هالة لونية
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.55 : 0.08),
-                blurRadius: 22,
-                offset: const Offset(0, 10),
-              ),
-              // هالة مضيئة بلون الإشعار
-              BoxShadow(
-                color: visual.accentColor.withValues(
-                  alpha: isDark ? 0.22 : 0.08,
-                ),
-                blurRadius: 14,
-                offset: const Offset(0, 3),
+                color: Colors.black.withValues(alpha: isDark ? 0.42 : 0.10),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
               ),
             ],
           ),
@@ -376,28 +368,15 @@ class RawnaqkToastCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (title != null && title!.trim().isNotEmpty) ...[
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    title!,
-                                    style: AppTextTheme.cairo(
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: visual.titleColor,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                                if (type == RawnaqkToastType.success) ...[
-                                  const SizedBox(width: 4),
-                                  const Text(
-                                    '👑',
-                                    style: TextStyle(fontSize: 11),
-                                  ),
-                                ],
-                              ],
+                            Text(
+                              title!,
+                              style: AppTextTheme.cairo(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: visual.titleColor,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(height: 2),
                           ],
@@ -463,7 +442,9 @@ class RawnaqkToastCard extends StatelessWidget {
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: visual.messageColor.withValues(alpha: 0.06),
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : visual.messageColor.withValues(alpha: 0.06),
                         ),
                         child: Icon(
                           Icons.close_rounded,
@@ -489,92 +470,68 @@ class RawnaqkToastCard extends StatelessWidget {
   }
 
   _ToastVisualTokens _resolveVisualTokens(BuildContext context, bool isDark) {
+    final cardBg = isDark ? DarkColors.popover : LightColors.background;
+    final titleColor = isDark ? DarkColors.foreground : LightColors.foreground;
+    final messageColor = context.mutedForeground;
+
     switch (type) {
       case RawnaqkToastType.success:
-        final accent = isDark
-            ? const Color(0xFF75D6A5)
-            : const Color(0xFF176B45);
-        return _ToastVisualTokens(
-          accentColor: accent,
-          iconColor: isDark ? AppColors.gold : accent,
-          borderColor: isDark
-              ? AppColors.gold.withValues(alpha: 0.35)
-              : accent.withValues(alpha: 0.25),
-          cardBackground: isDark
-              ? const Color(0xFF22121E)
-              : const Color(0xFFFFFFFF),
-          titleColor: isDark ? AppColors.pearlWhite : const Color(0xFF1B0713),
-          messageColor: isDark
-              ? AppColors.textSecondaryDark
-              : AppColors.textSecondaryLight,
-          icon: Icons.verified_rounded,
-        );
-
-      case RawnaqkToastType.error:
-        final accent = isDark
-            ? const Color(0xFFFFB4AB)
-            : const Color(0xFFB42318);
+        final accent = context.success;
         return _ToastVisualTokens(
           accentColor: accent,
           iconColor: accent,
-          borderColor: accent.withValues(alpha: isDark ? 0.45 : 0.30),
-          cardBackground: isDark
-              ? const Color(0xFF261019)
-              : const Color(0xFFFFF9FA),
-          titleColor: isDark ? AppColors.pearlWhite : const Color(0xFF900B1B),
-          messageColor: isDark
-              ? AppColors.textSecondaryDark
-              : AppColors.textSecondaryLight,
+          borderColor: accent.withValues(alpha: isDark ? 0.36 : 0.25),
+          cardBackground: cardBg,
+          titleColor: titleColor,
+          messageColor: messageColor,
+          icon: Icons.check_circle_outline_rounded,
+        );
+
+      case RawnaqkToastType.error:
+        final accent = context.destructive;
+        return _ToastVisualTokens(
+          accentColor: accent,
+          iconColor: accent,
+          borderColor: accent.withValues(alpha: isDark ? 0.38 : 0.30),
+          cardBackground: isDark ? cardBg : const Color(0xFFFFF9FA),
+          titleColor: isDark ? titleColor : const Color(0xFF900B1B),
+          messageColor: messageColor,
           icon: Icons.error_outline_rounded,
         );
 
       case RawnaqkToastType.warning:
-        final accent = isDark
-            ? const Color(0xFFFFD454)
-            : const Color(0xFFB57400);
+        final accent = context.warning;
         return _ToastVisualTokens(
           accentColor: accent,
-          iconColor: isDark ? AppColors.gold : accent,
-          borderColor: accent.withValues(alpha: isDark ? 0.45 : 0.30),
-          cardBackground: isDark
-              ? const Color(0xFF241416)
-              : const Color(0xFFFFFDF8),
-          titleColor: isDark ? AppColors.pearlWhite : const Color(0xFF7A4A00),
-          messageColor: isDark
-              ? AppColors.textSecondaryDark
-              : AppColors.textSecondaryLight,
+          iconColor: accent,
+          borderColor: accent.withValues(alpha: isDark ? 0.38 : 0.30),
+          cardBackground: isDark ? cardBg : const Color(0xFFFFFDF8),
+          titleColor: isDark ? titleColor : LightColors.warning,
+          messageColor: messageColor,
           icon: Icons.warning_amber_rounded,
         );
 
       case RawnaqkToastType.info:
-        final accent = isDark ? AppColors.gold : AppColors.burgundy;
+        final accent = context.primary;
         return _ToastVisualTokens(
           accentColor: accent,
           iconColor: accent,
-          borderColor: accent.withValues(alpha: isDark ? 0.40 : 0.22),
-          cardBackground: isDark
-              ? const Color(0xFF22111E)
-              : const Color(0xFFFFFFFF),
-          titleColor: isDark ? AppColors.pearlWhite : AppColors.burgundy,
-          messageColor: isDark
-              ? AppColors.textSecondaryDark
-              : AppColors.textSecondaryLight,
-          icon: Icons.auto_awesome_rounded,
+          borderColor: accent.withValues(alpha: isDark ? 0.34 : 0.22),
+          cardBackground: cardBg,
+          titleColor: isDark ? titleColor : LightColors.primary,
+          messageColor: messageColor,
+          icon: Icons.info_outline_rounded,
         );
 
       case RawnaqkToastType.copied:
-        final accent = AppColors.gold;
+        final accent = isDark ? DarkColors.primary : AppColors.gold;
         return _ToastVisualTokens(
           accentColor: accent,
           iconColor: accent,
-          borderColor: accent.withValues(alpha: isDark ? 0.45 : 0.35),
-          cardBackground: isDark
-              ? const Color(0xFF23141B)
-              : const Color(0xFFFFFFFF),
-          titleColor: isDark ? AppColors.pearlWhite : const Color(0xFF26141E),
-          messageColor: isDark
-              ? AppColors.textSecondaryDark
-              : AppColors.textSecondaryLight,
+          borderColor: accent.withValues(alpha: isDark ? 0.38 : 0.35),
+          cardBackground: cardBg,
+          titleColor: titleColor,
+          messageColor: messageColor,
           icon: Icons.content_copy_rounded,
         );
     }
@@ -630,8 +587,8 @@ class RawnaqkPillToastCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = accentColor ?? (isDark ? AppColors.gold : AppColors.burgundy);
+    final isDark = context.isDark;
+    final color = accentColor ?? context.primary;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -639,15 +596,15 @@ class RawnaqkPillToastCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF24111F) : const Color(0xFFFFFFFF),
+            color: isDark ? DarkColors.popover : LightColors.background,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: color.withValues(alpha: isDark ? 0.40 : 0.28),
+              color: color.withValues(alpha: isDark ? 0.34 : 0.28),
               width: 1.2,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: isDark ? 0.50 : 0.09),
+                color: Colors.black.withValues(alpha: isDark ? 0.40 : 0.09),
                 blurRadius: 18,
                 offset: const Offset(0, 6),
               ),
@@ -672,9 +629,7 @@ class RawnaqkPillToastCard extends StatelessWidget {
                   style: AppTextTheme.cairo(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: isDark
-                        ? AppColors.pearlWhite
-                        : const Color(0xFF26141E),
+                    color: context.foreground,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

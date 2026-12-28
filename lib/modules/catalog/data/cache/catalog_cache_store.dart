@@ -67,6 +67,7 @@ class CatalogCacheStore {
     double? minPrice,
     double? maxPrice,
     String? categoryId,
+    List<int>? categoryIds,
     List<int>? brandIds,
     Map<int, List<int>>? attributes,
     bool? inStock,
@@ -78,6 +79,9 @@ class CatalogCacheStore {
     bool? isFlashSale,
     String? categoryFacetsMode,
   }) {
+    final sortedCategories = categoryIds == null
+        ? const <int>[]
+        : (List<int>.from(categoryIds)..sort());
     final sortedBrands = brandIds == null ? const <int>[] : (List<int>.from(brandIds)..sort());
     final attrParts = <String>[];
     if (attributes != null && attributes.isNotEmpty) {
@@ -95,6 +99,7 @@ class CatalogCacheStore {
       'minp:${minPrice ?? ""}',
       'maxp:${maxPrice ?? ""}',
       'cat:${categoryId ?? ""}',
+      'cats:${sortedCategories.join(",")}',
       'br:${sortedBrands.join(",")}',
       'at:${attrParts.join(";")}',
       'stk:${inStock ?? ""}',

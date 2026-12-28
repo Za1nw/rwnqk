@@ -642,4 +642,13 @@ abstract final class Tk {
   static const dateMonthOctober = 'date.month.october';
   static const dateMonthNovember = 'date.month.november';
   static const dateMonthDecember = 'date.month.december';
+  static const cartInterGovernorateNotice = 'cart.inter_governorate_notice';
+  static const cartCustomCoordCodDisabled =
+      'cart.custom_coordination_cod_disabled';
+  static const ordersCarrierCardTitle = 'orders.carrier.title';
+  static const ordersCarrierNameLabel = 'orders.carrier.name';
+  static const ordersCarrierPhoneLabel = 'orders.carrier.phone';
+  static const ordersCarrierTrackingLabel = 'orders.carrier.tracking';
+  static const ordersCarrierCallButton = 'orders.carrier.call';
+  static const ordersCarrierNotesLabel = 'orders.carrier.notes';
 }

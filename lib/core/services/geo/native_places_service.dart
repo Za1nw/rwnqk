@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 
 class NativePlaceSuggestion {
   final String title;
@@ -36,12 +37,17 @@ class NativePlacesService {
 
   Future<List<NativePlaceSuggestion>> searchPlaces(String query) async {
     final trimmed = query.trim();
-    if (trimmed.length < 2) return const [];
+    final rc = FirebaseRemoteConfigService.instance.current;
+    if (trimmed.length < rc.placesMinQueryChars) return const [];
 
     try {
       final rawList = await _channel.invokeMethod<List<dynamic>>(
         'searchPlaces',
-        {'query': trimmed},
+        {
+          'query': trimmed,
+          'usePaidPlaces': rc.placesPaidSdkEnabled,
+          'countries': rc.placesAllowedCountries,
+        },
       );
       if (rawList == null) return const [];
 
@@ -67,12 +73,14 @@ class NativePlacesService {
     required String placeId,
     String? fallbackQuery,
   }) async {
+    final rc = FirebaseRemoteConfigService.instance.current;
     try {
       final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
         'getPlaceDetails',
         {
           'placeId': placeId.trim(),
           'fallbackQuery': fallbackQuery?.trim() ?? '',
+          'usePaidPlaces': rc.placesPaidSdkEnabled,
         },
       );
       if (raw == null) return null;

@@ -31,7 +31,10 @@ class ProductsListingState {
     this.facets,
     this.totalCount,
     this.categoryPath = const [],
-    this.selectedLeafCategoryId,
+    this.selectedLeafCategoryIds = const <int>{},
+    this.initialCategoryId,
+    this.initialTitle = 'المنتجات',
+    this.initialSource = 'generic',
   });
 
   final List<HomeProductItem> items;
@@ -57,7 +60,13 @@ class ProductsListingState {
   final FilterFacets? facets;
   final int? totalCount;
   final List<CategoryFacetItem> categoryPath;
-  final int? selectedLeafCategoryId;
+  final Set<int> selectedLeafCategoryIds;
+  int? get selectedLeafCategoryId => selectedLeafCategoryIds.isNotEmpty
+      ? selectedLeafCategoryIds.first
+      : null;
+  final String? initialCategoryId;
+  final String initialTitle;
+  final String initialSource;
 
   factory ProductsListingState.initial() {
     return const ProductsListingState(
@@ -84,7 +93,10 @@ class ProductsListingState {
       facets: null,
       totalCount: null,
       categoryPath: <CategoryFacetItem>[],
-      selectedLeafCategoryId: null,
+      selectedLeafCategoryIds: <int>{},
+      initialCategoryId: null,
+      initialTitle: 'المنتجات',
+      initialSource: 'generic',
     );
   }
 
@@ -112,7 +124,10 @@ class ProductsListingState {
     FilterFacets? Function()? facets,
     int? Function()? totalCount,
     List<CategoryFacetItem>? categoryPath,
-    int? Function()? selectedLeafCategoryId,
+    Set<int>? selectedLeafCategoryIds,
+    String? Function()? initialCategoryId,
+    String? initialTitle,
+    String? initialSource,
   }) {
     return ProductsListingState(
       items: items ?? this.items,
@@ -142,9 +157,13 @@ class ProductsListingState {
       facets: facets != null ? facets() : this.facets,
       totalCount: totalCount != null ? totalCount() : this.totalCount,
       categoryPath: categoryPath ?? this.categoryPath,
-      selectedLeafCategoryId: selectedLeafCategoryId != null
-          ? selectedLeafCategoryId()
-          : this.selectedLeafCategoryId,
+      selectedLeafCategoryIds:
+          selectedLeafCategoryIds ?? this.selectedLeafCategoryIds,
+      initialCategoryId: initialCategoryId != null
+          ? initialCategoryId()
+          : this.initialCategoryId,
+      initialTitle: initialTitle ?? this.initialTitle,
+      initialSource: initialSource ?? this.initialSource,
     );
   }
 
@@ -173,7 +192,12 @@ class ProductsListingState {
         other.searchQuery == searchQuery &&
         other.isFlashSale == isFlashSale &&
         other.facets == facets &&
-        other.totalCount == totalCount;
+        other.totalCount == totalCount &&
+        listEquals(other.categoryPath, categoryPath) &&
+        setEquals(other.selectedLeafCategoryIds, selectedLeafCategoryIds) &&
+        other.initialCategoryId == initialCategoryId &&
+        other.initialTitle == initialTitle &&
+        other.initialSource == initialSource;
   }
 
   @override
@@ -200,5 +224,10 @@ class ProductsListingState {
     isFlashSale,
     facets,
     totalCount,
+    Object.hashAll(categoryPath),
+    Object.hashAll(selectedLeafCategoryIds),
+    initialCategoryId,
+    initialTitle,
+    initialSource,
   ]);
 }
