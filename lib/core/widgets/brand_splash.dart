@@ -159,11 +159,7 @@ class _BrandSplashState extends State<BrandSplash>
     final showStaticLogo = reduceMotion || widget.onRetry != null;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: (isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-          .copyWith(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: context.background,
-          ),
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         backgroundColor: context.background,
         body: AuthBlobBackground(
