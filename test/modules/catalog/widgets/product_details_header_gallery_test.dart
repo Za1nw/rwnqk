@@ -6,22 +6,50 @@ import 'package:rwnaqk_frontend/modules/catalog/widgets/product_details_header_g
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Widget wrap(Widget child) {
+  Widget wrap(
+    Widget child, {
+    Brightness brightness = Brightness.light,
+    TextDirection direction = TextDirection.rtl,
+  }) {
     return MaterialApp(
+      theme: ThemeData(brightness: brightness),
       home: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Scaffold(
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(14),
-            child: child,
-          ),
-        ),
+        textDirection: direction,
+        child: Scaffold(body: SingleChildScrollView(child: child)),
       ),
     );
   }
 
+  testWidgets('Single image hides vertical thumbnails and pagination dots', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      wrap(
+        const ProductDetailsHeaderGallery(
+          images: ['https://example.com/single.jpg'],
+          radius: 16,
+          isFavorite: false,
+          onFavorite: null,
+          useWaveBottom: true,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('gallery_thumbnail_strip')), findsNothing);
+    expect(find.byKey(const ValueKey('gallery_pagination_dots')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
-    'ProductDetailsHeaderGallery uses BoxFit.contain (no cropping) with 1:1 AspectRatio and renders thumbnails without overflow',
+    'Multiple images use adaptive 3:4 starting ratio with BoxFit.contain foreground, vertical thumbnails, and no dots',
     (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -43,32 +71,87 @@ void main() {
             radius: 16,
             isFavorite: false,
             onFavorite: () {},
-            discountText: '-20%',
+            useWaveBottom: true,
+            discountText: 'خصم 15%',
           ),
         ),
       );
       await tester.pump();
 
       final aspect = tester.widget<AspectRatio>(find.byType(AspectRatio).first);
-      expect(aspect.aspectRatio, 1.0);
+      expect(aspect.aspectRatio, closeTo(3 / 4, 0.001));
 
-      final images = tester.widgetList<AppNetworkImage>(
-        find.byType(AppNetworkImage),
+      // Sharp foreground image inside Hero uses BoxFit.contain (zero cropping)
+      final foregroundImage = tester.widget<AppNetworkImage>(
+        find.descendant(
+          of: find.byType(Hero),
+          matching: find.byType(AppNetworkImage),
+        ),
       );
-      expect(images, isNotEmpty);
-      for (final img in images) {
-        expect(img.fit, BoxFit.contain);
-      }
+      expect(foregroundImage.fit, BoxFit.contain);
 
-      expect(find.text('1/3'), findsOneWidget);
-      expect(find.text('-20%'), findsOneWidget);
-      expect(find.byIcon(Icons.open_in_full_rounded), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('gallery_thumbnail_strip')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('gallery_pagination_dots')),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
     },
   );
 
   testWidgets(
-    'ProductDetailsHeaderGallery opens fullscreen viewer on zoom button tap and displays controls',
+    'Updating selectedIndex from color/variant selection runs smoothly',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      const urls = [
+        'https://example.com/red.jpg',
+        'https://example.com/blue.jpg',
+        'https://example.com/green.jpg',
+      ];
+
+      await tester.pumpWidget(
+        wrap(
+          const ProductDetailsHeaderGallery(
+            images: urls,
+            selectedIndex: 0,
+            radius: 16,
+            isFavorite: false,
+            onFavorite: null,
+            useWaveBottom: true,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.pumpWidget(
+        wrap(
+          const ProductDetailsHeaderGallery(
+            images: urls,
+            selectedIndex: 2,
+            radius: 16,
+            isFavorite: false,
+            onFavorite: null,
+            useWaveBottom: true,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Tapping main image opens fullscreen viewer with controls and closes cleanly',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -84,17 +167,18 @@ void main() {
 
       await tester.pumpWidget(
         wrap(
-          ProductDetailsHeaderGallery(
+          const ProductDetailsHeaderGallery(
             images: urls,
             radius: 16,
             isFavorite: false,
             onFavorite: null,
+            useWaveBottom: true,
           ),
         ),
       );
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.open_in_full_rounded));
+      await tester.tap(find.byType(PageView));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
 
@@ -108,6 +192,73 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
 
       expect(find.text('1 / 2'), findsNothing);
+    },
+  );
+
+  testWidgets('Large gallery (>6 images) hides +N badge and dots cleanly', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final urls = List.generate(
+      8,
+      (i) => 'https://example.com/product-${i + 1}.jpg',
+    );
+
+    await tester.pumpWidget(
+      wrap(
+        ProductDetailsHeaderGallery(
+          images: urls,
+          radius: 16,
+          isFavorite: false,
+          onFavorite: null,
+          useWaveBottom: true,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey('gallery_more_images_badge')),
+      findsNothing,
+    );
+    expect(find.text('+4'), findsNothing);
+    expect(find.byKey(const ValueKey('gallery_pagination_dots')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'Empty images list renders placeholder cleanly without overflow',
+    (tester) async {
+      await tester.pumpWidget(
+        wrap(
+          const ProductDetailsHeaderGallery(
+            images: [],
+            radius: 16,
+            isFavorite: false,
+            onFavorite: null,
+            useWaveBottom: true,
+          ),
+          brightness: Brightness.dark,
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('gallery_thumbnail_strip')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('gallery_pagination_dots')),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
     },
   );
 }

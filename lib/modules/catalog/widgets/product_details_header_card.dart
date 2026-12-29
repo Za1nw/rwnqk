@@ -49,6 +49,8 @@ class ProductDetailsHeaderCard extends StatelessWidget {
   final bool Function(String groupId, String optionId)? isOptionCompatible;
   final bool Function(String groupId, String optionId)? isOptionInStock;
   final VoidCallback? onShare;
+  final bool fullBleedGallery;
+  final double contentHorizontalPadding;
 
   const ProductDetailsHeaderCard({
     super.key,
@@ -84,6 +86,8 @@ class ProductDetailsHeaderCard extends StatelessWidget {
     this.isOptionCompatible,
     this.isOptionInStock,
     this.onShare,
+    this.fullBleedGallery = false,
+    this.contentHorizontalPadding = 4,
   });
 
   @override
@@ -95,125 +99,123 @@ class ProductDetailsHeaderCard extends StatelessWidget {
         final isSplit = w >= 720;
         final isWide = w > 520;
 
-        final radius = isWide ? 18.0 : 16.0;
-        final padH = isSplit ? 20.0 : (isWide ? 16.0 : 14.0);
-        final padV = isSplit ? 18.0 : (isWide ? 14.0 : 12.0);
-
-        final titleSize = isCompact ? 16.0 : (isWide ? 20.0 : 18.0);
-        final priceSize = isCompact ? 22.0 : (isWide ? 30.0 : 26.0);
-        final descSize = isCompact ? 12.6 : 13.0;
+        final radius = 16.0;
+        final titleSize = isCompact ? 14.5 : (isWide ? 18.0 : 16.0);
+        final priceSize = isCompact ? 17.5 : (isWide ? 22.0 : 19.5);
+        final descSize = isCompact ? 12.5 : 13.0;
         final rowGap = isCompact ? 8.0 : 10.0;
 
         final gallery = ProductDetailsHeaderGallery(
           images: images,
           selectedIndex: selectedImageIndex,
-          radius: isSplit ? 14.0 : radius,
+          radius: radius,
+          borderRadius: (fullBleedGallery && !isSplit)
+              ? BorderRadius.zero
+              : BorderRadius.circular(radius),
           isFavorite: isFavorite,
           onFavorite: onFavorite,
           discountText: discountText,
+          heightScale: 1.0,
+          useWaveBottom: fullBleedGallery && !isSplit,
+          horizontalPaddingBelowGallery: (fullBleedGallery && !isSplit)
+              ? contentHorizontalPadding
+              : 0,
         );
 
-        final infoSection = Padding(
-          padding: EdgeInsets.fromLTRB(padH, padV, padH, padH),
-          child: Column(
+        final infoSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ProductDetailsHeaderInfo(
+              title: title,
+              shortDescription: shortDescription,
+              description: description,
+              brand: brand,
+              priceText: priceText,
+              oldPriceText: oldPriceText,
+              discountText: discountText,
+              timerWidget: timerWidget,
+              rating: rating,
+              reviewsCount: reviewsCount,
+              infoText: infoText,
+              titleSize: titleSize,
+              priceSize: priceSize,
+              descSize: descSize,
+              rowGap: rowGap,
+              isWide: isWide,
+              onShare: onShare,
+            ),
+
+            const SizedBox(height: 16),
+
+            // Modern cohesive selection & quantity zone
+            _ProductSelectionAndQuantitySection(
+              hasVariations: hasVariations,
+              selectedChips: selectedChips,
+              quantity: quantity,
+              maxQuantity: maxQuantity,
+              priceText: priceText,
+              totalPriceText: totalPriceText,
+              hasSizeGuide: hasSizeGuide,
+              onOpenVariantsSheet: onOpenVariantsSheet ?? onArrowTap,
+              onSizeGuideTap: onSizeGuideTap,
+              onIncrement: onIncrementQuantity,
+              onDecrement: onDecrementQuantity,
+              attributeGroups: attributeGroups,
+              selectedAttributes: selectedAttributes,
+              onSelectAttribute: onSelectAttribute,
+              isOptionCompatible: isOptionCompatible,
+              isOptionInStock: isOptionInStock,
+            ),
+          ],
+        );
+
+        if (isSplit) {
+          return Row(
+            key: const ValueKey('product_details_split_header'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProductDetailsHeaderInfo(
-                title: title,
-                shortDescription: shortDescription,
-                description: description,
-                brand: brand,
-                priceText: priceText,
-                oldPriceText: oldPriceText,
-                discountText: discountText,
-                timerWidget: timerWidget,
-                rating: rating,
-                reviewsCount: reviewsCount,
-                infoText: infoText,
-                titleSize: titleSize,
-                priceSize: priceSize,
-                descSize: descSize,
-                rowGap: rowGap,
-                isWide: isWide,
-                onShare: onShare,
+              Expanded(
+                flex: 5,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 540),
+                  child: gallery,
+                ),
               ),
-
-              const SizedBox(height: 14),
-
-              // 3. Selection & Quantity Section (معروض مباشرة دون الحاجة لفتح نافذة الخيارات)
-              _ProductSelectionAndQuantitySection(
-                hasVariations: hasVariations,
-                selectedChips: selectedChips,
-                quantity: quantity,
-                maxQuantity: maxQuantity,
-                priceText: priceText,
-                totalPriceText: totalPriceText,
-                hasSizeGuide: hasSizeGuide,
-                onOpenVariantsSheet: onOpenVariantsSheet ?? onArrowTap,
-                onSizeGuideTap: onSizeGuideTap,
-                onIncrement: onIncrementQuantity,
-                onDecrement: onDecrementQuantity,
-                attributeGroups: attributeGroups,
-                selectedAttributes: selectedAttributes,
-                onSelectAttribute: onSelectAttribute,
-                isOptionCompatible: isOptionCompatible,
-                isOptionInStock: isOptionInStock,
+              const SizedBox(width: 28),
+              Expanded(
+                flex: 6,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: infoSection,
+                ),
               ),
             ],
-          ),
-        );
+          );
+        }
 
-        return Container(
-          decoration: BoxDecoration(
-            color: context.card,
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(color: context.border),
-            boxShadow: context.isDark
-                ? const []
-                : [
-                    BoxShadow(
-                      color: context.shadow.withValues(alpha: 0.05),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: isSplit
-              ? Row(
-                  key: const ValueKey('product_details_split_header'),
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
-                        child: gallery,
-                      ),
-                    ),
-                    Expanded(flex: 6, child: infoSection),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 1. Gallery
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-                      child: gallery,
-                    ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Full-width (within parent 12px margin) frameless 4:5 gallery
+            gallery,
 
-                    // 2. Info & Selection Card
-                    infoSection,
-                  ],
-                ),
+            SizedBox(height: fullBleedGallery ? 0 : 16),
+
+            // Editorial info & selection with generous whitespace
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: contentHorizontalPadding,
+              ),
+              child: infoSection,
+            ),
+          ],
         );
       },
     );
   }
 }
 
-/// بطاقة عرض الخصائص المحددة والكمية والمبلغ الإجمالي مباشرة في الصفحة
+/// قسم اختيار الخصائص والكمية والمبلغ الإجمالي بأسلوب مفتوح وبسيط بدون إطارات متداخلة
 class _ProductSelectionAndQuantitySection extends StatelessWidget {
   final bool hasVariations;
   final List<String> selectedChips;
@@ -257,186 +259,201 @@ class _ProductSelectionAndQuantitySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: context.background,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: context.border.withValues(alpha: 0.55)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          // 1. إذا كان للمنتج خيارات/خصائص فعلية (_shouldShowVariations)
-          if (_shouldShowVariations) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-              child: Row(
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: context.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    child: Icon(
-                      Icons.tune_rounded,
-                      color: context.primary,
-                      size: 17,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    'الخصائص',
-                    style: TextStyle(
-                      color: context.foreground,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const Spacer(),
-                  if (onOpenVariantsSheet != null)
-                    InkWell(
-                      onTap: onOpenVariantsSheet,
-                      borderRadius: BorderRadius.circular(6),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 3,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'المزيد',
-                              style: TextStyle(
-                                color: context.mutedForeground,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              size: 9.5,
-                              color: context.mutedForeground,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
+    final surfaceTint = context.isDark ? context.card : const Color(0xFFFAF5F8);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_shouldShowVariations) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+            decoration: BoxDecoration(
+              color: context.card,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: context.border.withValues(alpha: 0.65),
+                width: 0.8,
               ),
             ),
-
-            // خيارات الخصائص المباشرة التفاعلية
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: _buildInteractiveOptions(context),
-            ),
-
-            Divider(
-              height: 1,
-              thickness: 0.6,
-              color: context.border.withValues(alpha: 0.4),
-            ),
-          ],
-
-          // صف اختيار الكمية وعرض المبلغ الإجمالي مباشرة
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // مغير الكمية (- 1 +)
                 Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'الكمية:',
-                      style: TextStyle(
-                        color: context.foreground,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: context.primary.withValues(
+                          alpha: context.isDark ? 0.16 : 0.08,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.tune_rounded,
+                        size: 15,
+                        color: context.primary,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: context.card,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: context.border.withValues(alpha: 0.6),
+                    const SizedBox(width: 8),
+                    Text(
+                      'الخصائص',
+                      style: TextStyle(
+                        color: context.foreground,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (onOpenVariantsSheet != null)
+                      InkWell(
+                        onTap: onOpenVariantsSheet,
+                        borderRadius: BorderRadius.circular(999),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.primary.withValues(
+                              alpha: context.isDark ? 0.16 : 0.07,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'عرض الكل',
+                                style: TextStyle(
+                                  color: context.primary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 2),
+                              Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                size: 9.5,
+                                color: context.primary,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _QuantityButton(
-                            icon: Icons.remove_rounded,
-                            enabled: quantity > 1,
-                            onTap: onDecrement,
-                          ),
-                          Container(
-                            constraints: const BoxConstraints(minWidth: 32),
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: Text(
-                              '$quantity',
-                              style: TextStyle(
-                                color: context.foreground,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                          _QuantityButton(
-                            icon: Icons.add_rounded,
-                            enabled:
-                                maxQuantity == null || quantity < maxQuantity!,
-                            onTap: onIncrement,
-                          ),
-                        ],
+                  ],
+                ),
+                const SizedBox(height: 14),
+                _buildInteractiveOptions(context),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+
+        // Tactile Quantity Stepper & Total Price Strip
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            color: surfaceTint,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: context.isDark
+                  ? context.border.withValues(alpha: 0.55)
+                  : context.primary.withValues(alpha: 0.08),
+              width: 0.8,
+            ),
+          ),
+          child: Row(
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 110),
+                child: Text(
+                  'الكمية',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.foreground,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: context.isDark ? context.background : Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: context.border.withValues(alpha: 0.55),
+                    width: 0.7,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _QuantityButton(
+                      icon: Icons.remove_rounded,
+                      enabled: quantity > 1,
+                      onTap: onDecrement,
+                    ),
+                    Container(
+                      constraints: const BoxConstraints(minWidth: 26),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Text(
+                        '$quantity',
+                        style: TextStyle(
+                          color: context.foreground,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    _QuantityButton(
+                      icon: Icons.add_rounded,
+                      enabled: maxQuantity == null || quantity < maxQuantity!,
+                      onTap: onIncrement,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      'الإجمالي',
+                      style: TextStyle(
+                        color: context.mutedForeground,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        totalPriceText ?? priceText,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: context.primary,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16.5,
+                        ),
                       ),
                     ),
                   ],
                 ),
-
-                const SizedBox(width: 8),
-
-                // المبلغ الإجمالي بناءً على الخصائص والكمية المحددة
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'المجموع',
-                        style: TextStyle(
-                          color: context.mutedForeground,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 11,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Text(
-                          totalPriceText ?? priceText,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: context.primary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15.5,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -444,24 +461,21 @@ class _ProductSelectionAndQuantitySection extends StatelessWidget {
     if (attributeGroups.isEmpty) {
       if (selectedChips.isNotEmpty) {
         return Wrap(
-          spacing: 6,
-          runSpacing: 4,
+          spacing: 8,
+          runSpacing: 6,
           children: selectedChips.map((chip) {
             return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: context.card,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: context.primary.withValues(alpha: 0.25),
-                ),
+                color: context.primary.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
                 chip,
                 style: TextStyle(
                   color: context.primary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
                 ),
               ),
             );
@@ -479,7 +493,7 @@ class _ProductSelectionAndQuantitySection extends StatelessWidget {
       isOptionInStock: isOptionInStock,
       hasSizeGuide: hasSizeGuide,
       onSizeGuideTap: onSizeGuideTap,
-      groupSpacing: 10,
+      groupSpacing: 12,
     );
   }
 }
@@ -504,15 +518,22 @@ class _QuantityButton extends StatelessWidget {
               onTap?.call();
             }
           : null,
-      borderRadius: BorderRadius.circular(9),
-      child: Padding(
-        padding: const EdgeInsets.all(6),
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: enabled
+              ? context.primary.withValues(alpha: context.isDark ? 0.16 : 0.08)
+              : Colors.transparent,
+          shape: BoxShape.circle,
+        ),
         child: Icon(
           icon,
           size: 16,
           color: enabled
-              ? context.foreground
-              : context.mutedForeground.withValues(alpha: 0.4),
+              ? context.primary
+              : context.mutedForeground.withValues(alpha: 0.35),
         ),
       ),
     );
