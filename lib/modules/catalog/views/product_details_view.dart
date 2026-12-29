@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -35,6 +37,34 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   bool _initialized = false;
   late String _productId;
   HomeProductItem? _initialItem;
+  final ScrollController _scrollController = ScrollController();
+  final ValueNotifier<double> _appBarOpacity = ValueNotifier<double>(0.0);
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final offset = _scrollController.offset;
+    final next = ((offset - 40) / 140).clamp(0.0, 1.0);
+    if ((next - _appBarOpacity.value).abs() > 0.02 ||
+        (next == 0 && _appBarOpacity.value != 0) ||
+        (next == 1 && _appBarOpacity.value != 1)) {
+      _appBarOpacity.value = next;
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController
+      ..removeListener(_onScroll)
+      ..dispose();
+    _appBarOpacity.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -174,9 +204,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 
     return Scaffold(
       backgroundColor: context.background,
+      extendBodyBehindAppBar: true,
       appBar: _ProductDetailsAppBar(
         title: state.brand.isNotEmpty ? state.brand : state.title,
         onShare: notifier.shareProduct,
+        opacityListenable: _appBarOpacity,
       ),
       bottomNavigationBar: state.isLoading || state.product == null
           ? (state.isLoading
@@ -195,11 +227,15 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
           builder: (context, constraints) {
             final maxW = constraints.maxWidth;
             final isWideLayout = maxW >= 860;
+            final isSplitHeader = maxW >= 720;
             final padH = maxW >= 900
                 ? 28.0
                 : maxW >= 600
-                ? 22.0
-                : 14.0;
+                ? 20.0
+                : 12.0;
+            final topInset = isSplitHeader
+                ? MediaQuery.of(context).padding.top + kToolbarHeight + 8
+                : 0.0;
 
             if (state.isLoading) {
               return Center(
@@ -276,18 +312,26 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
             );
 
             return SingleChildScrollView(
+              controller: _scrollController,
               physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(padH, 12, padH, 24),
+              padding: EdgeInsets.fromLTRB(
+                isSplitHeader ? padH : 0,
+                topInset,
+                isSplitHeader ? padH : 0,
+                28,
+              ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1180),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // 1. Header Card (معرض الصور، البيانات الأساسية، والخصائص والكمية المباشرة)
+                      // 1. Header Card (معرض الصور يمتد خلف شريط العنوان على الهاتف)
                       ProductDetailsHeaderCard(
                         images: state.images,
                         selectedImageIndex: state.selectedImageIndex,
+                        fullBleedGallery: !isSplitHeader,
+                        contentHorizontalPadding: isSplitHeader ? 4 : padH,
                         title: state.title,
                         shortDescription: state.shortDescription,
                         description: state.description,
@@ -337,68 +381,78 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       const SizedBox(height: _sectionGap),
 
                       // 2 & 3. Specifications + Reviews (جنباً إلى جنب على الشاشات الكبيرة)
-                      if (isWideLayout)
-                        Row(
-                          key: const ValueKey(
-                            'product_details_specs_reviews_row',
-                          ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isSplitHeader ? 0 : padH,
+                        ),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(flex: 5, child: specsCard),
-                            const SizedBox(width: _sectionGap),
-                            Expanded(flex: 6, child: reviewsSection),
-                          ],
-                        )
-                      else ...[
-                        specsCard,
-                        const SizedBox(height: _sectionGap),
-                        reviewsSection,
-                      ],
+                            if (isWideLayout)
+                              Row(
+                                key: const ValueKey(
+                                  'product_details_specs_reviews_row',
+                                ),
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(flex: 5, child: specsCard),
+                                  const SizedBox(width: _sectionGap),
+                                  Expanded(flex: 6, child: reviewsSection),
+                                ],
+                              )
+                            else ...[
+                              specsCard,
+                              const SizedBox(height: _sectionGap),
+                              reviewsSection,
+                            ],
 
-                      const SizedBox(height: _sectionGap),
+                            const SizedBox(height: _sectionGap),
 
-                      // 4. Similar Products
-                      if (state.recommended.isNotEmpty) ...[
-                        Row(
-                          children: [
-                            Container(
-                              width: 4,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                color: context.primary,
-                                borderRadius: BorderRadius.circular(4),
+                            // 4. Similar Products
+                            if (state.recommended.isNotEmpty) ...[
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 4,
+                                    height: 18,
+                                    decoration: BoxDecoration(
+                                      color: context.primary,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    Tk.productDetailsSimilarProducts.tr,
+                                    style: TextStyle(
+                                      color: context.foreground,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 16.5,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              Tk.productDetailsSimilarProducts.tr,
-                              style: TextStyle(
-                                color: context.foreground,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16.5,
+                              const SizedBox(height: _innerGap),
+                              ProductGridSection(
+                                items: state.recommended,
+                                crossAxisCount: justCols,
+                                crossAxisSpacing: _gridSpacing,
+                                mainAxisSpacing: _gridSpacing,
+                                onTap: (p) => AppNav.toNamed(
+                                  AppRoutes.product,
+                                  arguments: {
+                                    'item': p,
+                                    'mostPopular': state.mostPopular,
+                                    'recommended': state.recommended,
+                                    'reviews': state.reviews,
+                                  },
+                                ),
+                                childAspectRatio: 1.0,
                               ),
-                            ),
+                              const SizedBox(height: _sectionGap),
+                            ],
                           ],
                         ),
-                        const SizedBox(height: _innerGap),
-                        ProductGridSection(
-                          items: state.recommended,
-                          crossAxisCount: justCols,
-                          crossAxisSpacing: _gridSpacing,
-                          mainAxisSpacing: _gridSpacing,
-                          onTap: (p) => AppNav.toNamed(
-                            AppRoutes.product,
-                            arguments: {
-                              'item': p,
-                              'mostPopular': state.mostPopular,
-                              'recommended': state.recommended,
-                              'reviews': state.reviews,
-                            },
-                          ),
-                          childAspectRatio: 1.0,
-                        ),
-                        const SizedBox(height: _sectionGap),
-                      ],
+                      ),
                     ],
                   ),
                 ),
@@ -415,10 +469,12 @@ class _ProductDetailsAppBar extends ConsumerWidget
     implements PreferredSizeWidget {
   final String title;
   final VoidCallback onShare;
+  final ValueNotifier<double> opacityListenable;
 
   const _ProductDetailsAppBar({
     required this.title,
     required this.onShare,
+    required this.opacityListenable,
   });
 
   @override
@@ -428,112 +484,159 @@ class _ProductDetailsAppBar extends ConsumerWidget
   Widget build(BuildContext context, WidgetRef ref) {
     final count = ref.watch(cartProvider.select((s) => s.itemsCount));
 
-    return AppBar(
-      backgroundColor: context.background,
-      elevation: 0,
-      scrolledUnderElevation: 1.5,
-      leading: IconButton(
-        icon: Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: context.card,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: context.border.withValues(alpha: 0.45)),
-          ),
-          child: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 16,
-            color: context.foreground,
-          ),
-        ),
-        onPressed: () => Navigator.maybePop(context),
-      ),
-      centerTitle: true,
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: context.foreground,
-          fontSize: 16,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      actions: [
-        IconButton(
-          onPressed: () {
-            HapticFeedback.lightImpact();
-            onShare();
-          },
-          icon: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: context.card,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: context.border.withValues(alpha: 0.45)),
-            ),
-            child: Icon(
-              Icons.share_rounded,
-              size: 18,
-              color: context.foreground,
-            ),
-          ),
-        ),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            IconButton(
-              onPressed: () => AppNav.toNamed(AppRoutes.cart),
-              icon: Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: context.card,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: context.border.withValues(alpha: 0.45),
+    return ValueListenableBuilder<double>(
+      valueListenable: opacityListenable,
+      builder: (context, opacity, _) {
+        final solid = opacity > 0.55;
+        final iconColor = solid ? context.foreground : Colors.white;
+
+        return AppBar(
+          backgroundColor: context.background.withValues(alpha: opacity),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          surfaceTintColor: Colors.transparent,
+          bottom: opacity > 0.85
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(0.7),
+                  child: Divider(
+                    height: 0.7,
+                    thickness: 0.7,
+                    color: context.border.withValues(
+                      alpha: (opacity - 0.85) / 0.15 * 0.65,
+                    ),
                   ),
-                ),
-                child: Icon(
-                  Icons.shopping_bag_outlined,
-                  size: 18,
-                  color: context.foreground,
-                ),
+                )
+              : null,
+          leading: Center(
+            child: _FloatingAppBarButton(
+              frosted: !solid,
+              onPressed: () => Navigator.maybePop(context),
+              icon: Icons.arrow_back_ios_new_rounded,
+              iconColor: iconColor,
+              iconSize: 16,
+            ),
+          ),
+          centerTitle: true,
+          title: Opacity(
+            opacity: opacity,
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: context.foreground,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            if (count > 0)
-              PositionedDirectional(
-                top: 5,
-                end: 5,
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: context.primary,
-                    shape: BoxShape.circle,
-                  ),
-                  constraints: const BoxConstraints(
-                    minWidth: 17,
-                    minHeight: 17,
-                  ),
-                  child: Center(
-                    child: Text(
-                      '$count',
-                      style: TextStyle(
-                        color: context.primaryForeground,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w700,
-                        height: 1.0,
+          ),
+          actions: [
+            _FloatingAppBarButton(
+              frosted: !solid,
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                onShare();
+              },
+              icon: Icons.share_outlined,
+              iconColor: iconColor,
+              iconSize: 17,
+            ),
+            const SizedBox(width: 8),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                _FloatingAppBarButton(
+                  frosted: !solid,
+                  onPressed: () => AppNav.toNamed(AppRoutes.cart),
+                  icon: Icons.shopping_bag_outlined,
+                  iconColor: iconColor,
+                  iconSize: 18,
+                ),
+                if (count > 0)
+                  PositionedDirectional(
+                    top: -2,
+                    end: -2,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: context.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      child: Center(
+                        child: Text(
+                          '$count',
+                          style: TextStyle(
+                            color: context.primaryForeground,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.0,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
+              ],
+            ),
+            const SizedBox(width: 10),
           ],
+        );
+      },
+    );
+  }
+}
+
+class _FloatingAppBarButton extends StatelessWidget {
+  final bool frosted;
+  final VoidCallback onPressed;
+  final IconData icon;
+  final Color iconColor;
+  final double iconSize;
+
+  const _FloatingAppBarButton({
+    required this.frosted,
+    required this.onPressed,
+    required this.icon,
+    required this.iconColor,
+    this.iconSize = 17,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final button = Material(
+      color: frosted
+          ? Colors.black.withValues(alpha: 0.26)
+          : Colors.transparent,
+      shape: CircleBorder(
+        side: frosted
+            ? BorderSide(
+                color: Colors.white.withValues(alpha: 0.24),
+                width: 0.6,
+              )
+            : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(icon, size: iconSize, color: iconColor),
         ),
-        const SizedBox(width: 4),
-      ],
+      ),
+    );
+
+    if (!frosted) return button;
+
+    return ClipOval(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+        child: button,
+      ),
     );
   }
 }
@@ -562,11 +665,16 @@ class _BottomBar extends StatelessWidget {
           final w = constraints.maxWidth;
           final padH = w > 760 ? (w - 760) / 2 + 16.0 : 14.0;
           return Container(
-            height: 70,
-            padding: EdgeInsets.symmetric(horizontal: padH, vertical: 10),
+            height: 72,
+            padding: EdgeInsets.symmetric(horizontal: padH, vertical: 11),
             decoration: BoxDecoration(
-              color: context.card,
-              border: Border(top: BorderSide(color: context.border)),
+              color: context.background,
+              border: Border(
+                top: BorderSide(
+                  color: context.border.withValues(alpha: 0.65),
+                  width: 0.8,
+                ),
+              ),
             ),
             child: Row(
               children: [
@@ -582,13 +690,15 @@ class _BottomBar extends StatelessWidget {
                     height: 48,
                     decoration: BoxDecoration(
                       color: isFavorite
-                          ? const Color(0xFFEF4444).withValues(alpha: 0.12)
-                          : context.card,
+                          ? const Color(0xFFEF4444).withValues(alpha: 0.10)
+                          : (context.isDark
+                                ? context.card
+                                : const Color(0xFFF6F4F5)),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: isFavorite
-                            ? const Color(0xFFEF4444).withValues(alpha: 0.40)
-                            : context.border,
+                            ? const Color(0xFFEF4444).withValues(alpha: 0.35)
+                            : Colors.transparent,
                       ),
                     ),
                     child: Icon(
@@ -606,7 +716,7 @@ class _BottomBar extends StatelessWidget {
 
                 // Add to Cart Button (Flexible, secondary outlined style)
                 Expanded(
-                  flex: 5,
+                  flex: 6,
                   child: OutlinedButton.icon(
                     onPressed: isOutOfStock
                         ? null
@@ -621,18 +731,18 @@ class _BottomBar extends StatelessWidget {
                         color: isOutOfStock
                             ? context.border.withValues(alpha: 0.6)
                             : context.primary,
-                        width: 1.5,
+                        width: 1.4,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                       backgroundColor: isOutOfStock
-                          ? context.muted.withValues(alpha: 0.4)
-                          : context.primary.withValues(alpha: 0.06),
+                          ? context.muted.withValues(alpha: 0.35)
+                          : Colors.transparent,
                     ),
                     icon: Icon(
                       Icons.add_shopping_cart_rounded,
-                      size: 19,
+                      size: 17,
                       color: isOutOfStock
                           ? context.mutedForeground
                           : context.primary,
@@ -648,7 +758,7 @@ class _BottomBar extends StatelessWidget {
                             ? context.mutedForeground
                             : context.primary,
                         fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
+                        fontSize: 13,
                       ),
                     ),
                   ),
@@ -667,7 +777,7 @@ class _BottomBar extends StatelessWidget {
                           },
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size.fromHeight(48),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       backgroundColor: context.primary,
                       foregroundColor: context.primaryForeground,
                       disabledBackgroundColor: context.muted,
@@ -677,7 +787,7 @@ class _BottomBar extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    icon: const Icon(Icons.flash_on_rounded, size: 19),
+                    icon: const Icon(Icons.flash_on_rounded, size: 18),
                     label: Text(
                       Tk.productDetailsBuyNow.tr,
                       maxLines: 1,
