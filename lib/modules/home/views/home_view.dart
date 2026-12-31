@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:rwnaqk_frontend/modules/notifications/providers/notifications_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
@@ -8,6 +7,7 @@ import 'package:rwnaqk_frontend/core/services/firebase/firebase_providers.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_breakpoints.dart';
 import 'package:rwnaqk_frontend/core/widgets/common/operational_banner_card.dart';
+import 'package:rwnaqk_frontend/modules/checkout/widgets/product_card.dart';
 import 'package:rwnaqk_frontend/modules/customer/providers/addresses_providers.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_banner_item.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
@@ -18,6 +18,7 @@ import 'package:rwnaqk_frontend/modules/home/widgets/home_discover_section.dart'
 import 'package:rwnaqk_frontend/modules/home/widgets/home_featured_offers_section.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/home_layout.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/shop_top_bar.dart';
+import 'package:rwnaqk_frontend/modules/notifications/providers/notifications_providers.dart';
 import 'package:rwnaqk_frontend/modules/search/providers/search_providers.dart';
 import 'package:rwnaqk_frontend/modules/wishlist/providers/wishlist_providers.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
@@ -51,6 +52,7 @@ class HomeScreen extends ConsumerWidget {
     );
 
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
 
     return Scaffold(
       backgroundColor: context.background,
@@ -65,10 +67,14 @@ class HomeScreen extends ConsumerWidget {
               HomeLayout.maxContentWidth,
             );
 
+            // Sized so 2 full cards + a clear peek of the next card appear on mobile
             final productW = AppBreakpoints.isCompact(contentW)
-                ? 156.0
+                ? (contentW * 0.435).clamp(146.0, 164.0)
                 : (AppBreakpoints.isLarge(contentW) ? 184.0 : 172.0);
-            final horizontalListH = (productW / 0.84) + 128.0;
+            final horizontalListH = ProductCard.preferredHeightForWidth(
+              productW,
+              textScale: textScale,
+            );
 
             final justCols = AppBreakpoints.productGridColumns(contentW);
 
@@ -85,9 +91,9 @@ class HomeScreen extends ConsumerWidget {
                 // Bottom padding ensures floating bottom nav bar never obscures last items
                 padding: EdgeInsets.fromLTRB(
                   hPadding,
-                  10,
+                  8,
                   hPadding,
-                  110 + bottomInset,
+                  108 + bottomInset,
                 ),
                 child: Center(
                   child: ConstrainedBox(
@@ -97,7 +103,7 @@ class HomeScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // 1. Prestigious Top Header (Brand, Location, Search, Actions)
+                        // 1. Modern Compact Home Header & Neutral Search Bar
                         ShopTopBar(
                           title: Tk.homeTitle.tr,
                           searchHint: Tk.homeSearchProductsHint.tr,
@@ -146,29 +152,28 @@ class HomeScreen extends ConsumerWidget {
                         ),
 
                         if (hasTopBanners && sectionVisibility.banners) ...[
-                          const SizedBox(height: 14),
-                          // 2. البانر الرئيسي
+                          const SizedBox(height: 16),
+                          // 2. Hero Carousel
                           const HomeBannerSection(),
                         ],
 
                         if (sectionVisibility.categories) ...[
-                          const SizedBox(height: 18),
-
-                          // 3. تسوق حسب الفئة (مختصرة 6-8 فئات)
+                          const SizedBox(height: HomeLayout.sectionGap),
+                          // 3. Categories
                           const HomeCategoriesSection(),
                         ],
 
                         if (hasCollections &&
                             sectionVisibility.collections) ...[
-                          const SizedBox(height: 22),
-                          // 4. تشكيلات رونقك
+                          const SizedBox(height: HomeLayout.sectionGap),
+                          // 4. Rwnaqk Collections
                           const HomeCollectionsSection(),
                         ],
 
                         if (hasFeaturedOffers &&
                             sectionVisibility.featuredOffers) ...[
-                          const SizedBox(height: 22),
-                          // 5. عروض مميزة (مدمجة بدون تكرار)
+                          const SizedBox(height: HomeLayout.sectionGap),
+                          // 5. Featured Offers
                           HomeFeaturedOffersSection(
                             itemWidth: productW,
                             height: horizontalListH,
@@ -176,9 +181,8 @@ class HomeScreen extends ConsumerWidget {
                         ],
 
                         if (sectionVisibility.discover) ...[
-                          const SizedBox(height: 22),
-
-                          // 6. اكتشف منتجاتنا (تبويبات منظمة)
+                          const SizedBox(height: HomeLayout.sectionGap),
+                          // 6. Product Discovery
                           HomeDiscoverSection(crossAxisCount: justCols),
                         ],
                       ],

@@ -34,60 +34,75 @@ class SearchChipGroup extends StatelessWidget {
         ? Icons.local_fire_department_rounded
         : Icons.history_rounded;
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: items.map((t) {
-        return Material(
-          color: bgColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: borderColor),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => onTap(t),
-            child: Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(
-                12,
-                8,
-                onRemove != null ? 8 : 12,
-                8,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, size: 16, color: iconColor),
-                  const SizedBox(width: 6),
-                  Text(
-                    t,
-                    style: TextStyle(
-                      color: textColor,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxChipWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width - 60;
+
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: items.map((t) {
+            return ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxChipWidth),
+              child: Material(
+                color: bgColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: borderColor),
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => onTap(t),
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      12,
+                      8,
+                      onRemove != null ? 8 : 12,
+                      8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(icon, size: 16, color: iconColor),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            t,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: textColor,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        if (onRemove != null) ...[
+                          const SizedBox(width: 6),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () => onRemove!(t),
+                            child: Padding(
+                              padding: const EdgeInsets.all(2),
+                              child: Icon(
+                                Icons.close_rounded,
+                                size: 14,
+                                color: context.mutedForeground,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  if (onRemove != null) ...[
-                    const SizedBox(width: 6),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => onRemove!(t),
-                      child: Padding(
-                        padding: const EdgeInsets.all(2),
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 14,
-                          color: context.mutedForeground,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          }).toList(),
         );
-      }).toList(),
+      },
     );
   }
 }

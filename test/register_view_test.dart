@@ -7,7 +7,9 @@ import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_button.dart';
 import 'package:rwnaqk_frontend/modules/auth/providers/auth_flow_providers.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/register_view.dart';
-import 'package:rwnaqk_frontend/modules/auth/widgets/auth_form_page_layout.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_actions.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_header.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_scaffold.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,29 +45,36 @@ void main() {
     });
 
     testWidgets(
-      'Renders boutique hero icon, modular pod headers, re-ordered inputs, and terms agreement without old badge',
+      'Renders AuthHeader with logo, compact single-card form without redundant pod headers, and clear login/guest actions',
       (tester) async {
         await tester.pumpWidget(buildTestableScreen(container: container));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 700));
+        await tester.pump(const Duration(milliseconds: 600));
 
-        // 1. Verify "عضوية جديدة في رونقك" is removed
-        expect(find.text('عضوية جديدة في رَوْنَقُك'), findsNothing);
-        expect(find.text('عضوية جديدة في رونقك'), findsNothing);
+        // 1. Shared header & official horizontal logo
+        expect(find.byType(AuthHeader), findsOneWidget);
+        expect(find.byType(AuthScaffold), findsOneWidget);
+        expect(find.byType(Image), findsOneWidget);
+        expect(find.text('أهلاً بك في رونقك'), findsOneWidget);
+        expect(find.text('أنشئ حسابك وابدأ التسوق.'), findsOneWidget);
 
-        // 2. Verify Modern Boutique Icon
-        expect(find.byIcon(Icons.person_add_alt_1_rounded), findsWidgets);
+        // 2. Redundant pod headers & duplicate English gender labels removed
+        expect(find.text('البيانات الشخصية والاتصال'), findsNothing);
+        expect(find.text('الأمان وكلمة المرور'), findsNothing);
+        expect(find.text('Male'), findsNothing);
+        expect(find.text('Female'), findsNothing);
 
-        // 3. Verify Modular Pod Headers
-        expect(find.text('البيانات الشخصية والاتصال'), findsOneWidget);
-        expect(find.text('الأمان وكلمة المرور'), findsOneWidget);
-
-        // 4. Verify Form Fields (5 TextFormField fields: Full Name, Email, Phone, Pass, Confirm)
+        // 3. Verify all 5 TextFormField fields (Full Name, Email, Phone, Pass, Confirm)
         expect(find.byType(TextFormField), findsNWidgets(5));
-        expect(find.text('الاسم الكامل'), findsOneWidget);
+        expect(find.text('الاسم الكامل *'), findsOneWidget);
+        expect(find.text('البريد الإلكتروني'), findsOneWidget);
+        expect(find.text('اختياري'), findsOneWidget);
 
-        // 5. Verify Terms Agreement & Page Layout
-        expect(find.byType(AuthFormPageLayout), findsOneWidget);
+        // 4. Verify Checkbox terms agreement, clear Login action, and compact Guest action
+        expect(find.byType(Checkbox), findsOneWidget);
+        expect(find.byType(AuthSecondaryButton), findsOneWidget);
+        expect(find.text('لديك حساب بالفعل؟'), findsOneWidget);
+        expect(find.byType(AuthGuestButton), findsOneWidget);
         expect(find.text('تصفح المتجر كزائر'), findsOneWidget);
       },
     );
@@ -103,12 +112,12 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 700));
 
-        // 1. Verify Gender header & options exist
-        expect(find.text('الجنس'), findsOneWidget);
+        // 1. Verify Gender header & options exist with man/woman icons
+        expect(find.text('الجنس *'), findsOneWidget);
         expect(find.text('ذكر'), findsOneWidget);
         expect(find.text('أنثى'), findsOneWidget);
-        expect(find.byIcon(Icons.male_rounded), findsOneWidget);
-        expect(find.byIcon(Icons.female_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.man_rounded), findsOneWidget);
+        expect(find.byIcon(Icons.woman_rounded), findsOneWidget);
 
         // Initially no gender selected
         expect(container.read(registerFormProvider).selectedGender, isNull);

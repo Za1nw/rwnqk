@@ -111,6 +111,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
   int _requestSeq = 0;
   CancelToken? _activeCancelToken;
+  CancelToken? _loadMoreCancelToken;
   bool _hasExplicitSort = false;
   bool _usingDiscovery = false;
   bool _serverDiscoveryDisabled = false;
@@ -119,8 +120,8 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
   /// Active impression dedup scope key (session-scoped in discovery mode).
   String get impressionScopeKey =>
       _usingDiscovery && _discoverySession.sessionId != null
-          ? 'disc:${_discoverySession.sessionId}'
-          : 'list:${state.source}:${state.categoryId ?? 'all'}';
+      ? 'disc:${_discoverySession.sessionId}'
+      : 'list:${state.source}:${state.categoryId ?? 'all'}';
 
   /// Whether the current listing request is backed by Discovery API.
   bool get isUsingDiscovery => _usingDiscovery;
@@ -133,6 +134,8 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     ref.onDispose(() {
       _activeCancelToken?.cancel('ProductsListingNotifier disposed');
       _activeCancelToken = null;
+      _loadMoreCancelToken?.cancel('ProductsListingNotifier disposed');
+      _loadMoreCancelToken = null;
     });
 
     // Reset discovery session & reload if authenticated customer changes.
@@ -274,7 +277,8 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         (isFlash ? true : null) != state.isFlashSale ||
         resolvedSource != state.source ||
         bannerId != state.bannerId;
-    final discoveryAllowedForSource = ref.read(discoveryEnabledProvider) &&
+    final discoveryAllowedForSource =
+        ref.read(discoveryEnabledProvider) &&
         !ref.read(discoveryPrivacyProvider).isOptedOut &&
         (search == null || search.trim().isEmpty) &&
         !isFlash &&
@@ -287,7 +291,8 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       'most_popular' => ListingSort.popular,
       'top_products' => ListingSort.rating,
       'flash_sale' => ListingSort.discountHigh,
-      _ => discoveryAllowedForSource ? ListingSort.relevance : ListingSort.newest,
+      _ =>
+        discoveryAllowedForSource ? ListingSort.relevance : ListingSort.newest,
     };
     if (isNewContext) {
       _hasExplicitSort = false;
@@ -316,8 +321,9 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
           ? () => (initialList.isNotEmpty ? initialList.length : null)
           : null,
       categoryPath: isNewContext ? const [] : state.categoryPath,
-      selectedLeafCategoryIds:
-          isNewContext ? const <int>{} : state.selectedLeafCategoryIds,
+      selectedLeafCategoryIds: isNewContext
+          ? const <int>{}
+          : state.selectedLeafCategoryIds,
       initialCategoryId: () => catId,
       initialTitle: resolvedTitle,
       initialSource: resolvedSource,
@@ -355,13 +361,16 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     bool forceRefresh = false,
     bool showSkeleton = false,
   }) async {
+    if (!ref.mounted) return;
     _activeCancelToken?.cancel('Superseded by newer listing request');
+    _loadMoreCancelToken?.cancel('Superseded by newer listing request');
     final token = CancelToken();
     _activeCancelToken = token;
     final seq = ++_requestSeq;
 
     state = state.copyWith(
       isLoading: state.items.isEmpty || forceRefresh || showSkeleton,
+      isLoadingMore: false,
       errorMessage: () => null,
       page: 1,
       hasMore: true,
@@ -423,7 +432,9 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
             newNextCursor: discResult.nextCursor,
             newHasMore: discResult.hasMore,
           );
-          ref.read(discoverySessionProvider.notifier).applyFirstPage(
+          ref
+              .read(discoverySessionProvider.notifier)
+              .applyFirstPage(
                 responseSeq: ref.read(discoverySessionProvider).requestSeq,
                 sessionId: discResult.discoverySessionId!,
                 productIds: _discoverySession.productIds,
@@ -439,11 +450,11 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
             }
           }
 
-        if (kDebugMode) {
-          debugPrint(
-            '[Discovery] OK session=${discResult.discoverySessionId} items=${deduped.length} hasMore=${discResult.hasMore} reused=${discResult.sessionReused} refresh=$forceRefresh rateLimited=${discResult.refreshRateLimited}',
-          );
-        }
+          if (kDebugMode) {
+            debugPrint(
+              '[Discovery] OK session=${discResult.discoverySessionId} items=${deduped.length} hasMore=${discResult.hasMore} reused=${discResult.sessionReused} refresh=$forceRefresh rateLimited=${discResult.refreshRateLimited}',
+            );
+          }
 
           state = state.copyWith(
             initialItems: const [],
@@ -527,14 +538,16 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
   /// تحميل المزيد من العناصر عند التمرير لنهاية القائمة مع منع التكرار
   Future<void> loadMore() async {
+    if (!ref.mounted) return;
     if (state.isLoadingMore || !state.hasMore || state.isLoading) return;
     if (state.initialItems.isNotEmpty) return;
 
+    final seq = _requestSeq;
+    final token = CancelToken();
+    _loadMoreCancelToken = token;
     state = state.copyWith(isLoadingMore: true);
 
     try {
-      final seq = _requestSeq;
-
       // Opt-in Discovery Cursor Pagination path.
       if (_usingDiscovery) {
         final loadingSession = _discoverySession.beginLoadMore();
@@ -561,6 +574,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
           inStock: inStock,
           discoverySessionId: sessionId,
           cursor: cursor,
+          cancelToken: token,
         );
 
         if (!ref.mounted || seq != _requestSeq) return;
@@ -606,7 +620,9 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
           newNextCursor: discResult.nextCursor,
           newHasMore: discResult.hasMore,
         );
-        ref.read(discoverySessionProvider.notifier).appendPage(
+        ref
+            .read(discoverySessionProvider.notifier)
+            .appendPage(
               responseSeq: ref.read(discoverySessionProvider).requestSeq,
               sessionId: discResult.discoverySessionId ?? sessionId,
               productIds: discResult.items
@@ -666,6 +682,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         search: state.searchQuery,
         isFlashSale: state.isFlashSale,
         skipFacets: true,
+        cancelToken: token,
       );
 
       if (!ref.mounted || seq != _requestSeq) return;
@@ -682,8 +699,25 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
               envelope.pagination.currentPage < envelope.pagination.lastPage,
         );
       }
-    } catch (_) {
+    } catch (e) {
+      // Obsolete requests must not touch disposed or newer listing state.
+      if (!ref.mounted || seq != _requestSeq) return;
+      if (_usingDiscovery) {
+        _discoverySession = DiscoverySessionState(
+          sessionId: _discoverySession.sessionId,
+          nextCursor: _discoverySession.nextCursor,
+          hasMore: _discoverySession.hasMore,
+          requestSeq: _discoverySession.requestSeq,
+          productIds: _discoverySession.productIds,
+        );
+      }
       state = state.copyWith(isLoadingMore: false);
+      if (e is DioException && e.type == DioExceptionType.cancel) return;
+      AppToast.error(Tk.commonSomethingWentWrong.tr);
+    } finally {
+      if (identical(_loadMoreCancelToken, token)) {
+        _loadMoreCancelToken = null;
+      }
     }
   }
 
@@ -722,7 +756,9 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         categoryPath: nextPath,
         selectedLeafCategoryIds: const <int>{},
         categoryId: () => category.id.toString(),
-        source: state.initialSource == 'all' ? 'all' : 'category_${category.id}',
+        source: state.initialSource == 'all'
+            ? 'all'
+            : 'category_${category.id}',
         title: category.name,
         filterResult: () => null,
         activeFilterCount: 0,
@@ -752,7 +788,9 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         : null;
     final String nextCategoryId = nextSelected.length == 1
         ? nextSelected.first.toString()
-        : (fallbackParent?.id.toString() ?? state.initialCategoryId ?? nextSelected.first.toString());
+        : (fallbackParent?.id.toString() ??
+              state.initialCategoryId ??
+              nextSelected.first.toString());
     final String baseMultiTitle = fallbackParent?.name ?? state.initialTitle;
     final String nextTitle = nextSelected.length == 1
         ? category.name
@@ -855,7 +893,8 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
   /// تغيير ترتيب العناصر
   void setSort(ListingSort sort) {
-    final wantsDiscovery = sort == ListingSort.relevance &&
+    final wantsDiscovery =
+        sort == ListingSort.relevance &&
         ref.read(discoveryEnabledProvider) &&
         !ref.read(discoveryPrivacyProvider).isOptedOut &&
         !_serverDiscoveryDisabled;
@@ -893,10 +932,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
   /// إعادة تعيين فلاتر الورقة مع الإبقاء على الفئة النشطة في الشريط العلوي
   void clearFilters() {
-    state = state.copyWith(
-      filterResult: () => null,
-      activeFilterCount: 0,
-    );
+    state = state.copyWith(filterResult: () => null, activeFilterCount: 0);
     _applySortAndFilter();
     if (state.initialItems.isEmpty) {
       refreshList(showSkeleton: true);
@@ -1019,6 +1055,7 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
         reviews: reviews,
         mostPopular: mostPopular,
         recommended: fallbackSimilar,
+        isLoadingSimilar: fallbackSimilar.isEmpty,
         incomingColor: state.selectedColorId.isNotEmpty
             ? state.selectedColorId
             : (map['selectedColorId'] ?? map['selectedColor']),
@@ -1043,6 +1080,7 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       state = state.copyWith(
         reviews: fetchedReviews,
         recommended: similar,
+        isLoadingSimilar: false,
       );
     } catch (_) {
       if (initialItem != null) {
@@ -1100,6 +1138,7 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
     required List<ProductReview> reviews,
     required List<HomeProductItem> mostPopular,
     required List<HomeProductItem> recommended,
+    bool isLoadingSimilar = false,
     dynamic incomingColor,
     dynamic incomingSize,
     dynamic rawGroups,
@@ -1190,6 +1229,7 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       reviews: reviews,
       mostPopular: mostPopular,
       recommended: recommended,
+      isLoadingSimilar: isLoadingSimilar,
       isFavorite: isFav,
       quantity: state.quantity > 0 ? state.quantity : 1,
     );
@@ -1467,7 +1507,9 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
     final rawShareCode = current.shareCode?.trim() ?? '';
     final productUrl = rawShareUrl.isNotEmpty
         ? rawShareUrl
-        : (rawShareCode.isNotEmpty ? '${AppEnv.webBaseUrl}/p/$rawShareCode' : '');
+        : (rawShareCode.isNotEmpty
+              ? '${AppEnv.webBaseUrl}/p/$rawShareCode'
+              : '');
 
     final shareText = productUrl.isNotEmpty
         ? '${state.title}\n$productUrl'

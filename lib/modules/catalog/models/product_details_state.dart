@@ -25,6 +25,7 @@ class ProductDetailsState {
     this.reviews = const [],
     this.mostPopular = const [],
     this.recommended = const [],
+    this.isLoadingSimilar = false,
     this.isFavorite = false,
   });
 
@@ -41,6 +42,7 @@ class ProductDetailsState {
   final List<ProductReview> reviews;
   final List<HomeProductItem> mostPopular;
   final List<HomeProductItem> recommended;
+  final bool isLoadingSimilar;
   final bool isFavorite;
 
   factory ProductDetailsState.initial() {
@@ -58,6 +60,7 @@ class ProductDetailsState {
       reviews: [],
       mostPopular: [],
       recommended: [],
+      isLoadingSimilar: false,
       isFavorite: false,
     );
   }
@@ -453,6 +456,7 @@ class ProductDetailsState {
     List<ProductReview>? reviews,
     List<HomeProductItem>? mostPopular,
     List<HomeProductItem>? recommended,
+    bool? isLoadingSimilar,
     bool? isFavorite,
   }) {
     return ProductDetailsState(
@@ -469,6 +473,7 @@ class ProductDetailsState {
       reviews: reviews ?? this.reviews,
       mostPopular: mostPopular ?? this.mostPopular,
       recommended: recommended ?? this.recommended,
+      isLoadingSimilar: isLoadingSimilar ?? this.isLoadingSimilar,
       isFavorite: isFavorite ?? this.isFavorite,
     );
   }
@@ -490,6 +495,7 @@ class ProductDetailsState {
         listEquals(other.reviews, reviews) &&
         listEquals(other.mostPopular, mostPopular) &&
         listEquals(other.recommended, recommended) &&
+        other.isLoadingSimilar == isLoadingSimilar &&
         other.isFavorite == isFavorite;
   }
 
@@ -508,6 +514,7 @@ class ProductDetailsState {
     Object.hashAll(reviews),
     Object.hashAll(mostPopular),
     Object.hashAll(recommended),
+    isLoadingSimilar,
     isFavorite,
   );
 }

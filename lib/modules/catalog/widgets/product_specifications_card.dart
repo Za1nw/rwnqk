@@ -20,11 +20,16 @@ class _ProductSpecificationsCardState extends State<ProductSpecificationsCard> {
   bool _isTextExpanded = false;
 
   static final RegExp _htmlTagRegex = RegExp(r'<[a-zA-Z][^>]*>');
+  static final RegExp _citationArtifactRegex = RegExp(
+    r'\s*\[cite(?:\s*:\s*[^\]]+)?\]',
+    caseSensitive: false,
+  );
 
   bool get _hasHtml => _htmlTagRegex.hasMatch(widget.description);
 
   String _decodeEntities(String input) {
     return input
+        .replaceAll(_citationArtifactRegex, '')
         .replaceAll('&nbsp;', ' ')
         .replaceAll('&amp;', '&')
         .replaceAll('&quot;', '"')
@@ -101,7 +106,7 @@ class _ProductSpecificationsCardState extends State<ProductSpecificationsCard> {
 
     final isEmpty = isHtml ? htmlBlocks.isEmpty : specItems.isEmpty;
     final canCollapseLong = isHtml
-        ? (htmlBlocks.length > 6 || cleanDesc.length > 260)
+        ? (htmlBlocks.length > 4 || cleanDesc.length > 220)
         : (specItems.length > 5 || cleanDesc.length > 220);
 
     return Container(
@@ -177,7 +182,7 @@ class _ProductSpecificationsCardState extends State<ProductSpecificationsCard> {
                         _HtmlBlocksRenderer(
                           blocks: _isTextExpanded
                               ? htmlBlocks
-                              : htmlBlocks.take(6).toList(),
+                              : htmlBlocks.take(4).toList(),
                         )
                       else
                         _buildSpecificationsContent(context, specItems),

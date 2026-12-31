@@ -49,7 +49,7 @@ void main() {
   });
 
   testWidgets(
-    'Multiple images use adaptive 3:4 starting ratio with BoxFit.contain foreground, vertical thumbnails, and no dots',
+    'Multiple images use adaptive 1:1 starting ratio with BoxFit.cover foreground, vertical thumbnails, and image counter',
     (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -81,14 +81,14 @@ void main() {
       final aspect = tester.widget<AspectRatio>(find.byType(AspectRatio).first);
       expect(aspect.aspectRatio, closeTo(3 / 4, 0.001));
 
-      // Sharp foreground image inside Hero uses BoxFit.contain (zero cropping)
+      // Full-bleed gallery image inside Hero uses BoxFit.cover to fill the entire space
       final foregroundImage = tester.widget<AppNetworkImage>(
         find.descendant(
           of: find.byType(Hero),
           matching: find.byType(AppNetworkImage),
         ),
       );
-      expect(foregroundImage.fit, BoxFit.contain);
+      expect(foregroundImage.fit, BoxFit.cover);
 
       expect(
         find.byKey(const ValueKey('gallery_thumbnail_strip')),

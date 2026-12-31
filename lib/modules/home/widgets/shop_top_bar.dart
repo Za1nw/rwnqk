@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/constants/app_dimensions.dart';
-import 'package:rwnaqk_frontend/core/widgets/common/app_action_icon_button.dart';
 
 class ShopTopBar extends StatelessWidget {
   final String title;
@@ -16,7 +15,7 @@ class ShopTopBar extends StatelessWidget {
   final bool showBackButton;
   final EdgeInsetsGeometry padding;
 
-  /// Enable full store brand header (Logo + Location + Notifications/Cart)
+  /// Enable full store brand header (Logo + Location + Notifications/Wishlist/Cart)
   final bool showBrandHeader;
   final String? locationText;
   final VoidCallback? onLocationTap;
@@ -54,26 +53,29 @@ class ShopTopBar extends StatelessWidget {
     if (!showBrandHeader) {
       final canPop =
           showBackButton && (onBack != null || Navigator.of(context).canPop());
+      final neutralFill = Color.lerp(
+        context.background,
+        context.foreground,
+        context.isDark ? 0.08 : 0.045,
+      )!;
+
       return Padding(
         padding: padding,
         child: SizedBox(
-          height: 48,
+          height: 46,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               if (canPop) ...[
                 Material(
-                  color: context.card,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppDimensions.radius12),
-                    side: BorderSide(color: context.border),
-                  ),
+                  color: neutralFill,
+                  borderRadius: BorderRadius.circular(AppDimensions.radius12),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(AppDimensions.radius12),
                     onTap: onBack ?? () => Navigator.of(context).maybePop(),
                     child: SizedBox(
-                      width: 46,
-                      height: 48,
+                      width: 44,
+                      height: 46,
                       child: Icon(
                         Icons.arrow_back_ios_new_rounded,
                         size: 18,
@@ -91,8 +93,8 @@ class ShopTopBar extends StatelessWidget {
                   textAlign: TextAlign.start,
                   style: TextStyle(
                     color: context.foreground,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
                     fontFamily: 'Cairo',
                     height: 1.0,
                   ),
@@ -114,112 +116,117 @@ class ShopTopBar extends StatelessWidget {
       );
     }
 
-    // Full Standard E-Commerce Store Top Header
+    final hasLocation = locationText != null && locationText!.trim().isNotEmpty;
+
     return Padding(
       padding: padding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Row 1: Brand, Location & Quick Actions
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Image.asset(
-                      context.isDark
-                          ? 'assets/logos/dark/Primary Logo.png'
-                          : 'assets/logos/light/Primary Logo.png',
-                      height: 40,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => Text(
-                        'رَوْنَقُك',
-                        style: TextStyle(
-                          color: context.primary,
-                          fontSize: 23,
-                          fontWeight: FontWeight.w900,
-                          fontFamily: 'Cairo',
-                          height: 1.05,
-                        ),
-                      ),
+          // Row 1: Compact Brand Logo + Frameless Modern Action Icons
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Image.asset(
+                  context.isDark
+                      ? 'assets/logos/dark/Primary Logo.png'
+                      : 'assets/logos/light/Primary Logo.png',
+                  height: 30,
+                  fit: BoxFit.contain,
+                  alignment: AlignmentDirectional.centerStart,
+                  errorBuilder: (_, _, _) => Text(
+                    'رَوْنَقُك',
+                    style: TextStyle(
+                      color: context.primary,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Cairo',
+                      height: 1.05,
                     ),
-                    if (locationText != null && locationText!.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      InkWell(
-                        onTap: onLocationTap,
-                        borderRadius: BorderRadius.circular(
-                          AppDimensions.radius8,
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.location_on_outlined,
-                                size: 14,
-                                color: context.primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Flexible(
-                                child: Text(
-                                  locationText!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: context.mutedForeground,
-                                    fontFamily: 'Cairo',
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 2),
-                              Icon(
-                                Icons.keyboard_arrow_down_rounded,
-                                size: 15,
-                                color: context.mutedForeground,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              if (onNotifications != null)
-                _HeaderBadgeIconButton(
-                  icon: Icons.notifications_none_rounded,
-                  onTap: onNotifications!,
-                  badgeCount: unreadNotificationsCount,
-                ),
-              if (onWishlist != null) ...[
-                const SizedBox(width: 8),
-                _HeaderBadgeIconButton(
-                  icon: Icons.favorite_border_rounded,
-                  onTap: onWishlist!,
-                  badgeCount: wishlistCount,
-                ),
+                const Spacer(),
+                if (onWishlist != null)
+                  _HeaderBadgeIconButton(
+                    icon: Icons.favorite_border_rounded,
+                    onTap: onWishlist!,
+                    badgeCount: wishlistCount,
+                  ),
+                if (onNotifications != null)
+                  _HeaderBadgeIconButton(
+                    icon: Icons.notifications_none_rounded,
+                    onTap: onNotifications!,
+                    badgeCount: unreadNotificationsCount,
+                  ),
+                if (onCart != null)
+                  _HeaderBadgeIconButton(
+                    icon: Icons.shopping_bag_outlined,
+                    onTap: onCart!,
+                    badgeCount: cartCount,
+                  ),
               ],
-              if (onCart != null) ...[
-                const SizedBox(width: 8),
-                _HeaderBadgeIconButton(
-                  icon: Icons.shopping_bag_outlined,
-                  onTap: onCart!,
-                  badgeCount: cartCount,
-                ),
-              ],
-            ],
+            ),
           ),
 
-          const SizedBox(height: 10),
+          // Compact Delivery Location Strip
+          if (hasLocation) ...[
+            const SizedBox(height: 2),
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onLocationTap,
+                borderRadius: BorderRadius.circular(AppDimensions.radius8),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 28),
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      top: 2,
+                      bottom: 2,
+                      end: 6,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: context.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            locationText!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: context.mutedForeground,
+                              fontFamily: 'Cairo',
+                              height: 1.25,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 15,
+                          color: context.mutedForeground,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
 
-          // Row 2: Unified Search Bar
+          const SizedBox(height: 8),
+
+          // Row 2: Modern Neutral Search Bar (46dp)
           _SearchPill(
             controller: controller,
             hint: searchHint,
@@ -246,42 +253,57 @@ class _HeaderBadgeIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        AppActionIconButton(
-          icon: icon,
-          onTap: onTap,
-          size: 40,
-          iconSize: 20,
-          backgroundColor: context.card,
-          borderColor: context.border.withValues(alpha: 0.7),
-          iconColor: context.foreground,
-        ),
-        if (badgeCount > 0)
-          PositionedDirectional(
-            top: -3,
-            end: -3,
-            child: Container(
-              constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(
-                color: context.primary,
-                borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                badgeCount > 99 ? '99+' : '$badgeCount',
-                style: TextStyle(
-                  color: context.primaryForeground,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w700,
-                  height: 1.1,
-                ),
-              ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppDimensions.radiusFull),
+        child: SizedBox(
+          width: 42,
+          height: 40,
+          child: Center(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Icon(icon, size: 22, color: context.foreground),
+                if (badgeCount > 0)
+                  PositionedDirectional(
+                    top: -5,
+                    end: -6,
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: BoxDecoration(
+                        color: context.primary,
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusFull,
+                        ),
+                        border: Border.all(
+                          color: context.background,
+                          width: 1.5,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        badgeCount > 99 ? '99+' : '$badgeCount',
+                        style: TextStyle(
+                          color: context.primaryForeground,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Cairo',
+                          height: 1.05,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 }
@@ -336,94 +358,68 @@ class _SearchPillState extends State<_SearchPill> {
     final isInteractive = widget.onTapField == null;
     final activeBorder = _hasFocus && isInteractive;
 
-    final surfaceColor = isInteractive
-        ? (isDark ? context.card : context.background)
-        : (isDark ? context.card : context.muted.withValues(alpha: 0.75));
+    final neutralSurface = Color.lerp(
+      context.background,
+      context.foreground,
+      isDark ? 0.08 : 0.045,
+    )!;
 
     final borderColor = activeBorder
         ? context.primary
-        : context.border.withValues(alpha: isDark ? 0.8 : 0.95);
+        : context.border.withValues(alpha: isDark ? 0.35 : 0.25);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+    final pill = AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
-      height: 48,
+      height: 46,
       decoration: BoxDecoration(
-        color: surfaceColor,
+        color: neutralSurface,
         borderRadius: BorderRadius.circular(AppDimensions.radius12),
-        border: Border.all(color: borderColor, width: activeBorder ? 1.5 : 1.0),
-        boxShadow: activeBorder
-            ? [
-                BoxShadow(
-                  color: context.primary.withValues(
-                    alpha: isDark ? 0.18 : 0.10,
-                  ),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.03),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        border: Border.all(color: borderColor, width: activeBorder ? 1.2 : 0.8),
       ),
-      padding: const EdgeInsetsDirectional.only(start: 12, end: 6),
+      padding: const EdgeInsetsDirectional.only(start: 14, end: 6),
       child: Row(
         children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: activeBorder
-                  ? context.primary.withValues(alpha: 0.12)
-                  : context.primary.withValues(alpha: isDark ? 0.12 : 0.07),
-              borderRadius: BorderRadius.circular(AppDimensions.radius8),
-            ),
-            child: Icon(Icons.search_rounded, size: 18, color: context.primary),
+          Icon(
+            Icons.search_rounded,
+            size: 20,
+            color: activeBorder ? context.primary : context.mutedForeground,
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: widget.onTapField,
-              child: AbsorbPointer(
-                absorbing: !isInteractive,
-                child: TextField(
-                  controller: widget.controller,
-                  focusNode: isInteractive ? _focusNode : null,
-                  onChanged: widget.onChanged,
-                  onSubmitted: widget.onSubmitted,
-                  textAlign: TextAlign.start,
-                  cursorColor: context.primary,
-                  textInputAction: TextInputAction.search,
-                  style: TextStyle(
-                    color: context.foreground,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
+            child: AbsorbPointer(
+              absorbing: !isInteractive,
+              child: TextField(
+                controller: widget.controller,
+                focusNode: isInteractive ? _focusNode : null,
+                onChanged: widget.onChanged,
+                onSubmitted: widget.onSubmitted,
+                textAlign: TextAlign.start,
+                cursorColor: context.primary,
+                textInputAction: TextInputAction.search,
+                style: TextStyle(
+                  color: context.foreground,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Cairo',
+                ),
+                decoration: InputDecoration(
+                  filled: false,
+                  hintText: widget.hint,
+                  hintStyle: TextStyle(
+                    color: context.mutedForeground,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
                     fontFamily: 'Cairo',
                   ),
-                  decoration: InputDecoration(
-                    filled: false,
-                    hintText: widget.hint,
-                    hintStyle: TextStyle(
-                      color: context.mutedForeground,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Cairo',
-                    ),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    focusedErrorBorder: InputBorder.none,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 ),
               ),
             ),
@@ -461,13 +457,9 @@ class _SearchPillState extends State<_SearchPill> {
                       const SizedBox(width: 2),
                       Material(
                         color: context.primary,
-                        borderRadius: BorderRadius.circular(
-                          AppDimensions.radius8,
-                        ),
+                        borderRadius: BorderRadius.circular(10),
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(
-                            AppDimensions.radius8,
-                          ),
+                          borderRadius: BorderRadius.circular(10),
                           onTap: () =>
                               widget.onSubmitted?.call(widget.controller.text),
                           child: SizedBox(
@@ -491,5 +483,15 @@ class _SearchPillState extends State<_SearchPill> {
         ],
       ),
     );
+
+    if (!isInteractive) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTapField,
+        child: pill,
+      );
+    }
+
+    return pill;
   }
 }

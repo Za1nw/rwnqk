@@ -9,10 +9,11 @@ import 'package:rwnaqk_frontend/core/widgets/app_network_image.dart';
 import 'package:rwnaqk_frontend/core/widgets/common/app_section_header.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/product_collection_item.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
+import 'package:rwnaqk_frontend/modules/home/widgets/home_layout.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
 /// قسم «تشكيلات رونقك» في الشاشة الرئيسية:
-/// شريط سلايدر أفقي متحرك بتأثير تكبير/تصغير وParallax أفقي ناعم عند التمرير.
+/// يحافظ على تصميم البطاقة الفاخرة ذات الصورة الكاملة والتدرج الداكن مع ارتفاع متوازن ومدمج.
 class HomeCollectionsSection extends ConsumerStatefulWidget {
   const HomeCollectionsSection({super.key});
 
@@ -54,7 +55,7 @@ class _HomeCollectionsSectionState
     if (width >= 820) return 0.34;
     if (width >= 600) return 0.44;
     if (width >= AppBreakpoints.compact) return 0.56;
-    return 0.84;
+    return 0.85;
   }
 
   @override
@@ -79,7 +80,10 @@ class _HomeCollectionsSectionState
         );
         final controller = _ensureController(viewportFraction);
         final cardWidth = isSingle ? w.clamp(0.0, 420.0) : w * viewportFraction;
-        final cardHeight = (cardWidth * 0.90).clamp(256.0, 316.0);
+        // ارتفاع متوازن وأنيق على الهواتف بدلاً من الارتفاع الكبير السابق (256-316)، مع الحفاظ على مقاسات التابلت
+        final cardHeight = w >= 600
+            ? (cardWidth * 0.72).clamp(256.0, 296.0)
+            : (cardWidth * 0.68).clamp(198.0, 218.0);
         final safeCurrent = _currentPage.clamp(
           0,
           visibleCollections.length - 1,
@@ -94,7 +98,7 @@ class _HomeCollectionsSectionState
               actionText: Tk.homeSeeAll.tr,
               onActionTap: () => AppNav.toNamed(AppRoutes.collections),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: HomeLayout.innerGap),
             SizedBox(
               height: cardHeight,
               child: isSingle
@@ -145,8 +149,8 @@ class _HomeCollectionsSectionState
                                   : _currentPage.toDouble();
                               final diff = (page - index).clamp(-1.0, 1.0);
                               final absDiff = diff.abs();
-                              scale = 1.0 - (absDiff * 0.06);
-                              opacity = 1.0 - (absDiff * 0.16);
+                              scale = 1.0 - (absDiff * 0.05);
+                              opacity = 1.0 - (absDiff * 0.15);
                               parallaxOffset = diff * 12.0;
                             }
 
@@ -179,7 +183,7 @@ class _HomeCollectionsSectionState
                     ),
             ),
             if (visibleCollections.length > 1) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _CarouselDotsIndicator(
                 count: visibleCollections.length,
                 activeIndex: safeCurrent,
@@ -207,7 +211,8 @@ class _HorizontalAnimatedCollectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final subtitle = item.promotionalText ?? item.description;
+    final subtitle = (item.promotionalText ?? item.description)?.trim();
+    final hasSubtitle = subtitle != null && subtitle.isNotEmpty;
     final countLabel = Tk.collectionsProductsCount.trParams({
       'count': '${item.productsCount}',
     });
@@ -235,12 +240,12 @@ class _HorizontalAnimatedCollectionCard extends StatelessWidget {
       label: item.title,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(18),
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -250,88 +255,89 @@ class _HorizontalAnimatedCollectionCard extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      stops: const [0.0, 0.42, 1.0],
+                      stops: const [0.0, 0.38, 1.0],
                       colors: [
-                        Colors.black.withValues(alpha: 0.16),
-                        Colors.black.withValues(alpha: 0.12),
-                        Colors.black.withValues(alpha: 0.8),
+                        Colors.black.withValues(alpha: 0.14),
+                        Colors.black.withValues(alpha: 0.10),
+                        Colors.black.withValues(alpha: 0.80),
                       ],
                     ),
                   ),
                 ),
                 PositionedDirectional(
-                  top: 14,
-                  start: 14,
+                  top: 12,
+                  start: 12,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 5,
+                      vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.5),
+                      color: Colors.black.withValues(alpha: 0.50),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       countLabel,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 11,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                 ),
                 PositionedDirectional(
-                  start: 16,
-                  end: 16,
-                  bottom: 16,
+                  start: 14,
+                  end: 14,
+                  bottom: 14,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         item.title,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
-                          height: 1.2,
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          height: 1.22,
                         ),
                       ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 5),
+                      if (hasSubtitle) ...[
+                        const SizedBox(height: 3),
                         Text(
                           subtitle,
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.88),
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w500,
-                            height: 1.35,
+                            height: 1.3,
                           ),
                         ),
                       ],
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 10),
                       IgnorePointer(
                         child: OutlinedButton(
                           onPressed: onTap,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Colors.white,
                             backgroundColor: Colors.white.withValues(
-                              alpha: 0.1,
+                              alpha: 0.12,
                             ),
                             side: BorderSide(
                               color: Colors.white.withValues(alpha: 0.78),
-                              width: 1.1,
+                              width: 1.0,
                             ),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
+                              horizontal: 14,
+                              vertical: 6,
                             ),
-                            minimumSize: const Size(0, 34),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(999),
                             ),
@@ -339,7 +345,7 @@ class _HorizontalAnimatedCollectionCard extends StatelessWidget {
                           child: Text(
                             Tk.collectionsDiscoverAction.tr,
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -381,7 +387,7 @@ class _CarouselDotsIndicator extends StatelessWidget {
           decoration: BoxDecoration(
             color: isActive
                 ? context.primary
-                : context.border.withValues(alpha: 0.45),
+                : context.border.withValues(alpha: 0.55),
             borderRadius: BorderRadius.circular(999),
           ),
         );
@@ -411,7 +417,7 @@ class _CollectionFallbackArt extends StatelessWidget {
       alignment: Alignment.center,
       child: Icon(
         Icons.auto_awesome_outlined,
-        size: 34,
+        size: 32,
         color: context.primary.withValues(alpha: 0.7),
       ),
     );

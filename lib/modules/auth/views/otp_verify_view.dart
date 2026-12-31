@@ -9,11 +9,11 @@ import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
-import 'package:rwnaqk_frontend/core/widgets/app_button.dart';
 import 'package:rwnaqk_frontend/core/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:rwnaqk_frontend/modules/auth/providers/auth_flow_providers.dart';
-import 'package:rwnaqk_frontend/modules/auth/widgets/auth_blob_background.dart';
-import 'package:rwnaqk_frontend/modules/auth/widgets/auth_centered_container.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_actions.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_header.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_scaffold.dart';
 import 'package:rwnaqk_frontend/routes/app_route_args.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
@@ -206,130 +206,87 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
         ? state.target
         : '+967 77X XXX XXX';
 
-    return Scaffold(
-      backgroundColor: context.background,
-      body: AuthBlobBackground(
-        child: SafeArea(
-          child: AuthCenteredContainer(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // 1. أيقونة القفل الملكية المضيئة
-                    _buildHeroIcon(context, isDark),
-                    const SizedBox(height: 20),
+    return AuthScaffold(
+      topBar: const AuthLogoBar(),
+      child: FadeTransition(
+        opacity: _fadeAnim,
+        child: SlideTransition(
+          position: _slideAnim,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 1. الرأس الموحد بشعار رونقك الأفقي
+              AuthHeader(
+                title: isPhoneVerification
+                    ? 'تأكيد رقم الهاتف'
+                    : Tk.fpVerifyTitle.tr,
+                subtitle: isPhoneVerification
+                    ? 'أدخل الرمز المكوّن من 6 أرقام المرسل لهاتفك.'
+                    : 'أدخل رمز التأكيد المرسل لإعادة تعيين كلمة المرور.',
+              ),
+              const SizedBox(height: 22),
 
-                    // 2. العنوان الرئيسي والوصف الإرشادي
-                    Text(
-                      isPhoneVerification
-                          ? 'تأكيد رقم الهاتف'
-                          : Tk.fpVerifyTitle.tr,
-                      textAlign: TextAlign.center,
-                      style: AppTextTheme.cairo(
-                        color: context.foreground,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      isPhoneVerification
-                          ? 'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى هاتفك.'
-                          : 'أدخل رمز التأكيد المرسل لإعادة تعيين كلمة المرور.',
-                      textAlign: TextAlign.center,
-                      style: AppTextTheme.cairo(
-                        color: context.mutedForeground,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // 3. كبسولة الوجهة المدمجة مع زر التعديل (بدون بطاقات ثقيلة)
-                    _buildRecipientCapsule(
-                      context,
-                      targetDisplay,
-                      isDark,
-                      isPhoneVerification,
-                    ),
-                    const SizedBox(height: 34),
-
-                    // 4. خانات الإدخال العصرية بتقسيم 3+3 وانسيابية تامة
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: _LuxurySplitOtpGrid(
-                        key: _otpGridKey,
-                        enabled: !state.isLoading,
-                        onChanged: notifier.setOtp,
-                        onCompleted: _handleAutoSubmit,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-
-                    // 5. قسم إعادة الإرسال المدمج
-                    _buildResendRow(context, state.isLoading),
-                    const SizedBox(height: 26),
-
-                    // 6. الزر الملكي الأساسي لتأكيد الرمز
-                    AppButton(
-                      text: Tk.fpNext.tr,
-                      icon: Icons.arrow_forward_rounded,
-                      isLoading: state.isLoading,
-                      height: 52,
-                      borderRadius: 16,
-                      onPressed: state.isLoading || state.otp.length != 6
-                          ? null
-                          : () => notifier.verifyOtp(state.otp),
-                    ),
-                    const SizedBox(height: 12),
-
-                    // 7. زر الإلغاء والعودة
-                    TextButton(
-                      onPressed: () => _handleCancel(isPhoneVerification),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                      ),
-                      child: Text(
-                        Tk.fpCancel.tr,
-                        style: AppTextTheme.cairo(
-                          color: context.mutedForeground,
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
+              // 2. كبسولة الوجهة المدمجة مع زر التعديل
+              Center(
+                child: _buildRecipientCapsule(
+                  context,
+                  targetDisplay,
+                  isDark,
+                  isPhoneVerification,
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+              const SizedBox(height: 22),
 
-  /// أيقونة رأسية هادئة تعبر عن الأمان بلمسة ملكية ناعمة
-  Widget _buildHeroIcon(BuildContext context, bool isDark) {
-    return Container(
-      width: 76,
-      height: 76,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: context.card,
-        border: Border.all(color: context.border, width: 1.0),
-      ),
-      child: Center(
-        child: Icon(
-          Icons.lock_outline_rounded,
-          size: 32,
-          color: context.primary,
+              // 3. خانات الإدخال العصرية بتقسيم 3+3
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: _LuxurySplitOtpGrid(
+                  key: _otpGridKey,
+                  enabled: !state.isLoading,
+                  onChanged: notifier.setOtp,
+                  onCompleted: _handleAutoSubmit,
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // 4. قسم إعادة الإرسال المدمج
+              _buildResendRow(context, state.isLoading),
+              const SizedBox(height: 20),
+
+              // 5. الزر الأساسي لتأكيد الرمز
+              AuthPrimaryButton(
+                text: Tk.fpNext.tr,
+                icon: Icons.arrow_forward_rounded,
+                isLoading: state.isLoading,
+                onPressed: state.isLoading || state.otp.length != 6
+                    ? null
+                    : () => notifier.verifyOtp(state.otp),
+              ),
+              const SizedBox(height: 8),
+
+              // 6. زر الإلغاء والعودة
+              Center(
+                child: TextButton(
+                  onPressed: () => _handleCancel(isPhoneVerification),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                  ),
+                  child: Text(
+                    Tk.fpCancel.tr,
+                    style: AppTextTheme.cairo(
+                      color: context.mutedForeground,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -403,8 +360,11 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen>
 
   /// قسم إعادة الإرسال المدمج
   Widget _buildResendRow(BuildContext context, bool isLoading) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 4,
+      runSpacing: 4,
       children: [
         Text(
           'لم يصلك الرمز؟ ',

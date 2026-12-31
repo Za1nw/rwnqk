@@ -159,8 +159,8 @@ class HomeBannerSkeleton extends StatelessWidget {
       builder: (context, c) {
         final w = c.maxWidth;
         final isWide = w >= 600;
-        final cardW = isWide ? (w >= 960 ? w * 0.50 : w * 0.62) : w * 0.86;
-        final h = (cardW * 0.48).clamp(180.0, 270.0);
+        final cardW = isWide ? (w >= 960 ? w * 0.50 : w * 0.62) : w * 0.93;
+        final h = (cardW * 0.48).clamp(172.0, 208.0);
 
         return AppShimmer(
           child: Column(
@@ -170,49 +170,36 @@ class HomeBannerSkeleton extends StatelessWidget {
                 width: double.infinity,
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: context.card,
+                  color: context.isDark ? context.card : context.background,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: context.border.withValues(alpha: 0.55),
-                    width: 1,
+                    color: context.border.withValues(alpha: 0.45),
+                    width: 0.8,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.shadow.withValues(
-                        alpha: context.isDark ? 0.30 : 0.08,
-                      ),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 16,
-                  ),
+                  padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
                     children: const [
-                      SkeletonBox.pill(width: 85, height: 18),
-                      SizedBox(height: 10),
-                      SkeletonBox.pill(width: 190, height: 18),
+                      SkeletonBox.pill(width: 72, height: 18),
+                      Spacer(),
+                      SkeletonBox.pill(width: 180, height: 16),
                       SizedBox(height: 6),
-                      SkeletonBox.pill(width: 130, height: 13),
+                      SkeletonBox.pill(width: 120, height: 12),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: const [
-                  SkeletonBox.pill(width: 22, height: 6),
+                  SkeletonBox.pill(width: 18, height: 4),
                   SizedBox(width: 5),
-                  SkeletonBox.circle(size: 6),
+                  SkeletonBox.circle(size: 4),
                   SizedBox(width: 5),
-                  SkeletonBox.circle(size: 6),
+                  SkeletonBox.circle(size: 4),
                 ],
               ),
             ],
@@ -229,45 +216,48 @@ class HomeCategoriesSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final neutralSurface = Color.lerp(
+      context.background,
+      context.foreground,
+      context.isDark ? 0.07 : 0.038,
+    )!;
+
     return AppShimmer(
       child: SizedBox(
-        height: 98,
+        height: 106,
         child: ListView.separated(
           clipBehavior: Clip.none,
           scrollDirection: Axis.horizontal,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: 6,
-          separatorBuilder: (_, _) => const SizedBox(width: 14),
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
           itemBuilder: (_, i) {
             return SizedBox(
-              width: 72,
+              width: 76,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
-                    width: 60,
-                    height: 60,
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: context.card,
+                      color: neutralSurface,
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: context.border.withValues(alpha: 0.55),
-                        width: 1,
+                        color: context.border.withValues(alpha: 0.45),
+                        width: 0.8,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: context.shadow.withValues(
-                            alpha: context.isDark ? 0.20 : 0.05,
-                          ),
-                          blurRadius: 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
-                    child: const Center(child: SkeletonBox.circle(size: 28)),
+                    child: const Center(
+                      child: SkeletonBox(
+                        width: 28,
+                        height: 28,
+                        borderRadius: 8,
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 6),
-                  const SkeletonBox.pill(width: 52, height: 10),
+                  const SizedBox(height: 7),
+                  const SkeletonBox.pill(width: 56, height: 10),
                 ],
               ),
             );
@@ -278,51 +268,44 @@ class HomeCategoriesSkeleton extends StatelessWidget {
   }
 }
 
-/// كرت منتج هيكلي - متطابق 100% مع ProductCard في الأبعاد والحدود والظل والتقسيم
+/// كرت منتج هيكلي - متطابق 100% مع ProductCard في الأبعاد والحدود والتقسيم
 class HomeProductCardSkeleton extends StatelessWidget {
   final double radius;
 
-  const HomeProductCardSkeleton({super.key, this.radius = 16});
+  const HomeProductCardSkeleton({super.key, this.radius = 14});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final neutralStage = Color.lerp(
+      context.background,
+      context.foreground,
+      isDark ? 0.07 : 0.038,
+    )!;
 
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: context.card,
+        color: isDark ? context.card : context.background,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: context.border.withValues(alpha: 0.55),
-          width: 1,
+          color: context.border.withValues(alpha: isDark ? 0.50 : 0.55),
+          width: 0.8,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: context.shadow.withValues(alpha: isDark ? 0.25 : 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. مساحة صورة المنتج بنفس النسبة (aspectRatio: 1.12)
+          // 1. مساحة صورة المنتج بنفس النسبة (aspectRatio: 0.94)
           AspectRatio(
-            aspectRatio: 1.12,
+            aspectRatio: 0.94,
             child: Container(
-              color: isDark ? const Color(0xFF190C18) : const Color(0xFFF7F1F5),
+              color: neutralStage,
               child: Stack(
                 children: const [
-                  Positioned(
+                  PositionedDirectional(
                     top: 8,
-                    right: 8,
-                    child: SkeletonBox.pill(width: 38, height: 16),
-                  ),
-                  Positioned(
-                    top: 8,
-                    left: 8,
+                    end: 8,
                     child: SkeletonBox.circle(size: 28),
                   ),
                 ],
@@ -332,31 +315,33 @@ class HomeProductCardSkeleton extends StatelessWidget {
           // 2. تفاصيل المنتج
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SkeletonBox.pill(width: 46, height: 9),
+                  const SkeletonBox.pill(width: 44, height: 9),
                   const SizedBox(height: 5),
                   const SkeletonBox.pill(width: double.infinity, height: 11),
                   const SizedBox(height: 4),
-                  const SkeletonBox.pill(width: 75, height: 11),
+                  const SkeletonBox.pill(width: 78, height: 11),
                   const Spacer(),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: const [
-                            SkeletonBox.pill(width: 58, height: 13),
-                            SizedBox(height: 3),
-                            SkeletonBox.pill(width: 36, height: 9),
+                            SkeletonBox.pill(width: 62, height: 13),
                           ],
                         ),
                       ),
-                      const SkeletonBox.circle(size: 32),
+                      const SkeletonBox(
+                        width: 34,
+                        height: 34,
+                        borderRadius: 10,
+                      ),
                     ],
                   ),
                 ],
@@ -469,6 +454,7 @@ class HomeProductGridSkeleton extends StatelessWidget {
 
         return AppShimmer(
           child: GridView.builder(
+            padding: EdgeInsets.zero,
             itemCount: 4,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

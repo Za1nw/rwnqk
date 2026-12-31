@@ -2,31 +2,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rwnaqk_frontend/core/theme/app_theme.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/login_view.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_actions.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_header.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
     dotenv.loadFromString(
-      envString: 'APP_ENV=development\nENABLE_MOCK_DATA=true\nAPI_BASE_URL=https://staging.rawnaqk.test/api/v1',
+      envString:
+          'APP_ENV=development\nENABLE_MOCK_DATA=true\nAPI_BASE_URL=https://staging.rawnaqk.test/api/v1',
     );
   });
 
-  Widget buildTestableScreen({required ProviderContainer container}) {
+  Widget buildTestableScreen({
+    required ProviderContainer container,
+    ThemeMode themeMode = ThemeMode.light,
+  }) {
     return UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(
-        localizationsDelegates: [
+      child: MaterialApp(
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: themeMode,
+        localizationsDelegates: const [
           DefaultMaterialLocalizations.delegate,
           DefaultWidgetsLocalizations.delegate,
         ],
-        home: LoginScreen(),
+        home: const LoginScreen(),
       ),
     );
   }
 
-  group('LoginScreen UI/UX Tests', () {
+  group('LoginScreen Modern Compact UI Tests', () {
     late ProviderContainer container;
 
     setUp(() {
@@ -38,42 +48,68 @@ void main() {
     });
 
     testWidgets(
-      'Renders phone and password fields with the login and guest actions',
+      'Renders AuthHeader with logo, removes decorative badges/headers, and shows prominent create account button',
       (tester) async {
         await tester.pumpWidget(buildTestableScreen(container: container));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 700));
+        await tester.pump(const Duration(milliseconds: 600));
 
-        // Verify Hero Icon & Security Badge
-        expect(find.byIcon(Icons.lock_open_rounded), findsOneWidget);
-        expect(find.text('تسجيل الدخول الآمن'), findsOneWidget);
+        // Shared header with official horizontal logo
+        expect(find.byType(AuthHeader), findsOneWidget);
+        expect(find.byType(Image), findsOneWidget);
 
-        // Verify Title & Subtitle
-        expect(find.text('مرحبًا بعودتك'), findsOneWidget);
-        expect(
-          find.text('سجّل دخولك للمتابعة والوصول إلى حقيبتك ومفضلاتك'),
-          findsOneWidget,
-        );
+        // Decorative clutter removed
+        expect(find.byIcon(Icons.lock_open_rounded), findsNothing);
+        expect(find.text('تسجيل الدخول الآمن'), findsNothing);
+        expect(find.text('بيانات الحساب'), findsNothing);
 
-        // Verify Form Pod Header
-        expect(find.text('بيانات الحساب'), findsOneWidget);
+        // Title & concise subtitle
+        expect(find.text('مرحباً بعودتك'), findsOneWidget);
+        expect(find.text('سجّل دخولك لمتابعة التسوق.'), findsOneWidget);
 
-        // Phone and password are the customer authentication credentials.
+        // Phone & password fields
         expect(find.byType(TextFormField), findsNWidgets(2));
         expect(find.text('رقم الهاتف'), findsOneWidget);
 
-        // Verify Forgot Password
+        // Forgot password
         expect(find.text('نسيت كلمة المرور؟'), findsOneWidget);
 
-        // Verify primary phone sign-in button.
+        // Primary Sign In button
+        expect(find.byType(AuthPrimaryButton), findsOneWidget);
         expect(find.text('تسجيل الدخول'), findsOneWidget);
 
-        // Verify Guest Exploration Card
-        expect(find.text('تصفح المتجر كزائر'), findsOneWidget);
+        // Divider + standalone outlined Create New Account button
+        expect(find.byType(AuthFormDivider), findsOneWidget);
+        expect(find.text('ليس لديك حساب؟'), findsOneWidget);
+        expect(find.byType(AuthSecondaryButton), findsOneWidget);
+        expect(find.text('إنشاء حساب جديد'), findsOneWidget);
 
-        // Verify Create Account Footer
-        expect(find.text('إنشاء حساب'), findsOneWidget);
+        // Compact Guest action
+        expect(find.byType(AuthGuestButton), findsOneWidget);
+        expect(find.text('تصفح المتجر كزائر'), findsOneWidget);
       },
     );
+
+    testWidgets('Renders cleanly without overflow on small phone and dark mode', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildTestableScreen(
+          container: container,
+          themeMode: ThemeMode.dark,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(AuthHeader), findsOneWidget);
+      expect(find.text('إنشاء حساب جديد'), findsOneWidget);
+    });
   });
 }

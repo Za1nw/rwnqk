@@ -364,7 +364,7 @@ class _ProductDetailsHeaderGalleryState
                     tag: _heroTagFor(idx, url),
                     child: AppNetworkImage(
                       url: url,
-                      fit: widget.useWaveBottom ? BoxFit.contain : BoxFit.cover,
+                      fit: BoxFit.cover,
                       alignment: Alignment.center,
                       filterQuality: FilterQuality.medium,
                       backgroundColor: surfaceColor,

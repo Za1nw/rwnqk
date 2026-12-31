@@ -438,20 +438,22 @@ void main() {
       expect(find.text('القطر', findRichText: true), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Also verify plain-text fallback continues to work cleanly
+      // Verify technical citation artifacts like [cite:58] are stripped for customers
       await tester.pumpWidget(
         const MaterialApp(
           home: Directionality(
             textDirection: TextDirection.rtl,
             child: Scaffold(
               body: ProductSpecificationsCard(
-                description: 'الخامة: قطن صافي\n• قصة مريحة',
+                description:
+                    'الخامة: قطن صافي [cite:58]\n• قصة مريحة [cite: 1, 2]',
               ),
             ),
           ),
         ),
       );
       await tester.pump();
+      expect(find.textContaining('[cite'), findsNothing);
       expect(find.text('الخامة'), findsOneWidget);
       expect(find.text('قطن صافي'), findsOneWidget);
       expect(find.text('قصة مريحة'), findsOneWidget);

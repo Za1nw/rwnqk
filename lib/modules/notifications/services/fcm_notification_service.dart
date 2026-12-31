@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:dio/dio.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -511,30 +512,51 @@ class FcmNotificationService {
     }
   }
 
-  void supervise(Future<void> Function() action, {bool visible = false}) {
-    unawaited(
-      action().catchError((Object error, StackTrace stack) {
-        _report(error, stack);
-        if (visible) {
-          AppNotifier.error(
-            'تعذّر فتح الإشعار. قد يكون المورد غير متاح؛ حاول مجددًا من سجل الإشعارات.',
-            isKey: false,
-          );
-        }
-      }),
-    );
+  Future<void> supervise(
+    Future<void> Function() action, {
+    bool visible = false,
+  }) async {
+    try {
+      await action();
+    } catch (error, stack) {
+      if (error is DioException && CancelToken.isCancel(error)) return;
+      if (visible && !_disposed && ref.mounted) {
+        AppNotifier.error(
+          'تعذّر فتح الإشعار. قد يكون المورد غير متاح؛ حاول مجددًا من سجل الإشعارات.',
+          isKey: false,
+        );
+      }
+      // Failed syncs retain their unconfirmed state for the next lifecycle sync.
+      // Routine connectivity/session failures are not crash incidents.
+      if (error is NetworkException || error is UnauthorizedException) {
+        debugPrint('[FCM] Operation deferred (${error.runtimeType}).');
+        return;
+      }
+      await _report(error, stack);
+    }
   }
 
-  void _report(Object error, StackTrace stack) {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: StateError(
-          'Notification operation failed (${error.runtimeType})',
-        ),
-        stack: stack,
-        library: 'notifications',
-      ),
-    );
+  Future<void> _report(Object error, StackTrace stack) async {
+    try {
+      // Keep the original stack and error type, but omit server messages,
+      // response bodies and request URLs which may contain private data.
+      await (crashlytics ?? FirebaseCrashlytics.instance).recordError(
+        'Notification operation failed (${error.runtimeType})',
+        stack,
+        reason: 'Handled notification operation failure',
+        information: [
+          if (error is ApiException && error.statusCode != null)
+            'http_status: ${error.statusCode}',
+        ],
+        fatal: false,
+      );
+    } catch (reportError) {
+      // Reporting failure must not turn a handled request failure into a crash.
+      debugPrint(
+        '[FCM] Operation failed (${error.runtimeType}); '
+        'non-fatal reporting unavailable (${reportError.runtimeType}).',
+      );
+    }
   }
 
   void _resetTokenRetry() {

@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/reset_password_view.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_header.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -39,14 +40,15 @@ void main() {
     });
 
     testWidgets(
-        'Renders hero key icon, password fields, security checklist, and save button',
+        'Renders AuthHeader with logo, password fields, security checklist, and save button',
         (tester) async {
       await tester.pumpWidget(buildTestableScreen(container: container));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
 
-      // Verify Hero Key Icon
-      expect(find.byIcon(Icons.key_rounded), findsOneWidget);
+      // Verify shared AuthHeader & removed hero key icon
+      expect(find.byType(AuthHeader), findsOneWidget);
+      expect(find.byIcon(Icons.key_rounded), findsNothing);
 
       // Verify Password text fields (2 password fields)
       expect(find.byType(TextFormField), findsNWidgets(2));

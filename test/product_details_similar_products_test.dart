@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,11 +18,13 @@ class _SimilarProductsFakeRepo extends FakeProductsRepository {
     this.product,
     this.byCategory = const {},
     this.throwOnGetProducts = false,
+    this.getProductsCompleter,
   });
 
   final HomeProductItem? product;
   final Map<String?, List<HomeProductItem>> byCategory;
   final bool throwOnGetProducts;
+  final Completer<List<HomeProductItem>>? getProductsCompleter;
   final List<String?> requestedCategoryIds = [];
 
   @override
@@ -40,6 +44,9 @@ class _SimilarProductsFakeRepo extends FakeProductsRepository {
     CancelToken? cancelToken,
   }) async {
     requestedCategoryIds.add(categoryId);
+    if (getProductsCompleter != null) {
+      return getProductsCompleter!.future;
+    }
     if (throwOnGetProducts) {
       throw Exception('Network error');
     }
@@ -149,6 +156,46 @@ void main() {
       final state = container.read(productDetailsFamily('10'));
       expect(repo.requestedCategoryIds, ['5']);
       expect(state.recommended.map((e) => e.id).toList(), ['11', '12']);
+      expect(state.isLoadingSimilar, isFalse);
+    });
+
+    test('ProductDetailsNotifier exposes isLoadingSimilar while loading and clears it when empty', () async {
+      const current = HomeProductItem(
+        id: '10',
+        title: 'Current Product',
+        imageUrl: '',
+        price: 50,
+        categoryId: '5',
+      );
+      final completer = Completer<List<HomeProductItem>>();
+      final repo = _SimilarProductsFakeRepo(
+        product: current,
+        getProductsCompleter: completer,
+      );
+
+      final container = ProviderContainer(
+        overrides: [productsRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(container.dispose);
+
+      final future = container
+          .read(productDetailsFamily('10').notifier)
+          .loadProduct(initialItem: current);
+
+      // Pump microtasks so getProductById finishes and background fetch starts
+      await Future<void>.delayed(Duration.zero);
+
+      final loadingState = container.read(productDetailsFamily('10'));
+      expect(loadingState.isLoading, isFalse);
+      expect(loadingState.isLoadingSimilar, isTrue);
+      expect(loadingState.recommended, isEmpty);
+
+      completer.complete(const []);
+      await future;
+
+      final doneState = container.read(productDetailsFamily('10'));
+      expect(doneState.isLoadingSimilar, isFalse);
+      expect(doneState.recommended, isEmpty);
     });
 
     test('ProductDetailsNotifier falls back to filtered args recommended when repo fails', () async {

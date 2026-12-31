@@ -6,6 +6,7 @@ import 'package:rwnaqk_frontend/core/utils/app_breakpoints.dart';
 import 'package:rwnaqk_frontend/modules/catalog/widgets/listing_impression_tracker.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_card.dart';
+import 'package:rwnaqk_frontend/modules/checkout/widgets/product_card_image_section.dart';
 
 class ListingGridSliver extends StatelessWidget {
   final List<HomeProductItem> items;
@@ -22,11 +23,13 @@ class ListingGridSliver extends StatelessWidget {
     this.onAddToCart,
     this.onProductImpression,
     this.impressionScopeKey,
-    this.horizontalPadding = 18,
+    this.horizontalPadding = 16,
   });
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(horizontalPadding, 0, horizontalPadding, 0),
       sliver: SliverLayoutBuilder(
@@ -42,11 +45,12 @@ class ListingGridSliver extends StatelessWidget {
           final tileWidth =
               (constraints.crossAxisExtent - totalSpacing) / crossAxisCount;
 
-          final imageHeight = (tileWidth - 2) / 0.84;
-          final infoHeight = tileWidth >= 200
-              ? 136.0
-              : (tileWidth < 165 ? 124.0 : 130.0);
-          final tileHeight = imageHeight + infoHeight;
+          final imageHeight =
+              (tileWidth - 1.6) / ProductCardImageSection.defaultAspectRatio;
+          final tileHeight = ProductCard.preferredHeightForWidth(
+            tileWidth,
+            textScale: textScale,
+          );
 
           return SliverGrid(
             delegate: SliverChildBuilderDelegate((context, index) {

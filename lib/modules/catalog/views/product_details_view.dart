@@ -22,10 +22,11 @@ import 'package:rwnaqk_frontend/modules/catalog/widgets/product_specifications_c
 import 'package:rwnaqk_frontend/modules/catalog/widgets/product_variants_sheet.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_grid_section.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart';
+import 'package:rwnaqk_frontend/modules/home/widgets/home_skeletons.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
-const double _sectionGap = 18;
-const double _innerGap = 12;
+const double _sectionGap = 16;
+const double _innerGap = 10;
 const double _gridSpacing = 12;
 
 class ProductDetailsScreen extends ConsumerStatefulWidget {
@@ -365,6 +366,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
                 AppRoutes.reviews,
                 arguments: {'reviews': state.reviews},
               ),
+              onGoToOrders: () => AppNav.toNamed(AppRoutes.orders),
             );
 
             return SingleChildScrollView(
@@ -465,29 +467,32 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
                             const SizedBox(height: _sectionGap),
 
                             // 4. Similar Products
-                            if (state.recommended.isNotEmpty) ...[
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 4,
-                                    height: 18,
-                                    decoration: BoxDecoration(
-                                      color: context.primary,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 4,
+                                  height: 18,
+                                  decoration: BoxDecoration(
+                                    color: context.primary,
+                                    borderRadius: BorderRadius.circular(4),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    Tk.productDetailsSimilarProducts.tr,
-                                    style: TextStyle(
-                                      color: context.foreground,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 16.5,
-                                    ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  Tk.productDetailsSimilarProducts.tr,
+                                  style: TextStyle(
+                                    color: context.foreground,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16.5,
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: _innerGap),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: _innerGap),
+                            if (state.isLoadingSimilar &&
+                                state.recommended.isEmpty)
+                              HomeProductGridSkeleton(crossAxisCount: justCols)
+                            else if (state.recommended.isNotEmpty)
                               ProductGridSection(
                                 items: state.recommended,
                                 crossAxisCount: justCols,
@@ -503,9 +508,14 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
                                   },
                                 ),
                                 childAspectRatio: 1.0,
+                              )
+                            else
+                              const HomeSectionEmptyWidget(
+                                message: 'لا توجد منتجات مشابهة متاحة حالياً',
+                                icon: Icons.inventory_2_outlined,
+                                height: 110,
                               ),
-                              const SizedBox(height: _sectionGap),
-                            ],
+                            const SizedBox(height: _sectionGap),
                           ],
                         ),
                       ),
