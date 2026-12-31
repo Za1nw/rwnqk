@@ -317,7 +317,13 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
                               notifier.refreshList(forceRefresh: true),
                         )
                       else
-                        ListingGridSliver(items: items, source: state.source),
+                        ListingGridSliver(
+                          items: items,
+                          source: state.source,
+                          impressionScopeKey:
+                              notifier.impressionScopeKey,
+                          onProductImpression: notifier.recordImpression,
+                        ),
                       if (showGrid)
                         ListingLoadingMoreSliver(
                           isLoadingMore: state.isLoadingMore,

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,11 @@ import 'package:rwnaqk_frontend/modules/catalog/controllers/product_details_serv
 import 'package:rwnaqk_frontend/modules/catalog/controllers/products_listing_service.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/filter_facets_model.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/product_attribute_group.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_event_batch_queue.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_products_repository.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_session_state.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/product_review.dart';
+import 'package:rwnaqk_frontend/modules/catalog/providers/discovery_providers.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/products_models.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/repositories/products_repository.dart';
 import 'package:rwnaqk_frontend/modules/catalog/models/product_details_state.dart';
@@ -99,11 +104,29 @@ final productsListingFamily = NotifierProvider.autoDispose
 /// متحكم حالة قائمة المنتجات المعتمد على Riverpod 3
 class ProductsListingNotifier extends Notifier<ProductsListingState> {
   IProductsRepository get _repo => ref.read(productsRepositoryProvider);
+  IDiscoveryProductsRepository get _discoveryRepo =>
+      ref.read(discoveryProductsRepositoryProvider);
   ProductsListingService get _service =>
       ref.read(productsListingServiceProvider);
 
   int _requestSeq = 0;
   CancelToken? _activeCancelToken;
+  bool _hasExplicitSort = false;
+  bool _usingDiscovery = false;
+  bool _serverDiscoveryDisabled = false;
+  DiscoverySessionState _discoverySession = const DiscoverySessionState();
+
+  /// Active impression dedup scope key (session-scoped in discovery mode).
+  String get impressionScopeKey =>
+      _usingDiscovery && _discoverySession.sessionId != null
+          ? 'disc:${_discoverySession.sessionId}'
+          : 'list:${state.source}:${state.categoryId ?? 'all'}';
+
+  /// Whether the current listing request is backed by Discovery API.
+  bool get isUsingDiscovery => _usingDiscovery;
+
+  /// Active discovery session ID (null in legacy pagination mode).
+  String? get discoverySessionId => _discoverySession.sessionId;
 
   @override
   ProductsListingState build() {
@@ -111,7 +134,96 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       _activeCancelToken?.cancel('ProductsListingNotifier disposed');
       _activeCancelToken = null;
     });
+
+    // Reset discovery session & reload if authenticated customer changes.
+    ref.listen(authSessionProvider, (previous, next) {
+      if (previous?.customerId != next.customerId) {
+        _serverDiscoveryDisabled = false;
+        if (_usingDiscovery || ref.read(discoveryEnabledProvider)) {
+          _resetDiscoverySession();
+          ref.read(discoverySessionProvider.notifier).reset();
+          if (state.items.isNotEmpty || state.isLoading) {
+            unawaited(refreshList(showSkeleton: true));
+          }
+        }
+      }
+    });
+
+    // Reset discovery state cleanly whenever Remote Config toggles off/on.
+    ref.listen<bool>(discoveryEnabledProvider, (prev, next) {
+      if (prev != next) {
+        _serverDiscoveryDisabled = false;
+        _resetDiscoverySession();
+        ref.read(discoverySessionProvider.notifier).reset();
+        if (state.items.isNotEmpty || state.isLoading) {
+          unawaited(refreshList(showSkeleton: true));
+        }
+      }
+    });
+
+    // Reset discovery session & reload immediately when personalization opt-out toggles.
+    ref.listen<DiscoveryPrivacyState>(discoveryPrivacyProvider, (prev, next) {
+      if (prev?.isOptedOut != next.isOptedOut &&
+          (_usingDiscovery || ref.read(discoveryEnabledProvider))) {
+        _resetDiscoverySession();
+        ref.read(discoverySessionProvider.notifier).reset();
+        if (state.items.isNotEmpty || state.isLoading) {
+          unawaited(refreshList(showSkeleton: true));
+        }
+      }
+    });
+
     return ProductsListingState.initial();
+  }
+
+  void _resetDiscoverySession() {
+    _usingDiscovery = false;
+    _discoverySession = _discoverySession.beginFreshSession();
+  }
+
+  bool _shouldUseDiscovery() {
+    if (_serverDiscoveryDisabled) return false;
+    if (!ref.read(discoveryEnabledProvider)) return false;
+    if (ref.read(discoveryPrivacyProvider).isOptedOut) return false;
+    if (_hasExplicitSort) return false;
+    if (state.searchQuery != null && state.searchQuery!.trim().isNotEmpty) {
+      return false;
+    }
+    if (state.isFlashSale == true) return false;
+    if (state.source == 'most_popular' ||
+        state.source == 'top_products' ||
+        state.source == 'flash_sale' ||
+        state.source == 'new_items' ||
+        state.source == 'search') {
+      return false;
+    }
+    if (state.selectedLeafCategoryIds.length > 1) return false;
+    final filter = state.filterResult;
+    if (filter != null) {
+      if (filter.selectedBrandIds.length > 1) return false;
+      if (filter.selectedAttributes.isNotEmpty) return false;
+      if (filter.discountOnly == true) return false;
+      if (filter.priceRange.start > 0 || filter.priceRange.end > 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Record a viewport-verified product impression (deduped per session).
+  void recordImpression(HomeProductItem item) {
+    final pid = int.tryParse(item.productId);
+    if (pid == null || pid <= 0) return;
+
+    final queue = ref.read(discoveryEventQueueProvider);
+    final flusher = ref.read(discoveryEventFlusherProvider);
+    if (queue.enqueue(
+      productId: pid,
+      type: DiscoveryClientEventType.impression,
+      dedupSessionKey: impressionScopeKey,
+    )) {
+      flusher.onEventEnqueued();
+    }
   }
 
   /// تهيئة القائمة من المعاملات القادمة من المسار أو الشاشات السابقة
@@ -162,12 +274,25 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         (isFlash ? true : null) != state.isFlashSale ||
         resolvedSource != state.source ||
         bannerId != state.bannerId;
+    final discoveryAllowedForSource = ref.read(discoveryEnabledProvider) &&
+        !ref.read(discoveryPrivacyProvider).isOptedOut &&
+        (search == null || search.trim().isEmpty) &&
+        !isFlash &&
+        resolvedSource != 'most_popular' &&
+        resolvedSource != 'top_products' &&
+        resolvedSource != 'flash_sale' &&
+        resolvedSource != 'new_items' &&
+        resolvedSource != 'search';
     final defaultSort = switch (resolvedSource) {
       'most_popular' => ListingSort.popular,
       'top_products' => ListingSort.rating,
       'flash_sale' => ListingSort.discountHigh,
-      _ => ListingSort.newest,
+      _ => discoveryAllowedForSource ? ListingSort.relevance : ListingSort.newest,
     };
+    if (isNewContext) {
+      _hasExplicitSort = false;
+      _resetDiscoverySession();
+    }
     state = state.copyWith(
       title: resolvedTitle,
       source: resolvedSource,
@@ -258,6 +383,99 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       final inStock = state.filterResult?.inStockOnly == true ? true : null;
       final minDiscount = state.filterResult?.discountOnly == true ? 1.0 : null;
 
+      // Opt-in Hybrid Product Discovery path (never mixed with legacy offset pages).
+      if (_shouldUseDiscovery()) {
+        final nextSession = _discoverySession.beginFreshSession();
+        _discoverySession = nextSession;
+        final discSeq = nextSession.requestSeq;
+        ref.read(discoverySessionProvider.notifier).reset();
+
+        if (forceRefresh) {
+          // Non-blocking best-effort nudge so pending strong signals begin uploading in parallel.
+          // Listing refresh NEVER waits for Queue processing.
+          unawaited(ref.read(discoveryEventFlusherProvider).flushNow());
+        }
+
+        final discResult = await _discoveryRepo.discover(
+          limit: 10,
+          categoryId: categoryId,
+          brandId: brandIds != null && brandIds.isNotEmpty
+              ? brandIds.first
+              : null,
+          inStock: inStock,
+          refresh: forceRefresh,
+          cancelToken: token,
+        );
+
+        if (!ref.mounted || seq != _requestSeq) return;
+
+        if (discResult.isOk &&
+            discResult.discoverySessionId != null &&
+            discResult.discoverySessionId!.isNotEmpty) {
+          _usingDiscovery = true;
+          _discoverySession = _discoverySession.applyFirstPage(
+            responseSeq: discSeq,
+            newSessionId: discResult.discoverySessionId!,
+            pageProductIds: discResult.items
+                .map((e) => int.tryParse(e.productId) ?? 0)
+                .where((id) => id > 0)
+                .toList(),
+            newNextCursor: discResult.nextCursor,
+            newHasMore: discResult.hasMore,
+          );
+          ref.read(discoverySessionProvider.notifier).applyFirstPage(
+                responseSeq: ref.read(discoverySessionProvider).requestSeq,
+                sessionId: discResult.discoverySessionId!,
+                productIds: _discoverySession.productIds,
+                nextCursor: discResult.nextCursor,
+                hasMore: discResult.hasMore,
+              );
+
+          final seen = <String>{};
+          final deduped = <HomeProductItem>[];
+          for (final item in discResult.items) {
+            if (seen.add(item.productId)) {
+              deduped.add(item);
+            }
+          }
+
+        if (kDebugMode) {
+          debugPrint(
+            '[Discovery] OK session=${discResult.discoverySessionId} items=${deduped.length} hasMore=${discResult.hasMore} reused=${discResult.sessionReused} refresh=$forceRefresh rateLimited=${discResult.refreshRateLimited}',
+          );
+        }
+
+          state = state.copyWith(
+            initialItems: const [],
+            items: deduped,
+            totalCount: () => deduped.length,
+            isLoading: false,
+            hasMore: discResult.hasMore,
+            page: 1,
+          );
+          return;
+        }
+
+        // Server disabled (503) or unavailable (e.g., outside Canary cohort) ->
+        // remember server refusal until account/config changes to prevent retry loops.
+        if (kDebugMode) {
+          debugPrint(
+            '[Discovery] Fallback to legacy API status=${discResult.status}',
+          );
+        }
+        if (discResult.status == DiscoveryPageStatus.disabled) {
+          _serverDiscoveryDisabled = true;
+        }
+        _resetDiscoverySession();
+      } else {
+        if (kDebugMode) {
+          debugPrint(
+            '[Discovery] Bypassed source=${state.source} sort=${state.sort.name} explicitSort=$_hasExplicitSort enabled=${ref.read(discoveryEnabledProvider)} serverDisabled=$_serverDiscoveryDisabled',
+          );
+        }
+        _resetDiscoverySession();
+      }
+
       final envelope = await _repo.getProductsWithFacets(
         page: 1,
         limit: 10,
@@ -316,6 +534,107 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
     try {
       final seq = _requestSeq;
+
+      // Opt-in Discovery Cursor Pagination path.
+      if (_usingDiscovery) {
+        final loadingSession = _discoverySession.beginLoadMore();
+        if (loadingSession == null) {
+          state = state.copyWith(isLoadingMore: false, hasMore: false);
+          return;
+        }
+        _discoverySession = loadingSession;
+        final discSeq = loadingSession.requestSeq;
+        final sessionId = loadingSession.sessionId!;
+        final cursor = loadingSession.nextCursor!;
+        final categoryId = state.categoryId;
+        final brandIds = state.filterResult?.selectedBrandIds.isNotEmpty == true
+            ? state.filterResult!.selectedBrandIds.toList()
+            : (state.brandId != null ? [state.brandId!] : null);
+        final inStock = state.filterResult?.inStockOnly == true ? true : null;
+
+        final discResult = await _discoveryRepo.discover(
+          limit: 10,
+          categoryId: categoryId,
+          brandId: brandIds != null && brandIds.isNotEmpty
+              ? brandIds.first
+              : null,
+          inStock: inStock,
+          discoverySessionId: sessionId,
+          cursor: cursor,
+        );
+
+        if (!ref.mounted || seq != _requestSeq) return;
+
+        if (discResult.status == DiscoveryPageStatus.sessionExpired ||
+            discResult.status == DiscoveryPageStatus.sessionNotFound) {
+          // Cleanly reset without mixing lists from mismatched sessions.
+          _discoverySession = _discoverySession.handleSessionExpired();
+          state = state.copyWith(isLoadingMore: false);
+          unawaited(refreshList(showSkeleton: true));
+          return;
+        }
+
+        if (discResult.status == DiscoveryPageStatus.disabled) {
+          // Server disabled mid-scroll -> remember refusal, cleanly reset & fall back.
+          _serverDiscoveryDisabled = true;
+          _resetDiscoverySession();
+          state = state.copyWith(isLoadingMore: false);
+          unawaited(refreshList(showSkeleton: true));
+          return;
+        }
+
+        if (!discResult.isOk) {
+          _discoverySession = DiscoverySessionState(
+            sessionId: _discoverySession.sessionId,
+            nextCursor: _discoverySession.nextCursor,
+            hasMore: _discoverySession.hasMore,
+            isLoadingMore: false,
+            requestSeq: _discoverySession.requestSeq,
+            productIds: _discoverySession.productIds,
+          );
+          state = state.copyWith(isLoadingMore: false);
+          return;
+        }
+
+        _discoverySession = _discoverySession.appendCursorPage(
+          responseSeq: discSeq,
+          responseSessionId: discResult.discoverySessionId ?? sessionId,
+          pageProductIds: discResult.items
+              .map((e) => int.tryParse(e.productId) ?? 0)
+              .where((id) => id > 0)
+              .toList(),
+          newNextCursor: discResult.nextCursor,
+          newHasMore: discResult.hasMore,
+        );
+        ref.read(discoverySessionProvider.notifier).appendPage(
+              responseSeq: ref.read(discoverySessionProvider).requestSeq,
+              sessionId: discResult.discoverySessionId ?? sessionId,
+              productIds: discResult.items
+                  .map((e) => int.tryParse(e.productId) ?? 0)
+                  .where((id) => id > 0)
+                  .toList(),
+              nextCursor: discResult.nextCursor,
+              hasMore: discResult.hasMore,
+            );
+
+        final existingIds = state.items.map((e) => e.productId).toSet();
+        final merged = List<HomeProductItem>.from(state.items);
+        for (final item in discResult.items) {
+          if (existingIds.add(item.productId)) {
+            merged.add(item);
+          }
+        }
+
+        state = state.copyWith(
+          items: merged,
+          totalCount: () => merged.length,
+          isLoadingMore: false,
+          hasMore: discResult.hasMore,
+          page: state.page + 1,
+        );
+        return;
+      }
+
       final nextPage = state.page + 1;
       final double? minPrice = state.filterResult?.priceRange.start;
       final double? maxPrice = state.filterResult?.priceRange.end;
@@ -536,10 +855,17 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
   /// تغيير ترتيب العناصر
   void setSort(ListingSort sort) {
-    if (state.sort == sort) return;
+    final wantsDiscovery = sort == ListingSort.relevance &&
+        ref.read(discoveryEnabledProvider) &&
+        !ref.read(discoveryPrivacyProvider).isOptedOut &&
+        !_serverDiscoveryDisabled;
+    final nextExplicit = !wantsDiscovery;
+    if (state.sort == sort && _hasExplicitSort == nextExplicit) return;
+    _hasExplicitSort = nextExplicit;
+    _resetDiscoverySession();
     state = state.copyWith(sort: sort);
     _applySortAndFilter();
-    if (state.initialItems.isEmpty) {
+    if (state.initialItems.isEmpty || wantsDiscovery) {
       refreshList(showSkeleton: true);
     }
   }
@@ -670,6 +996,22 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
 
       final isFav = ref.read(wishlistProvider).isInWishlist(product.productId);
       state = state.copyWith(isFavorite: isFav);
+
+      // Record best-effort product_viewed interaction (no-op while flag is disabled).
+      // Lifecycle-aware product_engaged_view (8s active foreground only) is owned
+      // by ProductDetailsScreen using WidgetsBindingObserver + route visibility.
+      final parsedPid = int.tryParse(product.productId);
+      if (parsedPid != null && parsedPid > 0) {
+        final queue = ref.read(discoveryEventQueueProvider);
+        final flusher = ref.read(discoveryEventFlusherProvider);
+        if (queue.enqueue(
+          productId: parsedPid,
+          type: DiscoveryClientEventType.viewed,
+          dedupSessionKey: 'details_${product.productId}',
+        )) {
+          flusher.onEventEnqueued();
+        }
+      }
 
       // Render product details immediately without blocking on reviews & similar products.
       _initFromProduct(

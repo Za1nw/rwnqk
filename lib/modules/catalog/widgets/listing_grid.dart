@@ -3,6 +3,7 @@ import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 import 'package:rwnaqk_frontend/core/utils/app_breakpoints.dart';
+import 'package:rwnaqk_frontend/modules/catalog/widgets/listing_impression_tracker.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_card.dart';
 
@@ -10,6 +11,8 @@ class ListingGridSliver extends StatelessWidget {
   final List<HomeProductItem> items;
   final String source;
   final ValueChanged<HomeProductItem>? onAddToCart;
+  final ValueChanged<HomeProductItem>? onProductImpression;
+  final String? impressionScopeKey;
   final double horizontalPadding;
 
   const ListingGridSliver({
@@ -17,6 +20,8 @@ class ListingGridSliver extends StatelessWidget {
     required this.items,
     this.source = 'generic',
     this.onAddToCart,
+    this.onProductImpression,
+    this.impressionScopeKey,
     this.horizontalPadding = 18,
   });
 
@@ -59,17 +64,26 @@ class ListingGridSliver extends StatelessWidget {
                 ),
               );
 
-              if (badge == null) return card;
+              final content = badge == null
+                  ? card
+                  : Stack(
+                      children: [
+                        Positioned.fill(child: card),
+                        PositionedDirectional(
+                          top: (imageHeight - 30).clamp(8.0, imageHeight),
+                          start: 8,
+                          child: IgnorePointer(child: badge),
+                        ),
+                      ],
+                    );
 
-              return Stack(
-                children: [
-                  Positioned.fill(child: card),
-                  PositionedDirectional(
-                    top: (imageHeight - 30).clamp(8.0, imageHeight),
-                    start: 8,
-                    child: IgnorePointer(child: badge),
-                  ),
-                ],
+              if (onProductImpression == null) return content;
+
+              return ListingImpressionTracker(
+                trackingKey:
+                    '${impressionScopeKey ?? source}:${item.productId}',
+                onVisible: () => onProductImpression!(item),
+                child: content,
               );
             }, childCount: items.length),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

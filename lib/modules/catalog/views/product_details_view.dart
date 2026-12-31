@@ -10,7 +10,10 @@ import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_money_utils.dart';
 import 'package:rwnaqk_frontend/core/widgets/common/app_empty_state.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_event_batch_queue.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/engaged_view_timer.dart';
 import 'package:rwnaqk_frontend/modules/catalog/providers/catalog_providers.dart';
+import 'package:rwnaqk_frontend/modules/catalog/providers/discovery_providers.dart';
 import 'package:rwnaqk_frontend/modules/catalog/widgets/product_details_header_card.dart';
 import 'package:rwnaqk_frontend/modules/catalog/widgets/product_details_skeleton.dart';
 import 'package:rwnaqk_frontend/modules/catalog/widgets/product_reviews_section.dart';
@@ -33,17 +36,44 @@ class ProductDetailsScreen extends ConsumerStatefulWidget {
       _ProductDetailsScreenState();
 }
 
-class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
+class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
+    with WidgetsBindingObserver {
   bool _initialized = false;
   late String _productId;
   HomeProductItem? _initialItem;
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<double> _appBarOpacity = ValueNotifier<double>(0.0);
+  EngagedViewTimer? _engagedViewTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onScroll);
+  }
+
+  bool _isScreenEffectivelyVisible() {
+    if (!mounted) return false;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+      return false;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return false;
+    }
+    return TickerMode.valuesOf(context).enabled;
+  }
+
+  void _syncEngagedViewTimer() {
+    final timer = _engagedViewTimer;
+    if (timer == null) return;
+    timer.setActive(_isScreenEffectivelyVisible());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _syncEngagedViewTimer();
   }
 
   void _onScroll() {
@@ -59,6 +89,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _engagedViewTimer?.dispose();
+    _engagedViewTimer = null;
     _scrollController
       ..removeListener(_onScroll)
       ..dispose();
@@ -114,13 +147,36 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
       _initialItem = _productId.isNotEmpty ? item : null;
 
       if (_productId.isNotEmpty) {
+        final parsedPid = int.tryParse(_productId);
+        if (parsedPid != null && parsedPid > 0) {
+          _engagedViewTimer = EngagedViewTimer(
+            onEngaged: () {
+              if (!mounted || !_isScreenEffectivelyVisible()) return;
+              final queue = ref.read(discoveryEventQueueProvider);
+              final flusher = ref.read(discoveryEventFlusherProvider);
+              if (queue.enqueue(
+                productId: parsedPid,
+                type: DiscoveryClientEventType.engagedView,
+                dedupSessionKey: 'engaged_$_productId',
+              )) {
+                flusher.onEventEnqueued(isStrongSignal: true);
+              }
+            },
+          );
+        }
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           ref
               .read(productDetailsFamily(_productId).notifier)
               .loadProduct(initialItem: item, args: args);
+          _syncEngagedViewTimer();
         });
       }
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _syncEngagedViewTimer();
+      });
     }
   }
 

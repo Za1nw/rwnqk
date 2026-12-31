@@ -18,6 +18,16 @@ class CatalogEndpoints {
   ///   - `limit` أو `per_page`: عدد العناصر في الصفحة الواحدة
   static const String products = '/api/v1/products';
 
+  /// محرك اكتشاف المنتجات الهجين (Opt-in Cursor Pagination)
+  static const String productsDiscover = '/api/v1/products/discover';
+
+  /// إرسال دفعات تفاعلات الاكتشاف غير التجارية (مغلق افتراضياً)
+  static const String productEvents = '/api/v1/products/events';
+
+  /// قراءة وتحديث تفضيل إيقاف التخصيص للعميل المصادق
+  static const String customerPrivacyPersonalization =
+      '/api/v1/customer/privacy/personalization';
+
   /// اقتراحات البحث الديناميكية من الكتالوج
   static const String productSuggestions = '/api/v1/products/suggestions';
 

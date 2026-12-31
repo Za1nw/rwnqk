@@ -113,6 +113,9 @@ abstract final class RemoteConfigKeys {
   static const String fcmCartReminderEnabled = 'fcm_cart_reminder_enabled';
   static const String postOrderReviewPromptEnabled =
       'post_order_review_prompt_enabled';
+  static const String productDiscoveryEnabled = 'product_discovery_enabled';
+  static const String productDiscoveryTelemetryEnabled =
+      'product_discovery_telemetry_enabled';
 }
 
 /// حالة توافق إصدار التطبيق الحالي مقارنة بقيم Remote Config.
@@ -306,6 +309,8 @@ class AppRemoteConfig {
     this.fcmPublicTopicsJson = '["all_customers","promotions"]',
     this.fcmCartReminderEnabled = true,
     this.postOrderReviewPromptEnabled = false,
+    this.productDiscoveryEnabled = false,
+    this.productDiscoveryTelemetryEnabled = false,
   });
 
   /// إنشاء الإعدادات الافتراضية المتوافقة مع بيئة `.env` الحالية عند الإقلاع.
@@ -673,6 +678,14 @@ class AppRemoteConfig {
         RemoteConfigKeys.postOrderReviewPromptEnabled,
         d.postOrderReviewPromptEnabled,
       ),
+      productDiscoveryEnabled: readBool(
+        RemoteConfigKeys.productDiscoveryEnabled,
+        d.productDiscoveryEnabled,
+      ),
+      productDiscoveryTelemetryEnabled: readBool(
+        RemoteConfigKeys.productDiscoveryTelemetryEnabled,
+        d.productDiscoveryTelemetryEnabled,
+      ),
     );
   }
 
@@ -792,6 +805,8 @@ class AppRemoteConfig {
   final String fcmPublicTopicsJson;
   final bool fcmCartReminderEnabled;
   final bool postOrderReviewPromptEnabled;
+  final bool productDiscoveryEnabled;
+  final bool productDiscoveryTelemetryEnabled;
 
   /// تحويل اللقطة إلى خريطة قيم افتراضية صالحة لـ `FirebaseRemoteConfig.setDefaults`.
   Map<String, dynamic> toDefaultsMap() {
@@ -881,6 +896,9 @@ class AppRemoteConfig {
       RemoteConfigKeys.fcmCartReminderEnabled: fcmCartReminderEnabled,
       RemoteConfigKeys.postOrderReviewPromptEnabled:
           postOrderReviewPromptEnabled,
+      RemoteConfigKeys.productDiscoveryEnabled: productDiscoveryEnabled,
+      RemoteConfigKeys.productDiscoveryTelemetryEnabled:
+          productDiscoveryTelemetryEnabled,
     };
   }
 

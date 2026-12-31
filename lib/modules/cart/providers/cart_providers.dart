@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/di/core_providers.dart';
 import 'package:rwnaqk_frontend/core/utils/api_error_utils.dart';
 import 'package:rwnaqk_frontend/modules/cart/data/models/cart_quote_model.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_event_batch_queue.dart';
+import 'package:rwnaqk_frontend/modules/catalog/providers/discovery_providers.dart';
 import 'package:rwnaqk_frontend/modules/cart/data/repositories/cart_repository.dart';
 import 'package:rwnaqk_frontend/modules/cart/models/cart_quote_state.dart';
 import 'package:rwnaqk_frontend/modules/cart/models/cart_state.dart';
@@ -232,6 +234,18 @@ class CartNotifier extends Notifier<CartState> {
     state = state.copyWith(items: updatedList);
     unawaited(_persistCurrent());
 
+    // Record low-trust client-side cart add (no-op while flag is disabled).
+    final pid = int.tryParse(item.productId);
+    if (pid != null && pid > 0) {
+      final enqueued = ref.read(discoveryEventQueueProvider).enqueue(
+            productId: pid,
+            type: DiscoveryClientEventType.addedToCart,
+          );
+      if (enqueued) {
+        ref.read(discoveryEventFlusherProvider).onEventEnqueued(isStrongSignal: true);
+      }
+    }
+
     return true;
   }
 
@@ -243,6 +257,18 @@ class CartNotifier extends Notifier<CartState> {
     final filtered = state.items.where((e) => e.id != target.id).toList();
     state = state.copyWith(items: filtered);
     unawaited(_persistCurrent());
+
+    // Record low-trust client-side cart removal (no-op while flag is disabled).
+    final pid = int.tryParse(target.productId);
+    if (pid != null && pid > 0) {
+      final enqueued = ref.read(discoveryEventQueueProvider).enqueue(
+            productId: pid,
+            type: DiscoveryClientEventType.removedFromCart,
+          );
+      if (enqueued) {
+        ref.read(discoveryEventFlusherProvider).onEventEnqueued(isStrongSignal: true);
+      }
+    }
   }
 
   /// تعديل كمية سطر معين
