@@ -5,6 +5,7 @@ import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_breakpoints.dart';
 import 'package:rwnaqk_frontend/core/widgets/common/app_section_header.dart';
+import 'package:rwnaqk_frontend/modules/checkout/widgets/product_card.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_grid_section.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_horizontal_list.dart';
 import 'package:rwnaqk_frontend/modules/home/widgets/shop_top_bar.dart';
@@ -249,14 +250,20 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                         )
                                       else
                                         LayoutBuilder(
-                                          builder: (_, c) {
+                                          builder: (ctx, c) {
                                             final w = c.maxWidth;
                                             final cardW =
                                                 AppBreakpoints.isCompact(w)
                                                 ? 155.0
                                                 : 170.0;
                                             final listH =
-                                                (cardW / 0.84) + 128.0;
+                                                ProductCard.preferredHeightForWidth(
+                                                  cardW,
+                                                  textScale:
+                                                      MediaQuery.textScalerOf(
+                                                        ctx,
+                                                      ).scale(1.0),
+                                                );
 
                                             return ProductHorizontalList(
                                               items: searchState.discover,
@@ -363,10 +370,8 @@ class _LiveSuggestionsView extends StatelessWidget {
           width: 34,
           height: 34,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _iconBox(
-            context,
-            Icons.inventory_2_outlined,
-          ),
+          errorBuilder: (_, _, _) =>
+              _iconBox(context, Icons.inventory_2_outlined),
         ),
       );
     }
@@ -390,11 +395,7 @@ class _LiveSuggestionsView extends StatelessWidget {
         color: context.primary.withValues(alpha: context.isDark ? 0.16 : 0.08),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Icon(
-        icon,
-        size: 18,
-        color: context.primary,
-      ),
+      child: Icon(icon, size: 18, color: context.primary),
     );
   }
 
@@ -519,8 +520,9 @@ class _LiveSuggestionsView extends StatelessWidget {
                                         color: context.primary.withValues(
                                           alpha: context.isDark ? 0.18 : 0.08,
                                         ),
-                                        borderRadius:
-                                            BorderRadius.circular(999),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
                                       ),
                                       child: Text(
                                         suggestions[i].type.badgeLabel,

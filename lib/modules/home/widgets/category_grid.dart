@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
+import 'package:rwnaqk_frontend/core/constants/app_dimensions.dart';
+import 'package:rwnaqk_frontend/core/localization/app_localizations.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_network_image.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_category_item.dart';
 
@@ -89,15 +90,19 @@ class CategoryGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
 
+    final textScale = MediaQuery.textScalerOf(context)
+        .scale(1.0)
+        .clamp(1.0, 1.5);
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth;
         final isLarge = w >= 900;
         final isMedium = w >= 600;
-        final circleSize = isLarge ? 74.0 : (isMedium ? 68.0 : 60.0);
-        final pillWidth = isLarge ? 90.0 : (isMedium ? 82.0 : 72.0);
-        final itemSpacing = isLarge ? 18.0 : (isMedium ? 16.0 : 14.0);
-        final listHeight = circleSize + 40.0;
+        final boxSize = isLarge ? 76.0 : (isMedium ? 70.0 : 64.0);
+        final itemWidth = isLarge ? 92.0 : (isMedium ? 84.0 : 76.0);
+        final itemSpacing = isLarge ? 16.0 : (isMedium ? 14.0 : 12.0);
+        final listHeight = boxSize + 8.0 + (34.0 * textScale);
 
         return SizedBox(
           height: listHeight,
@@ -111,13 +116,12 @@ class CategoryGrid extends StatelessWidget {
               final item = items[i];
               final icon = _categoryIcon(item.name);
 
-              return _CategoryPill(
+              return _CategoryTile(
                 item: item,
                 icon: icon,
                 onTap: () => onTap(item),
-                index: i,
-                pillWidth: pillWidth,
-                circleSize: circleSize,
+                itemWidth: itemWidth,
+                boxSize: boxSize,
               );
             },
           ),
@@ -127,133 +131,119 @@ class CategoryGrid extends StatelessWidget {
   }
 }
 
-class _CategoryPill extends StatefulWidget {
+class _CategoryTile extends StatefulWidget {
   final HomeCategoryItem item;
   final IconData icon;
   final VoidCallback onTap;
-  final int index;
-  final double pillWidth;
-  final double circleSize;
+  final double itemWidth;
+  final double boxSize;
 
-  const _CategoryPill({
+  const _CategoryTile({
     required this.item,
     required this.icon,
     required this.onTap,
-    required this.index,
-    required this.pillWidth,
-    required this.circleSize,
+    required this.itemWidth,
+    required this.boxSize,
   });
 
   @override
-  State<_CategoryPill> createState() => _CategoryPillState();
+  State<_CategoryTile> createState() => _CategoryTileState();
 }
 
-class _CategoryPillState extends State<_CategoryPill> {
+class _CategoryTileState extends State<_CategoryTile> {
   bool _pressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final isFirst = widget.index == 0;
-    final primaryColor = context.primary;
+    final isDark = context.isDark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final neutralSurface = Color.lerp(
+      context.background,
+      context.foreground,
+      isDark ? 0.07 : 0.038,
+    )!;
+    final radius = BorderRadius.circular(AppDimensions.radius16);
 
-    return GestureDetector(
-      onTapDown: (_) => setState(() => _pressed = true),
-      onTapUp: (_) => setState(() => _pressed = false),
-      onTapCancel: () => setState(() => _pressed = false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _pressed ? 0.94 : 1.0,
-        duration: const Duration(milliseconds: 140),
-        child: SizedBox(
-          width: widget.pillWidth,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Circular / Squircle Icon Card
-              Container(
-                width: widget.circleSize,
-                height: widget.circleSize,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: isFirst && !context.isDark
-                      ? BrandGradients.royalBurgundy
-                      : LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            context.card,
-                            context.card.withValues(alpha: 0.8),
-                          ],
-                        ),
-                  border: Border.all(
-                    color: isFirst
-                        ? context.accent.withValues(
-                            alpha: context.isDark ? 0.35 : 0.5,
-                          )
-                        : context.border.withValues(alpha: 0.45),
-                    width: isFirst ? 1.5 : 1.0,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isFirst && !context.isDark
-                          ? BrandColors.burgundy.withValues(alpha: 0.25)
-                          : context.shadow.withValues(
-                              alpha: context.isDark ? 0.12 : 0.05,
-                            ),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
+    final hasValidImage =
+        widget.item.imageUrls.isNotEmpty &&
+        widget.item.imageUrls.first.isNotEmpty &&
+        !widget.item.imageUrls.first.contains('defaults/category.png');
+
+    return Semantics(
+      button: true,
+      label: widget.item.name.tr,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _pressed = true),
+        onTapUp: (_) => setState(() => _pressed = false),
+        onTapCancel: () => setState(() => _pressed = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: (!reduceMotion && _pressed) ? 0.96 : 1.0,
+          duration: const Duration(milliseconds: 130),
+          curve: Curves.easeOutCubic,
+          child: SizedBox(
+            width: widget.itemWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Unified Soft-Rounded Image Frame
+                Container(
+                  width: widget.boxSize,
+                  height: widget.boxSize,
+                  decoration: BoxDecoration(
+                    color: neutralSurface,
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: context.border.withValues(
+                        alpha: isDark ? 0.45 : 0.40,
+                      ),
+                      width: 0.8,
                     ),
-                  ],
-                ),
-                child: ClipOval(
-                  child:
-                      widget.item.imageUrls.isNotEmpty &&
-                          widget.item.imageUrls.first.isNotEmpty &&
-                          !widget.item.imageUrls.first.contains(
-                            'defaults/category.png',
+                  ),
+                  child: ClipRRect(
+                    borderRadius: radius,
+                    child: hasValidImage
+                        ? AppNetworkImage(
+                            url: widget.item.imageUrls.first,
+                            fit: BoxFit.cover,
+                            backgroundColor: neutralSurface,
+                            errorWidget: Center(
+                              child: Icon(
+                                widget.icon,
+                                size: 24,
+                                color: context.primary.withValues(alpha: 0.85),
+                              ),
+                            ),
                           )
-                      ? AppNetworkImage(
-                          url: widget.item.imageUrls.first,
-                          fit: BoxFit.cover,
-                          errorWidget: Center(
+                        : Center(
                             child: Icon(
                               widget.icon,
-                              size: 26,
-                              color: isFirst && !context.isDark
-                                  ? Colors.white
-                                  : primaryColor,
+                              size: 24,
+                              color: context.primary.withValues(alpha: 0.85),
                             ),
                           ),
-                        )
-                      : Center(
-                          child: Icon(
-                            widget.icon,
-                            size: 26,
-                            color: isFirst && !context.isDark
-                                ? Colors.white
-                                : primaryColor,
-                          ),
-                        ),
+                  ),
                 ),
-              ),
 
-              const SizedBox(height: 8),
+                const SizedBox(height: 7),
 
-              // Category Label
-              Text(
-                widget.item.name.tr,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isFirst ? context.foreground : context.mutedForeground,
-                  fontWeight: isFirst ? FontWeight.w900 : FontWeight.w700,
-                  fontSize: 12,
-                  fontFamily: 'Cairo',
-                  height: 1.1,
+                // Category Title (Supports up to 2 lines cleanly)
+                Text(
+                  widget.item.name.tr,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: context.foreground,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    fontFamily: 'Cairo',
+                    height: 1.22,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

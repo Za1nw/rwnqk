@@ -6,11 +6,7 @@ class AppQueryChip extends StatelessWidget {
   final String text;
   final VoidCallback onRemove;
 
-  const AppQueryChip({
-    super.key,
-    required this.text,
-    required this.onRemove,
-  });
+  const AppQueryChip({super.key, required this.text, required this.onRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +16,9 @@ class AppQueryChip extends StatelessWidget {
         color: context.primary.withValues(alpha: context.isDark ? 0.18 : 0.08),
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: context.primary.withValues(alpha: context.isDark ? 0.35 : 0.25),
+          color: context.primary.withValues(
+            alpha: context.isDark ? 0.35 : 0.25,
+          ),
         ),
       ),
       child: Row(
@@ -28,12 +26,16 @@ class AppQueryChip extends StatelessWidget {
         children: [
           Icon(Icons.search_rounded, size: 15, color: context.primary),
           const SizedBox(width: 6),
-          Text(
-            text,
-            style: TextStyle(
-              color: context.primary,
-              fontWeight: FontWeight.w800,
-              fontSize: 13,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: context.primary,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
             ),
           ),
           const SizedBox(width: 6),

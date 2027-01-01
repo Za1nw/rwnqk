@@ -16,6 +16,7 @@ import 'package:rwnaqk_frontend/core/widgets/feedback/app_toast.dart';
 import 'package:rwnaqk_frontend/modules/customer/data/models/geo_lookup_item.dart';
 import 'package:rwnaqk_frontend/modules/customer/data/models/shipping_address.dart';
 import 'package:rwnaqk_frontend/modules/customer/providers/geo_providers.dart';
+import 'package:rwnaqk_frontend/modules/customer/widgets/addresses/location_settings_sheet.dart';
 
 /// نموذج اقتراح مكان للبحث الجغرافي (يدعم Google Places API وGeocoding والأماكن اليمنية)
 class _PlaceSuggestion {
@@ -73,7 +74,7 @@ class CustomerAddressEditorScreen extends ConsumerStatefulWidget {
 
 class _CustomerAddressEditorScreenState
     extends ConsumerState<CustomerAddressEditorScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // المركز الافتراضي: صنعاء
   static const LatLng _sanaaCenter = LatLng(15.369445, 44.191006);
   static const double _defaultZoom = 15.8;
@@ -322,6 +323,7 @@ class _CustomerAddressEditorScreenState
   bool _isCameraMoving = false;
   bool _isLocating = false;
   bool _hasLocationPermission = false;
+  bool _retryLocationOnResume = false;
   MapType _currentMapType = MapType.normal;
   Timer? _idleDebounceTimer;
   Timer? _searchDebounceTimer;
@@ -356,6 +358,7 @@ class _CustomerAddressEditorScreenState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final init = widget.initialAddress;
     final initLat = init?.latitude ?? _sanaaCenter.latitude;
     final initLng = init?.longitude ?? _sanaaCenter.longitude;
@@ -399,6 +402,7 @@ class _CustomerAddressEditorScreenState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _idleDebounceTimer?.cancel();
     _searchDebounceTimer?.cancel();
     _searchCtrl.dispose();
@@ -619,17 +623,40 @@ class _CustomerAddressEditorScreenState
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _retryLocationOnResume) {
+      _retryLocationOnResume = false;
+      unawaited(_retryLocationIfEnabled());
+    }
+  }
+
+  Future<void> _retryLocationIfEnabled() async {
+    if (!mounted || _isLocating) return;
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled || !mounted) return;
+    final permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.deniedForever || !mounted) return;
+    await _getCurrentLocation();
+  }
+
   Future<void> _getCurrentLocation() async {
+    if (_isLocating) return;
     setState(() => _isLocating = true);
 
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        AppToast.warning(
-          'يرجى تفعيل خدمة تحديد الموقع (GPS) في هاتفك',
-          title: 'خدمة الموقع معطلة',
+        if (mounted) setState(() => _isLocating = false);
+        if (!mounted) return;
+        final openSettings = await showLocationSettingsSheet(
+          context,
+          issue: LocationIssueType.serviceDisabled,
         );
-        setState(() => _isLocating = false);
+        if (openSettings) {
+          _retryLocationOnResume = true;
+          await Geolocator.openLocationSettings();
+        }
         return;
       }
 
@@ -641,17 +668,22 @@ class _CustomerAddressEditorScreenState
             'تم رفض إذن الوصول إلى الموقع الجغرافي',
             title: 'إذن الموقع',
           );
-          setState(() => _isLocating = false);
+          if (mounted) setState(() => _isLocating = false);
           return;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        AppToast.error(
-          'إذن الموقع معطل بشكل دائم. يمكنك تفعيله من إعدادات الهاتف.',
-          title: 'إذن الموقع',
+        if (mounted) setState(() => _isLocating = false);
+        if (!mounted) return;
+        final openSettings = await showLocationSettingsSheet(
+          context,
+          issue: LocationIssueType.permissionDeniedForever,
         );
-        setState(() => _isLocating = false);
+        if (openSettings) {
+          _retryLocationOnResume = true;
+          await Geolocator.openAppSettings();
+        }
         return;
       }
 
@@ -1729,79 +1761,48 @@ class _CustomerAddressEditorScreenState
                     ),
                   ),
 
-                  // الترويسة مع زر التصغير وشارة الموقع المحدد
+                  // الترويسة مع زر التصغير
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            isEditing
-                                ? 'تعديل عنوان التوصيل'
-                                : 'إضافة عنوان توصيل جديد',
-                            style: AppTextTheme.cairo(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: context.foreground,
-                            ),
-                          ),
-                          Text(
-                            'الموقع محدد بالدبوس، أدخل تفاصيل العنوان',
-                            style: AppTextTheme.cairo(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: context.mutedForeground,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: context.success.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: context.success.withValues(alpha: 0.35),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isEditing
+                                  ? 'تعديل عنوان التوصيل'
+                                  : 'إضافة عنوان توصيل جديد',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextTheme.cairo(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: context.foreground,
                               ),
                             ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.check_circle_rounded,
-                                  size: 12,
-                                  color: context.success,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  'الموقع محدد',
-                                  style: AppTextTheme.cairo(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: context.success,
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              'الموقع محدد بالدبوس، أدخل تفاصيل العنوان',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextTheme.cairo(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: context.mutedForeground,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 4),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              size: 22,
-                            ),
-                            color: context.mutedForeground,
-                            tooltip: 'تصغير لرؤية الخريطة كاملة',
-                            onPressed: () => _toggleSheet(true),
-                          ),
-                        ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 22,
+                        ),
+                        color: context.mutedForeground,
+                        tooltip: 'تصغير لرؤية الخريطة كاملة',
+                        onPressed: () => _toggleSheet(true),
                       ),
                     ],
                   ),

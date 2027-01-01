@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rwnaqk_frontend/modules/auth/providers/auth_flow_providers.dart';
 import 'package:rwnaqk_frontend/modules/auth/views/otp_verify_view.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_header.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -40,14 +41,15 @@ void main() {
     });
 
     testWidgets(
-        'Renders modern split OTP inputs, hero icon, and 6 input fields without bulky cards',
+        'Renders AuthHeader with logo, modern split OTP inputs, and 6 input fields without bulky cards',
         (tester) async {
       await tester.pumpWidget(buildTestableScreen(container: container));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 700));
 
-      // Verify Hero Icon
-      expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
+      // Verify shared AuthHeader & removed hero lock icon
+      expect(find.byType(AuthHeader), findsOneWidget);
+      expect(find.byIcon(Icons.lock_outline_rounded), findsNothing);
 
       // Verify OTP Box fields (6 boxes)
       expect(find.byType(TextField), findsNWidgets(6));

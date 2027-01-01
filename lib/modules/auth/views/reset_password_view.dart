@@ -6,11 +6,11 @@ import 'package:rwnaqk_frontend/core/routing/app_nav.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_validators.dart';
-import 'package:rwnaqk_frontend/core/widgets/app_button.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_password_field.dart';
 import 'package:rwnaqk_frontend/modules/auth/providers/auth_flow_providers.dart';
-import 'package:rwnaqk_frontend/modules/auth/widgets/auth_blob_background.dart';
-import 'package:rwnaqk_frontend/modules/auth/widgets/auth_centered_container.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_actions.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_header.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_scaffold.dart';
 import 'package:rwnaqk_frontend/routes/app_route_args.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
@@ -122,58 +122,41 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
 
     final activeCode = state.otp.isNotEmpty ? state.otp : _routeCode;
 
-    return Scaffold(
-      backgroundColor: context.background,
-      body: AuthBlobBackground(
-        child: SafeArea(
-          child: AuthCenteredContainer(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: Form(
-                  key: _formKey,
+    return AuthScaffold(
+      topBar: const AuthLogoBar(),
+      child: FadeTransition(
+        opacity: _fadeAnim,
+        child: SlideTransition(
+          position: _slideAnim,
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 1. الرأس الموحد بشعار رونقك الأفقي
+                AuthHeader(
+                  title: Tk.fpNewTitle.tr,
+                  subtitle: Tk.fpNewSubtitle.tr,
+                ),
+                const SizedBox(height: 20),
+
+                // 2. كبسولة الحساب المؤكد
+                if (targetDisplay.isNotEmpty) ...[
+                  Center(
+                    child: _buildVerifiedAccountBadge(
+                      context,
+                      targetDisplay,
+                      isDark,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                AuthFormCard(
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // 1. أيقونة الهوية الملكية لإعادة التعيين
-                      _buildHeroIcon(context, isDark),
-                      const SizedBox(height: 18),
-
-                      // 2. العنوان الرئيسي والوصف الإرشادي
-                      Text(
-                        Tk.fpNewTitle.tr,
-                        textAlign: TextAlign.center,
-                        style: AppTextTheme.cairo(
-                          color: context.foreground,
-                          fontSize: 25,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        Tk.fpNewSubtitle.tr,
-                        textAlign: TextAlign.center,
-                        style: AppTextTheme.cairo(
-                          color: context.mutedForeground,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 3. كبسولة الحساب المؤكد
-                      if (targetDisplay.isNotEmpty) ...[
-                        _buildVerifiedAccountBadge(
-                          context,
-                          targetDisplay,
-                          isDark,
-                        ),
-                        const SizedBox(height: 22),
-                      ],
-
-                      // 4. حقل كلمة المرور الجديدة
+                      // حقل كلمة المرور الجديدة
                       AppPasswordField(
                         controller: notifier.passwordController,
                         label: Tk.fpNewPassword.tr,
@@ -191,15 +174,14 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                           shortMsg: Tk.fpNewShort.tr,
                         ),
                       ),
-                      const SizedBox(height: 10),
 
-                      // 5. شريط قياس قوة كلمة المرور (Strength Meter)
                       if (_currentPassword.isNotEmpty) ...[
+                        const SizedBox(height: 8),
                         _buildStrengthMeter(context, strength, isDark),
-                        const SizedBox(height: 14),
                       ],
+                      const SizedBox(height: 12),
 
-                      // 6. حقل تأكيد كلمة المرور
+                      // حقل تأكيد كلمة المرور
                       AppPasswordField(
                         controller: notifier.confirmPasswordController,
                         label: Tk.fpNewConfirm.tr,
@@ -220,9 +202,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                           mismatchMsg: Tk.fpNewMismatch.tr,
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
 
-                      // 7. قائمة التحقق الأمني الذكية (Security Checklist)
+                      // قائمة التحقق الأمني الذكية
                       _buildSecurityChecklist(
                         context,
                         hasMinLength: hasMinLength,
@@ -230,15 +212,13 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                         hasNumberOrSpecial: hasNumberOrSpecial,
                         isMatching: isMatching,
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
 
-                      // 8. زر الحفظ وتعيين كلمة المرور
-                      AppButton(
+                      // زر الحفظ وتعيين كلمة المرور
+                      AuthPrimaryButton(
                         text: Tk.fpNewSave.tr,
                         icon: Icons.check_rounded,
                         isLoading: state.isLoading,
-                        height: 52,
-                        borderRadius: 16,
                         onPressed: state.isLoading
                             ? null
                             : () => notifier.resetPassword(
@@ -246,52 +226,36 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen>
                                 key: _formKey,
                               ),
                       ),
-                      const SizedBox(height: 12),
-
-                      // 9. زر إلغاء والعودة لتسجيل الدخول
-                      TextButton(
-                        onPressed: () => AppNav.offAllNamed(AppRoutes.login),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                        ),
-                        child: Text(
-                          Tk.fpCancel.tr,
-                          style: AppTextTheme.cairo(
-                            color: context.mutedForeground,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
-              ),
+                const SizedBox(height: 8),
+
+                // زر إلغاء والعودة لتسجيل الدخول
+                Center(
+                  child: TextButton(
+                    onPressed: () => AppNav.offAllNamed(AppRoutes.login),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                    ),
+                    child: Text(
+                      Tk.fpCancel.tr,
+                      style: AppTextTheme.cairo(
+                        color: context.mutedForeground,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  /// رأس الشاشة: أيقونة الأمان الملكية
-  Widget _buildHeroIcon(BuildContext context, bool isDark) {
-    return Container(
-      width: 76,
-      height: 76,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: context.card,
-        border: Border.all(
-          color: context.border,
-          width: 1.0,
-        ),
-      ),
-      child: Center(
-        child: Icon(Icons.key_rounded, size: 34, color: context.primary),
       ),
     );
   }

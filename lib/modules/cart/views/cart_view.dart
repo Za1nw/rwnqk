@@ -138,22 +138,47 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final quantities = {
       for (final line in cartState.items) line.id: line.quantity,
     };
+    final minQuantities = {
+      for (final line in cartState.items)
+        line.id: line.originalProduct.effectiveMinPurchaseQty,
+    };
     final maxQuantities = {
       for (final line in cartState.items)
         line.id: () {
           final stock = line.originalProduct.stockForVariation(
             line.productVariationId,
           );
-          if (stock == null) return null;
-          final other = cartState.items
-              .where(
-                (other) =>
-                    other.productId == line.productId &&
-                    other.productVariationId == line.productVariationId &&
-                    other.id != line.id,
-              )
-              .fold<int>(0, (sum, other) => sum + other.quantity);
-          return stock - other;
+          final purchaseLimit = line.originalProduct.effectiveMaxPurchaseQty;
+
+          int? remainingStock;
+          if (stock != null) {
+            final otherVariation = cartState.items
+                .where(
+                  (other) =>
+                      other.productId == line.productId &&
+                      other.productVariationId == line.productVariationId &&
+                      other.id != line.id,
+                )
+                .fold<int>(0, (sum, other) => sum + other.quantity);
+            remainingStock = stock - otherVariation;
+          }
+
+          int? remainingPurchase;
+          if (purchaseLimit != null) {
+            final otherProduct = cartState.items
+                .where(
+                  (other) =>
+                      other.productId == line.productId && other.id != line.id,
+                )
+                .fold<int>(0, (sum, other) => sum + other.quantity);
+            remainingPurchase = purchaseLimit - otherProduct;
+          }
+
+          if (remainingStock == null) return remainingPurchase;
+          if (remainingPurchase == null) return remainingStock;
+          return remainingStock < remainingPurchase
+              ? remainingStock
+              : remainingPurchase;
         }(),
     };
     final variantTexts = {
@@ -456,6 +481,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         CartItemsList(
                           items: cartItems,
                           quantities: quantities,
+                          minQuantities: minQuantities,
                           maxQuantities: maxQuantities,
                           variantTexts: variantTexts,
                           ratings: ratings,

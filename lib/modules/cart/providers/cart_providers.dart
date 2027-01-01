@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rwnaqk_frontend/core/di/core_providers.dart';
 import 'package:rwnaqk_frontend/core/utils/api_error_utils.dart';
 import 'package:rwnaqk_frontend/modules/cart/data/models/cart_quote_model.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_event_batch_queue.dart';
+import 'package:rwnaqk_frontend/modules/catalog/providers/discovery_providers.dart';
 import 'package:rwnaqk_frontend/modules/cart/data/repositories/cart_repository.dart';
 import 'package:rwnaqk_frontend/modules/cart/models/cart_quote_state.dart';
 import 'package:rwnaqk_frontend/modules/cart/models/cart_state.dart';
@@ -76,25 +78,50 @@ class CartNotifier extends Notifier<CartState> {
           .where((line) => line.id.isNotEmpty && line.productId.isNotEmpty)
           .toList(growable: true);
 
-      // Clamp persisted lines too: stock may have changed while the app was closed.
+      // Clamp persisted lines too: stock or purchase limits may have changed while the app was closed.
       final seenStock = <String, int>{};
+      final seenProductQty = <String, int>{};
       for (var i = 0; i < restored.length; i++) {
         final line = restored[i];
         final stock = line.originalProduct.stockForVariation(
           line.productVariationId,
         );
-        if (stock == null) continue;
+        final purchaseLimit = line.originalProduct.effectiveMaxPurchaseQty;
+        final minQty = line.originalProduct.effectiveMinPurchaseQty;
+
         final stockKey =
             '${line.productId}:${line.productVariationId ?? 'simple'}';
-        final used = seenStock[stockKey] ?? 0;
-        final allowed = stock - used;
-        if (allowed <= 0) {
-          restored[i] = line.copyWith(quantity: 0);
+        final usedStock = seenStock[stockKey] ?? 0;
+        final usedProduct = seenProductQty[line.productId] ?? 0;
+
+        final remainingStock = stock == null ? null : stock - usedStock;
+        final remainingPurchase = purchaseLimit == null
+            ? null
+            : purchaseLimit - usedProduct;
+
+        int? allowed;
+        if (remainingStock == null) {
+          allowed = remainingPurchase;
+        } else if (remainingPurchase == null) {
+          allowed = remainingStock;
         } else {
-          final qty = line.quantity > allowed ? allowed : line.quantity;
-          restored[i] = line.copyWith(quantity: qty);
-          seenStock[stockKey] = used + qty;
+          allowed = remainingStock < remainingPurchase
+              ? remainingStock
+              : remainingPurchase;
         }
+
+        if (allowed != null && allowed <= 0) {
+          restored[i] = line.copyWith(quantity: 0);
+          continue;
+        }
+
+        var qty = line.quantity < minQty ? minQty : line.quantity;
+        if (allowed != null && qty > allowed) {
+          qty = allowed;
+        }
+        restored[i] = line.copyWith(quantity: qty);
+        seenStock[stockKey] = usedStock + qty;
+        seenProductQty[line.productId] = usedProduct + qty;
       }
       restored.removeWhere((line) => line.quantity <= 0);
 
@@ -141,7 +168,87 @@ class CartNotifier extends Notifier<CartState> {
     }
   }
 
-  /// إضافة منتج إلى السلة مع تثبيت هوية المتغيرات
+  /// حساب الحد الأعلى المسموح به لسطر السلة مع مراعاة المخزون وسقف الشراء الأعلى.
+  int? _remainingAllowedQuantity({
+    required List<CartLineItem> items,
+    required HomeProductItem product,
+    required String productId,
+    required int? productVariationId,
+    String? excludeLineId,
+  }) {
+    final stockLimit = product.stockForVariation(productVariationId);
+    final purchaseLimit = product.effectiveMaxPurchaseQty;
+
+    int? remainingStock;
+    if (stockLimit != null) {
+      final usedVariationQty = items
+          .where(
+            (line) =>
+                line.productId == productId &&
+                line.productVariationId == productVariationId &&
+                line.id != excludeLineId,
+          )
+          .fold<int>(0, (sum, line) => sum + line.quantity);
+      remainingStock = stockLimit - usedVariationQty;
+    }
+
+    int? remainingPurchaseLimit;
+    if (purchaseLimit != null) {
+      final usedProductQty = items
+          .where(
+            (line) => line.productId == productId && line.id != excludeLineId,
+          )
+          .fold<int>(0, (sum, line) => sum + line.quantity);
+      remainingPurchaseLimit = purchaseLimit - usedProductQty;
+    }
+
+    if (remainingStock == null) return remainingPurchaseLimit;
+    if (remainingPurchaseLimit == null) return remainingStock;
+    return remainingStock < remainingPurchaseLimit
+        ? remainingStock
+        : remainingPurchaseLimit;
+  }
+
+  /// إرجاع رسالة واضحة لسبب منع إضافة المزيد من المنتج إلى السلة (حد أعلى أو مخزون).
+  String? getAddToCartBlockedReason(
+    HomeProductItem item, {
+    int? productVariationId,
+  }) {
+    if (item.isOutOfStock) {
+      return 'هذا المنتج غير متوفر حالياً';
+    }
+    final stockLimit = item.stockForVariation(productVariationId);
+    if (stockLimit != null && stockLimit <= 0) {
+      return 'هذا المنتج غير متوفر حالياً';
+    }
+    final minQty = item.effectiveMinPurchaseQty;
+    final purchaseLimit = item.effectiveMaxPurchaseQty;
+    final existingProductQty = state.items
+        .where((line) => line.productId == item.productId)
+        .fold<int>(0, (sum, line) => sum + line.quantity);
+    final existingVariationQty = state.items
+        .where(
+          (line) =>
+              line.productId == item.productId &&
+              line.productVariationId == productVariationId,
+        )
+        .fold<int>(0, (sum, line) => sum + line.quantity);
+
+    if (purchaseLimit != null && existingProductQty >= purchaseLimit) {
+      return 'وصلت إلى الحد الأعلى للشراء ($purchaseLimit)';
+    }
+    if (stockLimit != null && existingVariationQty >= stockLimit) {
+      return 'تم الوصول إلى أقصى كمية متاحة في المخزون ($stockLimit)';
+    }
+    if (existingProductQty == 0 &&
+        stockLimit != null &&
+        stockLimit < minQty) {
+      return 'المخزون المتاح أقل من الحد الأدنى للشراء ($minQty)';
+    }
+    return null;
+  }
+
+  /// إضافة منتج إلى السلة مع تثبيت هوية المتغيرات واحترام حدود الشراء والمخزون
   bool addToCart(
     HomeProductItem item, {
     int quantity = 1,
@@ -175,27 +282,41 @@ class CartNotifier extends Notifier<CartState> {
     // حساب سعر الوحدة المباشر
     final unitPrice = item.salePrice;
 
+    final minQty = item.effectiveMinPurchaseQty;
     final existingIndex = state.items.indexWhere((e) => e.id == lineId);
     final updatedList = List<CartLineItem>.from(state.items);
 
     final stockLimit = item.stockForVariation(productVariationId);
     if (stockLimit != null && stockLimit <= 0) return false;
-    final alreadyInCart = state.items
-        .where(
-          (line) =>
-              line.productId == realProductId &&
-              line.productVariationId == productVariationId &&
-              line.id != lineId,
-        )
-        .fold<int>(0, (sum, line) => sum + line.quantity);
     final existingQty = existingIndex == -1
         ? 0
         : updatedList[existingIndex].quantity;
-    final qty = stockLimit == null
-        ? requestedQty
-        : (requestedQty > stockLimit - alreadyInCart - existingQty
-              ? stockLimit - alreadyInCart - existingQty
-              : requestedQty);
+    final maxAllowedTotal = _remainingAllowedQuantity(
+      items: state.items,
+      product: item,
+      productId: realProductId,
+      productVariationId: productVariationId,
+      excludeLineId: existingIndex == -1 ? null : lineId,
+    );
+    if (maxAllowedTotal != null && maxAllowedTotal <= 0) return false;
+
+    final remainingToAdd = maxAllowedTotal == null
+        ? null
+        : maxAllowedTotal - existingQty;
+    if (remainingToAdd != null && remainingToAdd <= 0) return false;
+
+    var desiredAdd = requestedQty;
+    if (existingIndex == -1 && desiredAdd < minQty) {
+      desiredAdd = minQty;
+    }
+    if (existingIndex == -1 &&
+        maxAllowedTotal != null &&
+        maxAllowedTotal < minQty) {
+      return false;
+    }
+    final qty = remainingToAdd == null
+        ? desiredAdd
+        : (desiredAdd > remainingToAdd ? remainingToAdd : desiredAdd);
     if (qty <= 0) return false;
 
     if (existingIndex == -1) {
@@ -232,6 +353,18 @@ class CartNotifier extends Notifier<CartState> {
     state = state.copyWith(items: updatedList);
     unawaited(_persistCurrent());
 
+    // Record low-trust client-side cart add (no-op while flag is disabled).
+    final pid = int.tryParse(item.productId);
+    if (pid != null && pid > 0) {
+      final enqueued = ref.read(discoveryEventQueueProvider).enqueue(
+            productId: pid,
+            type: DiscoveryClientEventType.addedToCart,
+          );
+      if (enqueued) {
+        ref.read(discoveryEventFlusherProvider).onEventEnqueued(isStrongSignal: true);
+      }
+    }
+
     return true;
   }
 
@@ -243,6 +376,18 @@ class CartNotifier extends Notifier<CartState> {
     final filtered = state.items.where((e) => e.id != target.id).toList();
     state = state.copyWith(items: filtered);
     unawaited(_persistCurrent());
+
+    // Record low-trust client-side cart removal (no-op while flag is disabled).
+    final pid = int.tryParse(target.productId);
+    if (pid != null && pid > 0) {
+      final enqueued = ref.read(discoveryEventQueueProvider).enqueue(
+            productId: pid,
+            type: DiscoveryClientEventType.removedFromCart,
+          );
+      if (enqueued) {
+        ref.read(discoveryEventFlusherProvider).onEventEnqueued(isStrongSignal: true);
+      }
+    }
   }
 
   /// تعديل كمية سطر معين
@@ -255,29 +400,29 @@ class CartNotifier extends Notifier<CartState> {
     final target = state.findLine(lineId);
     if (target == null) return;
 
-    final stockLimit = target.originalProduct.stockForVariation(
-      target.productVariationId,
+    final minQty = target.originalProduct.effectiveMinPurchaseQty;
+    final maxAllowed = _remainingAllowedQuantity(
+      items: state.items,
+      product: target.originalProduct,
+      productId: target.productId,
+      productVariationId: target.productVariationId,
+      excludeLineId: target.id,
     );
-    final otherQuantity = state.items
-        .where(
-          (line) =>
-              line.productId == target.productId &&
-              line.productVariationId == target.productVariationId &&
-              line.id != target.id,
-        )
-        .fold<int>(0, (sum, line) => sum + line.quantity);
-    final cappedQuantity = stockLimit == null
-        ? newQuantity
-        : (newQuantity > stockLimit - otherQuantity
-              ? stockLimit - otherQuantity
-              : newQuantity);
-    if (cappedQuantity <= 0) return;
+
+    var boundedQuantity = newQuantity < minQty ? minQty : newQuantity;
+    if (maxAllowed != null) {
+      if (maxAllowed <= 0) return;
+      if (boundedQuantity > maxAllowed) {
+        boundedQuantity = maxAllowed;
+      }
+    }
+    if (boundedQuantity <= 0 || boundedQuantity == target.quantity) return;
 
     final index = state.items.indexWhere((e) => e.id == target.id);
     if (index == -1) return;
 
     final updatedList = List<CartLineItem>.from(state.items);
-    updatedList[index] = updatedList[index].copyWith(quantity: cappedQuantity);
+    updatedList[index] = updatedList[index].copyWith(quantity: boundedQuantity);
 
     state = state.copyWith(items: updatedList);
     unawaited(_persistCurrent());
@@ -290,10 +435,12 @@ class CartNotifier extends Notifier<CartState> {
     updateQuantity(lineId, item.quantity + 1);
   }
 
-  /// إنقاص كمية سطر بمقدار 1 أو حذفه إذا بلغ 0
+  /// إنقاص كمية سطر بمقدار 1 مع احترام الحد الأدنى للشراء (الحذف يتم عبر زر الحذف).
   void decrementQuantity(String lineId) {
     final item = state.findLine(lineId);
     if (item == null) return;
+    final minQty = item.originalProduct.effectiveMinPurchaseQty;
+    if (item.quantity <= minQty) return;
     updateQuantity(lineId, item.quantity - 1);
   }
 

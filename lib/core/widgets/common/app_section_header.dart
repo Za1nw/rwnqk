@@ -28,11 +28,11 @@ class AppSectionHeader extends StatelessWidget {
     this.actionText,
     this.actionIcon,
     this.onActionTap,
-    this.titleFontSize = 17,
-    this.titleFontWeight = FontWeight.w900,
+    this.titleFontSize = 20,
+    this.titleFontWeight = FontWeight.w700,
     this.titleColor,
     this.actionFontSize = 13,
-    this.actionFontWeight = FontWeight.w800,
+    this.actionFontWeight = FontWeight.w600,
     this.actionColor,
     this.showArrowWithTextAction = true,
     this.reserveActionSpace = false,
@@ -65,38 +65,49 @@ class AppSectionHeader extends StatelessWidget {
               color: titleColor ?? context.foreground,
               fontSize: titleFontSize,
               fontWeight: titleFontWeight,
+              height: 1.25,
             ),
           ),
         ),
         const SizedBox(width: 8),
         if (_hasTextAction)
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: onActionTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    actionText!,
-                    style: TextStyle(
-                      color: effectiveActionColor,
-                      fontSize: actionFontSize,
-                      fontWeight: actionFontWeight,
-                    ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: onActionTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 36),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 4,
                   ),
-                  if (showArrowWithTextAction) ...[
-                    const SizedBox(width: 2),
-                    Icon(
-                      Directionality.of(context) == TextDirection.rtl
-                          ? Icons.chevron_left_rounded
-                          : Icons.chevron_right_rounded,
-                      color: effectiveActionColor,
-                      size: 18,
-                    ),
-                  ],
-                ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        actionText!,
+                        style: TextStyle(
+                          color: effectiveActionColor,
+                          fontSize: actionFontSize,
+                          fontWeight: actionFontWeight,
+                          height: 1.2,
+                        ),
+                      ),
+                      if (showArrowWithTextAction) ...[
+                        const SizedBox(width: 2),
+                        Icon(
+                          Directionality.of(context) == TextDirection.rtl
+                              ? Icons.chevron_left_rounded
+                              : Icons.chevron_right_rounded,
+                          color: effectiveActionColor,
+                          size: 17,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           )

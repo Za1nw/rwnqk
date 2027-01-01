@@ -32,7 +32,8 @@ class _BannerCarouselState extends State<BannerCarousel>
   bool _ownsController = false;
 
   @override
-  PageController? get bannerPageController => widget.controller ?? _pageController;
+  PageController? get bannerPageController =>
+      widget.controller ?? _pageController;
 
   @override
   int get bannerItemCount => widget.items.length;
@@ -105,7 +106,7 @@ class _BannerCarouselState extends State<BannerCarousel>
     if (widget.items.length <= 1) return 1.0;
     if (width >= 960) return 0.50;
     if (width >= 600) return 0.62;
-    return 0.86;
+    return 0.88;
   }
 
   @override
@@ -119,7 +120,7 @@ class _BannerCarouselState extends State<BannerCarousel>
         final viewportFraction = _viewportFractionForWidth(w);
         final controller = _ensureController(viewportFraction);
         final cardWidth = isSingle ? w.clamp(0.0, 680.0) : w * viewportFraction;
-        final h = (cardWidth * 0.44).clamp(168.0, 210.0);
+        final h = (cardWidth * 0.46).clamp(170.0, 210.0);
 
         Widget pageView = SizedBox(
           height: h,
@@ -135,53 +136,57 @@ class _BannerCarouselState extends State<BannerCarousel>
               padEnds: true,
               clipBehavior: Clip.none,
               physics: const BouncingScrollPhysics(),
-            itemBuilder: (context, i) {
-              return AnimatedBuilder(
-                animation: controller,
-                builder: (context, child) {
-                  double diff = 0.0;
-                  if (controller.hasClients &&
-                      controller.position.haveDimensions) {
-                    diff =
-                        (controller.page ?? controller.initialPage.toDouble()) -
-                        i;
-                  } else {
-                    diff = (widget.index - i).toDouble();
-                  }
+              itemBuilder: (context, i) {
+                return AnimatedBuilder(
+                  animation: controller,
+                  builder: (context, child) {
+                    double diff = 0.0;
+                    if (controller.hasClients &&
+                        controller.position.haveDimensions) {
+                      diff =
+                          (controller.page ??
+                              controller.initialPage.toDouble()) -
+                          i;
+                    } else {
+                      diff = (widget.index - i).toDouble();
+                    }
 
-                  final clamped = diff.clamp(-1.0, 1.0);
-                  final absDiff = clamped.abs();
-                  final isRtl = Directionality.of(context) == TextDirection.rtl;
-                  final rtlMultiplier = isRtl ? -1.0 : 1.0;
+                    final clamped = diff.clamp(-1.0, 1.0);
+                    final absDiff = clamped.abs();
+                    final isRtl =
+                        Directionality.of(context) == TextDirection.rtl;
+                    final rtlMultiplier = isRtl ? -1.0 : 1.0;
 
-                  final scale = (1.0 - (absDiff * 0.14)).clamp(0.84, 1.0);
-                  final rotationY = clamped * -0.26 * rtlMultiplier;
-                  final pullOffset = cardWidth * 0.065;
-                  final translationX = clamped * pullOffset * rtlMultiplier;
+                    final scale = (1.0 - (absDiff * 0.11)).clamp(0.87, 1.0);
+                    final rotationY = clamped * -0.18 * rtlMultiplier;
+                    final pullOffset = cardWidth * 0.045;
+                    final translationX = clamped * pullOffset * rtlMultiplier;
 
-                  final matrix = Matrix4.identity()
-                    ..setEntry(3, 2, 0.0014)
-                    ..multiply(
-                      Matrix4.translationValues(translationX, 0.0, 0.0),
-                    )
-                    ..multiply(Matrix4.rotationY(rotationY))
-                    ..multiply(Matrix4.diagonal3Values(scale, scale, 1.0));
+                    final matrix = Matrix4.identity()
+                      ..setEntry(3, 2, 0.0012)
+                      ..multiply(
+                        Matrix4.translationValues(translationX, 0.0, 0.0),
+                      )
+                      ..multiply(Matrix4.rotationY(rotationY))
+                      ..multiply(Matrix4.diagonal3Values(scale, scale, 1.0));
 
-                  final opacity = (1.0 - (absDiff * 0.28)).clamp(0.68, 1.0);
+                    final opacity = (1.0 - (absDiff * 0.24)).clamp(0.72, 1.0);
 
-                  return Padding(
-                    padding: EdgeInsets.symmetric(horizontal: isSingle ? 0 : 2),
-                    child: Transform(
-                      transform: matrix,
-                      alignment: Alignment.center,
-                      child: Opacity(opacity: opacity, child: child),
-                    ),
-                  );
-                },
-                child: _BannerCard(item: widget.items[i]),
-              );
-            },
-          ),
+                    return Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isSingle ? 0 : 4,
+                      ),
+                      child: Transform(
+                        transform: matrix,
+                        alignment: Alignment.center,
+                        child: Opacity(opacity: opacity, child: child),
+                      ),
+                    );
+                  },
+                  child: _BannerCard(item: widget.items[i]),
+                );
+              },
+            ),
           ),
         );
 
@@ -225,9 +230,9 @@ class _BannerCard extends StatelessWidget {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final radius = BorderRadius.circular(18);
 
-    final title = item.titleKey.tr;
-    final subtitle = item.subtitleKey.tr;
-    final badge = item.badgeKey.tr;
+    final title = item.titleKey.tr.trim();
+    final subtitle = item.subtitleKey.tr.trim();
+    final badge = item.badgeKey.tr.trim();
     final hasText = title.isNotEmpty || subtitle.isNotEmpty || badge.isNotEmpty;
 
     final hasAction = item.hasAction;
@@ -242,16 +247,16 @@ class _BannerCard extends StatelessWidget {
           border: Border.all(
             color: isDark
                 ? DarkColors.border
-                : BrandColors.burgundy.withValues(alpha: 0.15),
+                : BrandColors.burgundy.withValues(alpha: 0.14),
             width: 1.0,
           ),
           boxShadow: [
             BoxShadow(
               color: isDark
-                  ? Colors.black.withValues(alpha: 0.50)
-                  : BrandColors.burgundy.withValues(alpha: 0.12),
-              blurRadius: 8,
-              offset: const Offset(0, 5),
+                  ? Colors.black.withValues(alpha: 0.45)
+                  : BrandColors.burgundy.withValues(alpha: 0.10),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
         ),
@@ -287,7 +292,7 @@ class _BannerCard extends StatelessWidget {
               else
                 _buildFallbackBackground(isDark),
 
-              // 2. تدرج لوني ذكي لضمان قراءة النصوص بوضوح فائق فوق أي صورة
+              // 2. تدرج لوني جانبي متوازن يضمن وضوح النص ويترك مساحة الصورة المقابلة مشرقة
               if (hasText)
                 Positioned.fill(
                   child: DecoratedBox(
@@ -301,24 +306,24 @@ class _BannerCard extends StatelessWidget {
                             : Alignment.centerRight,
                         colors: [
                           (isDark ? Colors.black : const Color(0xFF220010))
-                              .withValues(alpha: 0.58),
+                              .withValues(alpha: 0.68),
                           (isDark ? Colors.black : const Color(0xFF220010))
-                              .withValues(alpha: 0.22),
+                              .withValues(alpha: 0.34),
                           Colors.transparent,
                         ],
-                        stops: const [0.0, 0.34, 0.62],
+                        stops: const [0.0, 0.44, 0.76],
                       ),
                     ),
                   ),
                 ),
 
-              // 3. النصوص والشارة الترويجية وزر الإجراء
+              // 3. النصوص والشارة الترويجية وزر الإجراء بتباعد متوازن غير متزاحم
               if (hasText)
                 Positioned.fill(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
-                      vertical: 10,
+                      vertical: 12,
                     ),
                     child: Align(
                       alignment: AlignmentDirectional.centerStart,
@@ -332,12 +337,12 @@ class _BannerCard extends StatelessWidget {
                           children: [
                             if (badge.isNotEmpty) ...[
                               _Badge(text: badge),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 7),
                             ],
                             if (title.isNotEmpty)
                               ConstrainedBox(
                                 constraints: const BoxConstraints(
-                                  maxWidth: 240,
+                                  maxWidth: 196,
                                 ),
                                 child: Text(
                                   title,
@@ -345,10 +350,10 @@ class _BannerCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16.5,
                                     fontFamily: 'Cairo',
-                                    height: 1.18,
+                                    height: 1.22,
                                     shadows: [
                                       Shadow(
                                         color: Colors.black87,
@@ -360,10 +365,10 @@ class _BannerCard extends StatelessWidget {
                                 ),
                               ),
                             if (subtitle.isNotEmpty) ...[
-                              const SizedBox(height: 4),
+                              const SizedBox(height: 5),
                               ConstrainedBox(
                                 constraints: const BoxConstraints(
-                                  maxWidth: 220,
+                                  maxWidth: 188,
                                 ),
                                 child: Text(
                                   subtitle,
@@ -372,9 +377,9 @@ class _BannerCard extends StatelessWidget {
                                   style: TextStyle(
                                     color: Colors.white.withValues(alpha: 0.92),
                                     fontWeight: FontWeight.w600,
-                                    fontSize: 12,
+                                    fontSize: 11.5,
                                     fontFamily: 'Cairo',
-                                    height: 1.2,
+                                    height: 1.26,
                                     shadows: const [
                                       Shadow(
                                         color: Colors.black54,
@@ -387,7 +392,7 @@ class _BannerCard extends StatelessWidget {
                               ),
                             ],
                             if (hasAction) ...[
-                              const SizedBox(height: 8),
+                              const SizedBox(height: 10),
                               _CtaButton(isDark: isDark),
                             ],
                           ],
@@ -425,14 +430,14 @@ class _CtaButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5.5),
       decoration: BoxDecoration(
         color: context.accent,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 4,
+            color: Colors.black.withValues(alpha: 0.22),
+            blurRadius: 5,
             offset: const Offset(0, 2),
           ),
         ],
@@ -445,7 +450,7 @@ class _CtaButton extends StatelessWidget {
             style: TextStyle(
               color: context.accentForeground,
               fontWeight: FontWeight.w800,
-              fontSize: 10.5,
+              fontSize: 11,
               fontFamily: 'Cairo',
               height: 1.1,
             ),
@@ -453,7 +458,7 @@ class _CtaButton extends StatelessWidget {
           const SizedBox(width: 4),
           Icon(
             Icons.arrow_forward_rounded,
-            size: 11,
+            size: 12,
             color: context.accentForeground,
           ),
         ],
@@ -490,7 +495,7 @@ class _Badge extends StatelessWidget {
           fontWeight: FontWeight.w900,
           fontSize: 10,
           fontFamily: 'Cairo',
-          height: 1,
+          height: 1.05,
         ),
       ),
     );

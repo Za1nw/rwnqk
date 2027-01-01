@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_card.dart';
+import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart';
 
 class ProductHorizontalList extends StatelessWidget {
   final List<HomeProductItem> items;
@@ -12,8 +12,8 @@ class ProductHorizontalList extends StatelessWidget {
     super.key,
     required this.items,
     required this.onTap,
-    this.itemWidth = 165,
-    this.height = 310,
+    this.itemWidth = 156,
+    this.height = 280,
   });
 
   @override
@@ -25,7 +25,7 @@ class ProductHorizontalList extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => const SizedBox(width: 11),
         itemBuilder: (_, i) => SizedBox(
           width: itemWidth,
           child: ProductCard(item: items[i], onTap: onTap),

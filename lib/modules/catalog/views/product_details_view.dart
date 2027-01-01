@@ -10,7 +10,10 @@ import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_money_utils.dart';
 import 'package:rwnaqk_frontend/core/widgets/common/app_empty_state.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_event_batch_queue.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/engaged_view_timer.dart';
 import 'package:rwnaqk_frontend/modules/catalog/providers/catalog_providers.dart';
+import 'package:rwnaqk_frontend/modules/catalog/providers/discovery_providers.dart';
 import 'package:rwnaqk_frontend/modules/catalog/widgets/product_details_header_card.dart';
 import 'package:rwnaqk_frontend/modules/catalog/widgets/product_details_skeleton.dart';
 import 'package:rwnaqk_frontend/modules/catalog/widgets/product_reviews_section.dart';
@@ -19,10 +22,11 @@ import 'package:rwnaqk_frontend/modules/catalog/widgets/product_specifications_c
 import 'package:rwnaqk_frontend/modules/catalog/widgets/product_variants_sheet.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_grid_section.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart';
+import 'package:rwnaqk_frontend/modules/home/widgets/home_skeletons.dart';
 import 'package:rwnaqk_frontend/routes/app_routes.dart';
 
-const double _sectionGap = 18;
-const double _innerGap = 12;
+const double _sectionGap = 16;
+const double _innerGap = 10;
 const double _gridSpacing = 12;
 
 class ProductDetailsScreen extends ConsumerStatefulWidget {
@@ -33,17 +37,44 @@ class ProductDetailsScreen extends ConsumerStatefulWidget {
       _ProductDetailsScreenState();
 }
 
-class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
+class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
+    with WidgetsBindingObserver {
   bool _initialized = false;
   late String _productId;
   HomeProductItem? _initialItem;
   final ScrollController _scrollController = ScrollController();
   final ValueNotifier<double> _appBarOpacity = ValueNotifier<double>(0.0);
+  EngagedViewTimer? _engagedViewTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _scrollController.addListener(_onScroll);
+  }
+
+  bool _isScreenEffectivelyVisible() {
+    if (!mounted) return false;
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+      return false;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return false;
+    }
+    return TickerMode.valuesOf(context).enabled;
+  }
+
+  void _syncEngagedViewTimer() {
+    final timer = _engagedViewTimer;
+    if (timer == null) return;
+    timer.setActive(_isScreenEffectivelyVisible());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _syncEngagedViewTimer();
   }
 
   void _onScroll() {
@@ -59,6 +90,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _engagedViewTimer?.dispose();
+    _engagedViewTimer = null;
     _scrollController
       ..removeListener(_onScroll)
       ..dispose();
@@ -114,13 +148,36 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
       _initialItem = _productId.isNotEmpty ? item : null;
 
       if (_productId.isNotEmpty) {
+        final parsedPid = int.tryParse(_productId);
+        if (parsedPid != null && parsedPid > 0) {
+          _engagedViewTimer = EngagedViewTimer(
+            onEngaged: () {
+              if (!mounted || !_isScreenEffectivelyVisible()) return;
+              final queue = ref.read(discoveryEventQueueProvider);
+              final flusher = ref.read(discoveryEventFlusherProvider);
+              if (queue.enqueue(
+                productId: parsedPid,
+                type: DiscoveryClientEventType.engagedView,
+                dedupSessionKey: 'engaged_$_productId',
+              )) {
+                flusher.onEventEnqueued(isStrongSignal: true);
+              }
+            },
+          );
+        }
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           ref
               .read(productDetailsFamily(_productId).notifier)
               .loadProduct(initialItem: item, args: args);
+          _syncEngagedViewTimer();
         });
       }
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _syncEngagedViewTimer();
+      });
     }
   }
 
@@ -309,6 +366,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                 AppRoutes.reviews,
                 arguments: {'reviews': state.reviews},
               ),
+              onGoToOrders: () => AppNav.toNamed(AppRoutes.orders),
             );
 
             return SingleChildScrollView(
@@ -363,13 +421,18 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                               )
                             : null,
                         quantity: state.quantity,
-                        maxQuantity: state.availableQuantity,
+                        minQuantity: state.minPurchaseQuantity,
+                        maxQuantity: state.maxAllowedQuantity,
+                        purchaseLimitText: state.purchaseLimitText,
                         onIncrementQuantity:
-                            state.availableQuantity == null ||
-                                state.quantity < state.availableQuantity!
+                            state.maxAllowedQuantity == null ||
+                                state.quantity < state.maxAllowedQuantity!
                             ? notifier.incrementQuantity
                             : null,
-                        onDecrementQuantity: notifier.decrementQuantity,
+                        onDecrementQuantity:
+                            state.quantity > state.minPurchaseQuantity
+                            ? notifier.decrementQuantity
+                            : null,
                         totalPriceText: AppMoneyUtils.riyal(state.totalPrice),
                         onOpenVariantsSheet: () => ProductVariantsSheet.show(
                           context,
@@ -409,29 +472,32 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                             const SizedBox(height: _sectionGap),
 
                             // 4. Similar Products
-                            if (state.recommended.isNotEmpty) ...[
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 4,
-                                    height: 18,
-                                    decoration: BoxDecoration(
-                                      color: context.primary,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 4,
+                                  height: 18,
+                                  decoration: BoxDecoration(
+                                    color: context.primary,
+                                    borderRadius: BorderRadius.circular(4),
                                   ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    Tk.productDetailsSimilarProducts.tr,
-                                    style: TextStyle(
-                                      color: context.foreground,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 16.5,
-                                    ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  Tk.productDetailsSimilarProducts.tr,
+                                  style: TextStyle(
+                                    color: context.foreground,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16.5,
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: _innerGap),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: _innerGap),
+                            if (state.isLoadingSimilar &&
+                                state.recommended.isEmpty)
+                              HomeProductGridSkeleton(crossAxisCount: justCols)
+                            else if (state.recommended.isNotEmpty)
                               ProductGridSection(
                                 items: state.recommended,
                                 crossAxisCount: justCols,
@@ -447,9 +513,14 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                   },
                                 ),
                                 childAspectRatio: 1.0,
+                              )
+                            else
+                              const HomeSectionEmptyWidget(
+                                message: 'لا توجد منتجات مشابهة متاحة حالياً',
+                                icon: Icons.inventory_2_outlined,
+                                height: 110,
                               ),
-                              const SizedBox(height: _sectionGap),
-                            ],
+                            const SizedBox(height: _sectionGap),
                           ],
                         ),
                       ),

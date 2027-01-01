@@ -8,31 +8,23 @@ class ProductDiscountRibbon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bg = context.isDark ? BrandColors.burgundy : context.primary;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 3.5),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [BrandColors.burgundy, Color(0xFF8E0542)],
-        ),
-        borderRadius: const BorderRadiusDirectional.only(
-          topStart: Radius.circular(10),
-          bottomEnd: Radius.circular(10),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: BrandColors.burgundy.withValues(alpha: 0.28),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         text,
         style: const TextStyle(
           color: Colors.white,
           fontSize: 10.5,
-          fontWeight: FontWeight.w900,
-          height: 1,
+          fontWeight: FontWeight.w700,
+          fontFamily: 'Cairo',
+          height: 1.05,
+          fontFeatures: [FontFeature.tabularFigures()],
         ),
       ),
     );

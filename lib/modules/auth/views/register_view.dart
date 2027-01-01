@@ -10,18 +10,16 @@ import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_notifier.dart';
 import 'package:rwnaqk_frontend/core/utils/app_validators.dart';
-import 'package:rwnaqk_frontend/core/widgets/app_button.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_input_field.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_password_field.dart';
 import 'package:rwnaqk_frontend/core/widgets/app_select_field.dart';
 import 'package:rwnaqk_frontend/modules/auth/providers/auth_flow_providers.dart';
-import 'package:rwnaqk_frontend/modules/auth/widgets/auth_blob_background.dart';
-import 'package:rwnaqk_frontend/modules/auth/widgets/auth_form_page_layout.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_actions.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_header.dart';
+import 'package:rwnaqk_frontend/modules/auth/widgets/auth_scaffold.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// شاشة إنشاء حساب جديد بتصميم معياري فاخر (Modular Boutique Inset Pods)
-/// توزيع انسيابي للمدخلات بدون بطاقات صندوقية مغلقة، مع فصل أنيق بين
-/// بيانات الهوية والاتصال وبيانات الأمان وفق أرقى معايير UI/UX Pro.
+/// شاشة إنشاء حساب جديد — تصميم عصري مدمج ومتسق مع شاشة تسجيل الدخول
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
 
@@ -64,7 +62,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
           !kReleaseMode &&
           !AppEnv.isProduction;
       if (!isSecureScheme && !isDebugHttp) {
-        throw FormatException('Unsupported legal page URL scheme.');
+        throw const FormatException('Unsupported legal page URL scheme.');
       }
       return configuredUri;
     }
@@ -96,13 +94,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 650),
+      duration: const Duration(milliseconds: 520),
     );
     _fadeAnim = CurvedAnimation(
       parent: _animController,
       curve: Curves.easeOutCubic,
     );
-    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero)
+    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero)
         .animate(
           CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic),
         );
@@ -297,22 +295,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     return score;
   }
 
-  BoxDecoration _podDecoration(BuildContext context, bool isDark) {
-    return BoxDecoration(
-      color: context.card,
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(
-        color: context.border,
-        width: 1.0,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(registerFormProvider);
     final notifier = ref.read(registerFormProvider.notifier);
     final isDark = context.isDark;
+    final isAr = ref.watch(appLocaleProvider).languageCode == 'ar';
 
     ref.listen<RegisterFormState>(registerFormProvider, (prev, next) {
       if (next.fieldErrors.isNotEmpty &&
@@ -334,383 +322,266 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     final strength = _calculateStrength(password);
     final isMatching = confirm.isNotEmpty && confirm == password;
 
-    return Scaffold(
-      backgroundColor: context.background,
-      body: AuthBlobBackground(
-        child: SafeArea(
-          child: AuthFormPageLayout(
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 28),
+    return AuthScaffold(
+      topBar: const AuthLogoBar(),
+      child: FadeTransition(
+        opacity: _fadeAnim,
+        child: SlideTransition(
+          position: _slideAnim,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 1–3. الشعار الأفقي + عنوان الترحيب + الوصف المختصر
+              AuthHeader(
+                title: Tk.registerTitle.tr,
+                subtitle: Tk.registerSubtitle.tr,
+              ),
+              const SizedBox(height: 22),
 
-                    // 1. أيقونة إنشاء الحساب
-                    Center(
-                      child: Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          color: context.card,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: context.border,
-                            width: 1.0,
-                          ),
-                        ),
-                        child: Center(
-                          child: Icon(
-                            Icons.person_add_alt_1_rounded,
-                            size: 28,
-                            color: context.primary,
-                          ),
+              // 4–12. نموذج إنشاء الحساب المدمج داخل حاوية واحدة بسيطة
+              AuthFormCard(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // الاسم الكامل (مطلوب)
+                      _ShakeableField(
+                        key: _fieldKeys['full_name'],
+                        shakeCount: _shakeCounts['full_name'] ?? 0,
+                        child: AppInputField(
+                          controller: notifier.fullNameController,
+                          label: isAr ? 'الاسم الكامل *' : 'Full name *',
+                          hint: isAr
+                              ? 'الاسم، اسم الأب، اللقب'
+                              : 'First, middle, last name',
+                          prefixIcon: Icons.person_outline_rounded,
+                          textInputAction: TextInputAction.next,
+                          validator: (v) => _validateFullName(v, state),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
+                      const SizedBox(height: 12),
 
-                    // 2. العنوان الرئيسي والوصف الإرشادي
-                    Text(
-                      Tk.registerTitle.tr,
-                      textAlign: TextAlign.center,
-                      style: AppTextTheme.cairo(
-                        fontSize: 27,
-                        fontWeight: FontWeight.w900,
-                        color: context.foreground,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'أهلاً بك في رَوْنَقُك، سجّل بياناتك لبدء تجربة تسوق راقية',
-                      textAlign: TextAlign.center,
-                      style: AppTextTheme.cairo(
-                        fontSize: 13.5,
-                        color: context.mutedForeground,
-                        height: 1.45,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // 3. نموذج الإدخال المعياري
-                    Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // ----------------------------------------------------
-                          // البطاقة 1: البيانات الشخصية ومعلومات الاتصال
-                          // ----------------------------------------------------
-                          Container(
-                            padding: const EdgeInsets.all(18),
-                            decoration: _podDecoration(context, isDark),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _buildPodHeader(
-                                  context,
-                                  icon: Icons.badge_outlined,
-                                  title: 'البيانات الشخصية والاتصال',
-                                  subtitle: 'رقم الهاتف أساسي للتحقق، والبريد الإلكتروني اختياري',
-                                  isDark: isDark,
-                                ),
-                                const SizedBox(height: 16),
-
-                                // الاسم الكامل (حقل واحد مع تلميح واضح للاسم الثلاثي)
-                                _ShakeableField(
-                                  key: _fieldKeys['full_name'],
-                                  shakeCount: _shakeCounts['full_name'] ?? 0,
-                                  child: AppInputField(
-                                    controller: notifier.fullNameController,
-                                    label: 'الاسم الكامل',
-                                    hint: 'مثال: أحمد محمد علي (الاسم، اسم الأب، اللقب)',
-                                    prefixIcon: Icons.person_outline_rounded,
-                                    textInputAction: TextInputAction.next,
-                                    validator: (v) =>
-                                        _validateFullName(v, state),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-
-                                // البريد الإلكتروني اختياري، ولا يستخدم للتحقق أو الدخول
-                                _ShakeableField(
-                                  key: _fieldKeys['email'],
-                                  shakeCount: _shakeCounts['email'] ?? 0,
-                                  child: AppInputField(
-                                    controller: notifier.emailController,
-                                    label: Tk.registerEmailLabel.tr,
-                                    hint: Tk.registerEmailHint.tr,
-                                    prefixIcon: Icons.alternate_email_rounded,
-                                    keyboardType: TextInputType.emailAddress,
-                                    textInputAction: TextInputAction.next,
-                                    validator: (v) => _validateEmail(v, state),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-
-                                // رقم الهاتف
-                                _ShakeableField(
-                                  key: _fieldKeys['phone'],
-                                  shakeCount: _shakeCounts['phone'] ?? 0,
-                                  child: AppInputField(
-                                    controller: notifier.phoneController,
-                                    focusNode: _phoneFocusNode,
-                                    label: Tk.registerPhoneLabel.tr,
-                                    hint: '77xxxxxxx',
-                                    prefixIcon: Icons.phone_android_rounded,
-                                    prefixText: '+967 ',
-                                    keyboardType: TextInputType.phone,
-                                    textInputAction: TextInputAction.next,
-                                    validator: (v) => _validatePhone(v, state),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-
-                                // تحديد الجنس (ذكر أو أنثى حصراً)
-                                _ShakeableField(
-                                  key: _fieldKeys['gender'],
-                                  shakeCount: _shakeCounts['gender'] ?? 0,
-                                  child: _buildGenderSelector(
-                                    context,
-                                    state,
-                                    notifier,
-                                    isDark,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-
-                                // المحافظة
-                                _ShakeableField(
-                                  key: _fieldKeys['governorate'],
-                                  shakeCount: _shakeCounts['governorate'] ?? 0,
-                                  child: AppSelectField<String>(
-                                    label: Tk.registerGovernorateLabel.tr,
-                                    hint: Tk.registerGovernorateHint.tr,
-                                    items: state.governorates,
-                                    value: state.selectedGovernorate,
-                                    prefixIcon: Icons.location_on_outlined,
-                                    itemLabel: (e) => e,
-                                    onChanged: notifier.selectGovernorate,
-                                    validator: (v) =>
-                                        _validateGovernorate(v, state),
-                                  ),
-                                ),
-                              ],
-                            ),
+                      // البريد الإلكتروني (اختياري) مع وسم واضح
+                      _ShakeableField(
+                        key: _fieldKeys['email'],
+                        shakeCount: _shakeCounts['email'] ?? 0,
+                        child: AppInputField(
+                          controller: notifier.emailController,
+                          label: isAr ? 'البريد الإلكتروني' : 'Email',
+                          hint: Tk.registerEmailHint.tr,
+                          prefixIcon: Icons.alternate_email_rounded,
+                          suffixIcon: _buildOptionalBadge(
+                            context,
+                            isDark,
+                            isAr ? 'اختياري' : 'Optional',
                           ),
-                          const SizedBox(height: 16),
-
-                          // ----------------------------------------------------
-                          // البطاقة 2: الأمان وكلمة المرور
-                          // ----------------------------------------------------
-                          Container(
-                            padding: const EdgeInsets.all(18),
-                            decoration: _podDecoration(context, isDark),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _buildPodHeader(
-                                  context,
-                                  icon: Icons.shield_outlined,
-                                  title: 'الأمان وكلمة المرور',
-                                  subtitle: 'أنشئ كلمة مرور قوية لحماية حسابك',
-                                  isDark: isDark,
-                                ),
-                                const SizedBox(height: 16),
-
-                                // كلمة المرور
-                                _ShakeableField(
-                                  key: _fieldKeys['password'],
-                                  shakeCount: _shakeCounts['password'] ?? 0,
-                                  child: AppPasswordField(
-                                    controller: notifier.passwordController,
-                                    label: Tk.registerPasswordLabel.tr,
-                                    hint: Tk.registerPasswordHint.tr,
-                                    prefixIcon: Icons.lock_outline_rounded,
-                                    textInputAction: TextInputAction.next,
-                                    onChanged: (val) {
-                                      setState(() {
-                                        _currentPassword = val;
-                                      });
-                                    },
-                                    validator: (v) =>
-                                        _validatePassword(v, state),
-                                  ),
-                                ),
-
-                                // مقياس قوة كلمة المرور الذكي
-                                if (password.isNotEmpty) ...[
-                                  const SizedBox(height: 10),
-                                  _buildStrengthMeter(
-                                    context,
-                                    strength,
-                                    isDark,
-                                  ),
-                                ],
-                                const SizedBox(height: 12),
-
-                                // تأكيد كلمة المرور
-                                _ShakeableField(
-                                  key: _fieldKeys['confirm_password'],
-                                  shakeCount:
-                                      _shakeCounts['confirm_password'] ?? 0,
-                                  child: AppPasswordField(
-                                    controller:
-                                        notifier.confirmPasswordController,
-                                    label: Tk.registerConfirmPasswordLabel.tr,
-                                    hint: Tk.registerConfirmPasswordHint.tr,
-                                    prefixIcon: Icons.lock_reset_rounded,
-                                    textInputAction: TextInputAction.done,
-                                    onChanged: (val) {
-                                      setState(() {
-                                        _currentConfirm = val;
-                                      });
-                                    },
-                                    validator: (v) => _validateConfirmPassword(
-                                      v,
-                                      notifier.passwordController.text,
-                                      state,
-                                    ),
-                                  ),
-                                ),
-
-                                // مؤشر تطابق كلمتي المرور
-                                if (confirm.isNotEmpty) ...[
-                                  const SizedBox(height: 10),
-                                  _buildMatchIndicator(
-                                    context,
-                                    isMatching,
-                                    isDark,
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-
-                          // ----------------------------------------------------
-                          // الموافقة على الشروط وسياسة الخصوصية
-                          // ----------------------------------------------------
-                          _ShakeableField(
-                            key: _fieldKeys['terms'],
-                            shakeCount: _shakeCounts['terms'] ?? 0,
-                            child: _buildTermsAgreementTile(
-                              context,
-                              state,
-                              notifier,
-                              isDark,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-
-                          // زر الإجراء الرئيسي: إنشاء الحساب
-                          AppButton(
-                            text: state.isLoading
-                                ? '...'
-                                : Tk.registerSubmit.tr,
-                            icon: Icons.arrow_forward_rounded,
-                            isLoading: state.isLoading,
-                            height: 54,
-                            borderRadius: 16,
-                            onPressed: state.isLoading
-                                ? null
-                                : () => _handleSubmit(notifier),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // 4. رابط تسجيل الدخول للمستخدمين المسجلين
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          Tk.registerHaveAccount.tr,
-                          style: AppTextTheme.cairo(
-                            fontSize: 14,
-                            color: context.mutedForeground,
-                          ),
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          validator: (v) => _validateEmail(v, state),
                         ),
-                        const SizedBox(width: 8),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(8),
-                          onTap: notifier.goToLogin,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              Tk.registerSignIn.tr,
-                              style: AppTextTheme.cairo(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w900,
-                                color: context.primary,
-                              ),
-                            ),
-                          ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // رقم الهاتف (مطلوب)
+                      _ShakeableField(
+                        key: _fieldKeys['phone'],
+                        shakeCount: _shakeCounts['phone'] ?? 0,
+                        child: AppInputField(
+                          controller: notifier.phoneController,
+                          focusNode: _phoneFocusNode,
+                          label: '${Tk.registerPhoneLabel.tr} *',
+                          hint: '77xxxxxxx',
+                          prefixIcon: Icons.phone_android_rounded,
+                          prefixText: '+967 ',
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.next,
+                          validator: (v) => _validatePhone(v, state),
                         ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // الجنس (اختيار مدمج)
+                      _ShakeableField(
+                        key: _fieldKeys['gender'],
+                        shakeCount: _shakeCounts['gender'] ?? 0,
+                        child: _buildGenderSelector(
+                          context,
+                          state,
+                          notifier,
+                          isDark,
+                          isAr,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // المحافظة (مطلوب)
+                      _ShakeableField(
+                        key: _fieldKeys['governorate'],
+                        shakeCount: _shakeCounts['governorate'] ?? 0,
+                        child: AppSelectField<String>(
+                          label: '${Tk.registerGovernorateLabel.tr} *',
+                          hint: Tk.registerGovernorateHint.tr,
+                          items: state.governorates,
+                          value: state.selectedGovernorate,
+                          prefixIcon: Icons.location_on_outlined,
+                          itemLabel: (e) => e,
+                          onChanged: notifier.selectGovernorate,
+                          validator: (v) => _validateGovernorate(v, state),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // كلمة المرور (مطلوب)
+                      _ShakeableField(
+                        key: _fieldKeys['password'],
+                        shakeCount: _shakeCounts['password'] ?? 0,
+                        child: AppPasswordField(
+                          controller: notifier.passwordController,
+                          label: '${Tk.registerPasswordLabel.tr} *',
+                          hint: Tk.registerPasswordHint.tr,
+                          prefixIcon: Icons.lock_outline_rounded,
+                          textInputAction: TextInputAction.next,
+                          onChanged: (val) {
+                            setState(() {
+                              _currentPassword = val;
+                            });
+                          },
+                          validator: (v) => _validatePassword(v, state),
+                        ),
+                      ),
+
+                      if (password.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _buildStrengthMeter(context, strength, isDark, isAr),
                       ],
-                    ),
-                    const SizedBox(height: 14),
+                      const SizedBox(height: 12),
 
-                    // 5. زر المتابعة كزائر
-                    Center(
-                      child: OutlinedButton.icon(
-                        onPressed: notifier.continueAsGuest,
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: context.mutedForeground,
-                          side: BorderSide(
-                            color:
-                                (isDark
-                                        ? AppColors.borderDark
-                                        : AppColors.borderLight)
-                                    .withValues(alpha: 0.8),
-                            width: 1,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(24),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 10,
-                          ),
-                        ),
-                        icon: Icon(
-                          Icons.explore_outlined,
-                          size: 18,
-                          color: context.primary,
-                        ),
-                        label: Text(
-                          'تصفح المتجر كزائر',
-                          style: AppTextTheme.cairo(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: context.foreground,
+                      // تأكيد كلمة المرور (مطلوب)
+                      _ShakeableField(
+                        key: _fieldKeys['confirm_password'],
+                        shakeCount: _shakeCounts['confirm_password'] ?? 0,
+                        child: AppPasswordField(
+                          controller: notifier.confirmPasswordController,
+                          label: '${Tk.registerConfirmPasswordLabel.tr} *',
+                          hint: Tk.registerConfirmPasswordHint.tr,
+                          prefixIcon: Icons.lock_reset_rounded,
+                          textInputAction: TextInputAction.done,
+                          onChanged: (val) {
+                            setState(() {
+                              _currentConfirm = val;
+                            });
+                          },
+                          validator: (v) => _validateConfirmPassword(
+                            v,
+                            notifier.passwordController.text,
+                            state,
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-                  ],
+
+                      if (confirm.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        _buildMatchIndicator(context, isMatching, isDark, isAr),
+                      ],
+                      const SizedBox(height: 10),
+
+                      // الموافقة على الشروط وسياسة الخصوصية (بدون بطاقة ثقيلة)
+                      _ShakeableField(
+                        key: _fieldKeys['terms'],
+                        shakeCount: _shakeCounts['terms'] ?? 0,
+                        child: _buildTermsAgreementRow(
+                          context,
+                          state,
+                          notifier,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // زر إنشاء الحساب الأساسي
+                      AuthPrimaryButton(
+                        text: state.isLoading ? '...' : Tk.registerSubmit.tr,
+                        icon: Icons.person_add_alt_1_rounded,
+                        isLoading: state.isLoading,
+                        onPressed: state.isLoading
+                            ? null
+                            : () => _handleSubmit(notifier),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+
+              // 13. لديك حساب بالفعل؟ -> زر تسجيل الدخول واضح
+              const SizedBox(height: 18),
+              AuthFormDivider(label: Tk.registerHaveAccount.tr),
+              const SizedBox(height: 12),
+              AuthSecondaryButton(
+                text: Tk.registerSignIn.tr,
+                icon: Icons.login_rounded,
+                onPressed: notifier.goToLogin,
+              ),
+
+              // 14. تصفح المتجر كزائر (خيار ثانوي مدمج)
+              const SizedBox(height: 8),
+              AuthGuestButton(
+                text: isAr ? 'تصفح المتجر كزائر' : 'Browse store as guest',
+                onPressed: notifier.continueAsGuest,
+              ),
+
+              const SizedBox(height: 12),
+            ],
           ),
         ),
       ),
     );
   }
 
-  /// محدد الجنس (ذكر / أنثى حصراً) وفق معايير رَوْنَقُك الفاخرة
+  /// وسم واضح داخل حقل البريد الإلكتروني لتبيان أنه اختياري
+  Widget _buildOptionalBadge(
+    BuildContext context,
+    bool isDark,
+    String text,
+  ) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.08)
+            : const Color(0xFFF3EDF0),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.14)
+              : const Color(0xFFE2D6DB),
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            text,
+            style: AppTextTheme.cairo(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: context.mutedForeground,
+              height: 1.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// اختيار الجنس كبطاقات صغيرة مميزة (ذكر / أنثى) بأيقونات رجل وامرأة
   Widget _buildGenderSelector(
     BuildContext context,
     RegisterFormState state,
     RegisterFormNotifier notifier,
     bool isDark,
+    bool isAr,
   ) {
     return FormField<String>(
       key: ValueKey('gender_field_${state.selectedGender}'),
@@ -718,7 +589,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
       validator: (_) {
         if (state.selectedGender == null ||
             state.selectedGender!.trim().isEmpty) {
-          return 'يرجى تحديد الجنس (ذكر أو أنثى)';
+          return isAr
+              ? 'يرجى تحديد الجنس (ذكر أو أنثى)'
+              : 'Please select your gender';
         }
         return null;
       },
@@ -729,45 +602,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.wc_rounded,
-                  size: 16,
-                  color: hasError
-                      ? context.destructive
-                      : context.mutedForeground,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'الجنس',
-                  style: AppTextTheme.cairo(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: hasError ? context.destructive : context.foreground,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '*',
-                  style: AppTextTheme.cairo(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: context.destructive,
-                  ),
-                ),
-              ],
+            Text(
+              isAr ? 'الجنس *' : 'Gender *',
+              style: AppTextTheme.cairo(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: hasError ? context.destructive : context.foreground,
+              ),
             ),
             const SizedBox(height: 8),
             Row(
               children: [
-                // خيار ذكر
                 Expanded(
-                  child: _buildGenderOptionTile(
+                  child: _buildGenderOptionCard(
                     context,
-                    label: 'ذكر',
-                    subtitle: 'Male',
-                    icon: Icons.male_rounded,
+                    label: isAr ? 'ذكر' : 'Male',
+                    icon: Icons.man_rounded,
                     isSelected: selected == 'male' || selected == 'ذكر',
                     isDark: isDark,
                     hasError: hasError,
@@ -778,13 +628,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
                   ),
                 ),
                 const SizedBox(width: 10),
-                // خيار أنثى
                 Expanded(
-                  child: _buildGenderOptionTile(
+                  child: _buildGenderOptionCard(
                     context,
-                    label: 'أنثى',
-                    subtitle: 'Female',
-                    icon: Icons.female_rounded,
+                    label: isAr ? 'أنثى' : 'Female',
+                    icon: Icons.woman_rounded,
                     isSelected: selected == 'female' || selected == 'أنثى',
                     isDark: isDark,
                     hasError: hasError,
@@ -797,26 +645,19 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
               ],
             ),
             if (hasError) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      size: 13,
-                      color: context.destructive,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      field.errorText ?? 'يرجى تحديد الجنس (ذكر أو أنثى)',
-                      style: AppTextTheme.cairo(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: context.destructive,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  field.errorText ??
+                      (isAr
+                          ? 'يرجى تحديد الجنس (ذكر أو أنثى)'
+                          : 'Please select your gender'),
+                  style: AppTextTheme.cairo(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: context.destructive,
+                  ),
                 ),
               ),
             ],
@@ -826,10 +667,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     );
   }
 
-  Widget _buildGenderOptionTile(
+  Widget _buildGenderOptionCard(
     BuildContext context, {
     required String label,
-    required String subtitle,
     required IconData icon,
     required bool isSelected,
     required bool isDark,
@@ -847,165 +687,119 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
         ? activeColor.withValues(alpha: isDark ? 0.22 : 0.08)
         : (isDark
               ? Colors.white.withValues(alpha: 0.03)
-              : context.muted.withValues(alpha: 0.25));
+              : context.muted.withValues(alpha: 0.28));
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: bgColor,
+    return Semantics(
+      selected: isSelected,
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: isSelected ? 1.5 : 1.0),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? activeColor.withValues(alpha: isDark ? 0.3 : 0.15)
-                    : (isDark
-                          ? Colors.white.withValues(alpha: 0.05)
-                          : Colors.white),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(
-                  color: isSelected
-                      ? activeColor.withValues(alpha: 0.4)
-                      : (isDark ? AppColors.borderDark : AppColors.borderLight),
-                  width: 0.8,
-                ),
-              ),
-              child: Icon(
-                icon,
-                size: 19,
-                color: isSelected ? activeColor : context.mutedForeground,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: 50),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: borderColor,
+                width: isSelected ? 1.5 : 1.0,
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? activeColor.withValues(alpha: isDark ? 0.3 : 0.14)
+                        : (isDark
+                              ? Colors.white.withValues(alpha: 0.06)
+                              : Colors.white),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: isSelected
+                          ? activeColor.withValues(alpha: 0.4)
+                          : (isDark
+                                ? AppColors.borderDark
+                                : AppColors.borderLight),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: isSelected ? activeColor : context.mutedForeground,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
                     label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppTextTheme.cairo(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: isSelected
                           ? FontWeight.w800
                           : FontWeight.w600,
                       color: isSelected ? activeColor : context.foreground,
                     ),
                   ),
-                  Text(
-                    subtitle,
-                    style: AppTextTheme.cairo(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w500,
-                      color: isSelected
-                          ? activeColor.withValues(alpha: 0.8)
-                          : context.mutedForeground,
+                ),
+                if (isSelected)
+                  Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: activeColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.check_rounded,
+                      size: 12,
+                      color: context.primaryForeground,
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
-            if (isSelected)
-              Container(
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(
-                  color: activeColor,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.check_rounded,
-                  size: 12,
-                  color: context.primaryForeground,
-                ),
-              ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  /// رأس البطاقة المعيارية (Pod Header)
-  Widget _buildPodHeader(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    bool isDark = false,
-  }) {
-    return Row(
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: context.muted,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: context.border,
-              width: 1,
-            ),
-          ),
-          child: Icon(icon, size: 18, color: context.primary),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: AppTextTheme.cairo(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: context.foreground,
-                ),
-              ),
-              Text(
-                subtitle,
-                style: AppTextTheme.cairo(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: context.mutedForeground,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   /// شريط قياس قوة كلمة المرور المتدرج
-  Widget _buildStrengthMeter(BuildContext context, int score, bool isDark) {
+  Widget _buildStrengthMeter(
+    BuildContext context,
+    int score,
+    bool isDark,
+    bool isAr,
+  ) {
     Color barColor;
     String label;
 
     switch (score) {
       case 1:
         barColor = AppColors.error;
-        label = 'كلمة مرور ضعيفة';
+        label = isAr ? 'كلمة مرور ضعيفة' : 'Weak password';
         break;
       case 2:
         barColor = const Color(0xFFE59C00);
-        label = 'كلمة مرور متوسطة';
+        label = isAr ? 'كلمة مرور متوسطة' : 'Medium password';
         break;
       case 3:
         barColor = context.primary;
-        label = 'كلمة مرور جيدة';
+        label = isAr ? 'كلمة مرور جيدة' : 'Good password';
         break;
       case 4:
         barColor = isDark ? AppColors.successDark : AppColors.success;
-        label = 'كلمة مرور قوية وممتازة';
+        label = isAr ? 'كلمة مرور قوية وممتازة' : 'Strong password';
         break;
       default:
         barColor = Colors.grey;
@@ -1019,7 +813,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'قوة كلمة المرور',
+              isAr ? 'قوة كلمة المرور' : 'Password strength',
               style: AppTextTheme.cairo(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -1036,13 +830,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
             ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 5),
         Row(
           children: [
             for (var i = 1; i <= 4; i++) ...[
               Expanded(
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
+                  duration: const Duration(milliseconds: 220),
                   height: 4,
                   decoration: BoxDecoration(
                     color: i <= score
@@ -1065,165 +859,132 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen>
     BuildContext context,
     bool isMatching,
     bool isDark,
+    bool isAr,
   ) {
     final matchColor = isMatching
         ? (isDark ? AppColors.successDark : AppColors.success)
         : AppColors.error;
-    final matchBg = matchColor.withValues(alpha: isDark ? 0.16 : 0.08);
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-      decoration: BoxDecoration(
-        color: matchBg,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: matchColor.withValues(alpha: 0.3), width: 1),
-      ),
-      child: Row(
-        children: [
-          Icon(
+    return Row(
+      children: [
+        Icon(
+          isMatching ? Icons.check_circle_rounded : Icons.info_outline_rounded,
+          size: 15,
+          color: matchColor,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
             isMatching
-                ? Icons.check_circle_rounded
-                : Icons.info_outline_rounded,
-            size: 16,
-            color: matchColor,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              isMatching
-                  ? 'كلمتا المرور متطابقتان تماماً'
-                  : Tk.registerPasswordMismatch.tr,
-              style: AppTextTheme.cairo(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: matchColor,
-              ),
+                ? (isAr ? 'كلمتا المرور متطابقتان تماماً' : 'Passwords match')
+                : Tk.registerPasswordMismatch.tr,
+            style: AppTextTheme.cairo(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: matchColor,
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  /// بطاقة الموافقة على الشروط وسياسة الخصوصية
-  Widget _buildTermsAgreementTile(
+  /// صف مدمج للموافقة على الشروط وسياسة الخصوصية بدون بطاقة كبيرة
+  Widget _buildTermsAgreementRow(
     BuildContext context,
     RegisterFormState state,
     RegisterFormNotifier notifier,
-    bool isDark,
   ) {
     final isAgreed = state.isAgree;
     final activeColor = context.primary;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => notifier.toggleAgreement(!isAgreed),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: isAgreed
-                ? activeColor.withValues(alpha: 0.08)
-                : context.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isAgreed ? activeColor : context.border,
-              width: 1.0,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 40,
+          height: 40,
+          child: Checkbox(
+            value: isAgreed,
+            activeColor: activeColor,
+            checkColor: context.primaryForeground,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
             ),
+            side: BorderSide(color: context.border, width: 1.4),
+            onChanged: (val) => notifier.toggleAgreement(val ?? false),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeInOut,
-                width: 24,
-                height: 24,
-                margin: const EdgeInsets.only(top: 2),
-                decoration: BoxDecoration(
-                  color: isAgreed ? activeColor : context.muted,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isAgreed ? activeColor : context.border,
-                    width: 1.4,
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: () => notifier.toggleAgreement(!isAgreed),
+                  child: Text(
+                    Tk.registerTermsText.tr,
+                    style: AppTextTheme.cairo(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: context.foreground,
+                      height: 1.35,
+                    ),
                   ),
                 ),
-                child: isAgreed
-                    ? Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: context.primaryForeground,
-                      )
-                    : null,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 2),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 2,
                   children: [
-                    Text(
-                      Tk.registerTermsText.tr,
-                      style: AppTextTheme.cairo(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: context.mutedForeground,
-                        height: 1.45,
+                    InkWell(
+                      onTap: () => _openLegalPage(AppEnv.termsUrl),
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(
+                          Tk.registerTermsLink.tr,
+                          style:
+                              AppTextTheme.cairo(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: activeColor,
+                              ).copyWith(
+                                decoration: TextDecoration.underline,
+                                decorationColor: activeColor,
+                              ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 4,
-                      children: [
-                        InkWell(
-                          onTap: () => _openLegalPage(AppEnv.termsUrl),
-                          borderRadius: BorderRadius.circular(4),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
-                            child: Text(
-                              Tk.registerTermsLink.tr,
-                              style:
-                                  AppTextTheme.cairo(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: activeColor,
-                                  ).copyWith(
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: activeColor,
-                                  ),
-                            ),
-                          ),
+                    InkWell(
+                      onTap: () => _openLegalPage(AppEnv.privacyPolicyUrl),
+                      borderRadius: BorderRadius.circular(4),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Text(
+                          Tk.registerPrivacyLink.tr,
+                          style:
+                              AppTextTheme.cairo(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: activeColor,
+                              ).copyWith(
+                                decoration: TextDecoration.underline,
+                                decorationColor: activeColor,
+                              ),
                         ),
-                        InkWell(
-                          onTap: () => _openLegalPage(AppEnv.privacyPolicyUrl),
-                          borderRadius: BorderRadius.circular(4),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
-                            child: Text(
-                              Tk.registerPrivacyLink.tr,
-                              style:
-                                  AppTextTheme.cairo(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: activeColor,
-                                  ).copyWith(
-                                    decoration: TextDecoration.underline,
-                                    decorationColor: activeColor,
-                                  ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }

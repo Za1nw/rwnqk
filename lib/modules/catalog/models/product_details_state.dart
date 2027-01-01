@@ -25,6 +25,7 @@ class ProductDetailsState {
     this.reviews = const [],
     this.mostPopular = const [],
     this.recommended = const [],
+    this.isLoadingSimilar = false,
     this.isFavorite = false,
   });
 
@@ -41,6 +42,7 @@ class ProductDetailsState {
   final List<ProductReview> reviews;
   final List<HomeProductItem> mostPopular;
   final List<HomeProductItem> recommended;
+  final bool isLoadingSimilar;
   final bool isFavorite;
 
   factory ProductDetailsState.initial() {
@@ -58,6 +60,7 @@ class ProductDetailsState {
       reviews: [],
       mostPopular: [],
       recommended: [],
+      isLoadingSimilar: false,
       isFavorite: false,
     );
   }
@@ -195,6 +198,53 @@ class ProductDetailsState {
     if (!current.hasVariation) return current.stockQty;
     if (variations.isNotEmpty) return selectedVariation?.stockQty ?? 0;
     return current.stockQty;
+  }
+
+  /// الحد الأدنى الفعلي لشراء المنتج (1 افتراضياً عند عدم تحديد قيمة).
+  int get minPurchaseQuantity => product?.effectiveMinPurchaseQty ?? 1;
+
+  /// الحد الأعلى الفعلي لشراء المنتج (null يعني مفتوح بدون حد أقصى للشراء).
+  int? get maxPurchaseQuantity => product?.effectiveMaxPurchaseQty;
+
+  /// أقصى كمية مسموح بها للمستخدم في شاشة التفاصيل (الأقل بين المخزون والحد الأعلى للشراء).
+  int? get maxAllowedQuantity {
+    final stock = availableQuantity;
+    final limit = maxPurchaseQuantity;
+    if (stock == null) return limit;
+    if (limit == null) return stock;
+    return stock < limit ? stock : limit;
+  }
+
+  /// هل المخزون المتاح أقل من الحد الأدنى المطلوب للشراء؟
+  bool get cannotMeetMinPurchaseQty {
+    final stock = availableQuantity;
+    return stock != null && stock > 0 && stock < minPurchaseQuantity;
+  }
+
+  /// نص توضيحي لسياسة حدود الشراء لعرضه للمستخدم عند وجود حد أدنى أو أعلى.
+  String? get purchaseLimitText {
+    final minQty = minPurchaseQuantity;
+    final maxQty = maxPurchaseQuantity;
+    final hasMin = minQty > 1;
+    final hasMax = maxQty != null;
+    if (!hasMin && !hasMax) return null;
+    if (hasMax && quantity >= maxQty) {
+      return hasMin
+          ? 'الحد الأدنى $minQty • وصلت للحد الأعلى ($maxQty)'
+          : 'وصلت إلى الحد الأعلى للشراء ($maxQty)';
+    }
+    if (hasMin && quantity == minQty) {
+      return hasMax
+          ? 'تم ضبط الكمية على الحد الأدنى ($minQty) • الحد الأعلى $maxQty'
+          : 'تم ضبط الكمية على الحد الأدنى ($minQty)';
+    }
+    if (hasMin && hasMax) {
+      return 'الحد الأدنى $minQty • الحد الأعلى $maxQty';
+    }
+    if (hasMin) {
+      return 'الحد الأدنى للشراء $minQty';
+    }
+    return 'الحد الأعلى للشراء $maxQty';
   }
 
   /// السعر المتغير ديناميكياً بحسب المتغير (Variation) المحدد
@@ -453,6 +503,7 @@ class ProductDetailsState {
     List<ProductReview>? reviews,
     List<HomeProductItem>? mostPopular,
     List<HomeProductItem>? recommended,
+    bool? isLoadingSimilar,
     bool? isFavorite,
   }) {
     return ProductDetailsState(
@@ -469,6 +520,7 @@ class ProductDetailsState {
       reviews: reviews ?? this.reviews,
       mostPopular: mostPopular ?? this.mostPopular,
       recommended: recommended ?? this.recommended,
+      isLoadingSimilar: isLoadingSimilar ?? this.isLoadingSimilar,
       isFavorite: isFavorite ?? this.isFavorite,
     );
   }
@@ -490,6 +542,7 @@ class ProductDetailsState {
         listEquals(other.reviews, reviews) &&
         listEquals(other.mostPopular, mostPopular) &&
         listEquals(other.recommended, recommended) &&
+        other.isLoadingSimilar == isLoadingSimilar &&
         other.isFavorite == isFavorite;
   }
 
@@ -508,6 +561,7 @@ class ProductDetailsState {
     Object.hashAll(reviews),
     Object.hashAll(mostPopular),
     Object.hashAll(recommended),
+    isLoadingSimilar,
     isFavorite,
   );
 }

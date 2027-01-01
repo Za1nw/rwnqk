@@ -37,7 +37,9 @@ class ProductDetailsHeaderCard extends StatelessWidget {
 
   // الكمية والمجموع الإجمالي المباشر
   final int quantity;
+  final int minQuantity;
   final int? maxQuantity;
+  final String? purchaseLimitText;
   final VoidCallback? onIncrementQuantity;
   final VoidCallback? onDecrementQuantity;
   final String? totalPriceText;
@@ -76,7 +78,9 @@ class ProductDetailsHeaderCard extends StatelessWidget {
     this.hasSizeGuide = false,
     this.onSizeGuideTap,
     this.quantity = 1,
+    this.minQuantity = 1,
     this.maxQuantity,
+    this.purchaseLimitText,
     this.onIncrementQuantity,
     this.onDecrementQuantity,
     this.totalPriceText,
@@ -152,7 +156,9 @@ class ProductDetailsHeaderCard extends StatelessWidget {
               hasVariations: hasVariations,
               selectedChips: selectedChips,
               quantity: quantity,
+              minQuantity: minQuantity,
               maxQuantity: maxQuantity,
+              purchaseLimitText: purchaseLimitText,
               priceText: priceText,
               totalPriceText: totalPriceText,
               hasSizeGuide: hasSizeGuide,
@@ -220,7 +226,9 @@ class _ProductSelectionAndQuantitySection extends StatelessWidget {
   final bool hasVariations;
   final List<String> selectedChips;
   final int quantity;
+  final int minQuantity;
   final int? maxQuantity;
+  final String? purchaseLimitText;
   final String priceText;
   final String? totalPriceText;
   final bool hasSizeGuide;
@@ -239,7 +247,9 @@ class _ProductSelectionAndQuantitySection extends StatelessWidget {
     required this.hasVariations,
     required this.selectedChips,
     required this.quantity,
+    this.minQuantity = 1,
     this.maxQuantity,
+    this.purchaseLimitText,
     required this.priceText,
     this.totalPriceText,
     required this.hasSizeGuide,
@@ -354,7 +364,7 @@ class _ProductSelectionAndQuantitySection extends StatelessWidget {
 
         // Tactile Quantity Stepper & Total Price Strip
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: surfaceTint,
             borderRadius: BorderRadius.circular(16),
@@ -365,91 +375,131 @@ class _ProductSelectionAndQuantitySection extends StatelessWidget {
               width: 0.8,
             ),
           ),
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 110),
-                child: Text(
-                  'الكمية',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.foreground,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13.5,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(
-                  color: context.isDark ? context.background : Colors.white,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: context.border.withValues(alpha: 0.55),
-                    width: 0.7,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _QuantityButton(
-                      icon: Icons.remove_rounded,
-                      enabled: quantity > 1,
-                      onTap: onDecrement,
+              Row(
+                children: [
+                  Text(
+                    'الكمية',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: context.foreground,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
                     ),
-                    Container(
-                      constraints: const BoxConstraints(minWidth: 26),
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: context.isDark ? context.background : Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: context.border.withValues(alpha: 0.55),
+                        width: 0.7,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _QuantityButton(
+                          icon: Icons.remove_rounded,
+                          enabled: quantity > minQuantity,
+                          onTap: onDecrement,
+                        ),
+                        Container(
+                          constraints: const BoxConstraints(minWidth: 30),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: Text(
+                            '$quantity',
+                            style: TextStyle(
+                              color: context.foreground,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                        ),
+                        _QuantityButton(
+                          icon: Icons.add_rounded,
+                          enabled:
+                              maxQuantity == null || quantity < maxQuantity!,
+                          onTap: onIncrement,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'الإجمالي',
+                          style: TextStyle(
+                            color: context.mutedForeground,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: Text(
+                            totalPriceText ?? priceText,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: context.primary,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (purchaseLimitText != null &&
+                  purchaseLimitText!.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Divider(
+                  height: 1,
+                  thickness: 0.6,
+                  color: context.border.withValues(alpha: 0.45),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 14.5,
+                      color: (maxQuantity != null && quantity >= maxQuantity!)
+                          ? context.warning
+                          : context.primary.withValues(alpha: 0.8),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
                       child: Text(
-                        '$quantity',
+                        purchaseLimitText!,
                         style: TextStyle(
-                          color: context.foreground,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
+                          color:
+                              (maxQuantity != null && quantity >= maxQuantity!)
+                              ? context.warning
+                              : context.mutedForeground,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11.5,
+                          height: 1.3,
                         ),
                       ),
                     ),
-                    _QuantityButton(
-                      icon: Icons.add_rounded,
-                      enabled: maxQuantity == null || quantity < maxQuantity!,
-                      onTap: onIncrement,
-                    ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'الإجمالي',
-                      style: TextStyle(
-                        color: context.mutedForeground,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Text(
-                        totalPriceText ?? priceText,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: context.primary,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16.5,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              ],
             ],
           ),
         ),

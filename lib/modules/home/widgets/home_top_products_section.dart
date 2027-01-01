@@ -10,6 +10,7 @@ import 'package:rwnaqk_frontend/core/widgets/common/app_action_icon_button.dart'
 import 'package:rwnaqk_frontend/core/widgets/common/app_section_header.dart';
 import 'package:rwnaqk_frontend/core/widgets/dialogs/cart_added_dialog.dart';
 import 'package:rwnaqk_frontend/core/widgets/dialogs/guest_auth_prompt_dialog.dart';
+import 'package:rwnaqk_frontend/core/widgets/feedback/app_toast.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
 import 'package:rwnaqk_frontend/modules/checkout/widgets/product_card_image_section.dart';
 import 'package:rwnaqk_frontend/modules/home/providers/home_providers.dart';
@@ -112,9 +113,15 @@ class _RankedProductCard extends ConsumerWidget {
       onTap();
       return;
     }
-    final added = ref.read(cartProvider.notifier).addToCart(item);
+    final cartNotifier = ref.read(cartProvider.notifier);
+    final added = cartNotifier.addToCart(item);
     if (added) {
       CartAddedDialog.show(context);
+    } else {
+      final reason = cartNotifier.getAddToCartBlockedReason(item);
+      if (reason != null) {
+        AppToast.error(reason);
+      }
     }
   }
 

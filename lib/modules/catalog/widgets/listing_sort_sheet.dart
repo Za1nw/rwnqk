@@ -22,7 +22,15 @@ class ListingSortSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const options = ListingSort.values;
+    const options = <ListingSort>[
+      ListingSort.relevance,
+      ListingSort.newest,
+      ListingSort.popular,
+      ListingSort.rating,
+      ListingSort.priceLow,
+      ListingSort.priceHigh,
+      ListingSort.discountHigh,
+    ];
 
     return Container(
       decoration: BoxDecoration(

@@ -130,11 +130,13 @@ class HomeContentState {
     return filtered;
   }
 
-  /// العروض المميزة القادمة من السيرفر مباشرة دون تصفية أو معالجة محلية
-  List<HomeProductItem> get featuredOffers => flashSale;
+  /// العروض المميزة: تُعرض حصراً المنتجات التي تمتلك خصماً فعلياً نشطاً
+  /// (حماية إضافية ضد الكاش القديم أو المنتجات المعلّمة بدون خصم).
+  List<HomeProductItem> get featuredOffers =>
+      flashSale.where((p) => p.hasDiscount).toList(growable: false);
 
   bool get hasFeaturedOffers =>
-      flashSale.isNotEmpty ||
+      featuredOffers.isNotEmpty ||
       bannersFor(BannerPlacements.homeSections).isNotEmpty;
 
   /// تظهر التوصيات الشخصية فقط إذا أرسلها السيرفر فعلياً

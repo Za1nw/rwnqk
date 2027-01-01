@@ -30,6 +30,8 @@ class HomeProductItem {
   final String sku;
   final String stockText;
   final int? stockQty;
+  final int? minPurchaseQty;
+  final int? maxPurchaseQty;
   final String soldText;
 
   final List<String> images;
@@ -63,6 +65,8 @@ class HomeProductItem {
     this.sku = '',
     this.stockText = '',
     this.stockQty,
+    this.minPurchaseQty,
+    this.maxPurchaseQty,
     this.soldText = '',
     this.images = const [],
     this.hasVariation = false,
@@ -98,6 +102,23 @@ class HomeProductItem {
       if (variation.id == variationId) return variation.stockQty;
     }
     return 0;
+  }
+
+  /// الحد الأدنى الفعلي للشراء (1 افتراضياً عند عدم تحديد قيمة صالحة).
+  int get effectiveMinPurchaseQty =>
+      (minPurchaseQty != null && minPurchaseQty! > 0) ? minPurchaseQty! : 1;
+
+  /// الحد الأعلى الفعلي للشراء (null يعني مفتوح بدون سقف شراء).
+  int? get effectiveMaxPurchaseQty =>
+      (maxPurchaseQty != null && maxPurchaseQty! > 0) ? maxPurchaseQty : null;
+
+  /// أقصى كمية قابلة للشراء بمراعاة كلٍّ من المخزون المتاح وسقف الشراء الأعلى.
+  int? maxPurchasableForVariation(int? variationId) {
+    final stock = stockForVariation(variationId);
+    final limit = effectiveMaxPurchaseQty;
+    if (stock == null) return limit;
+    if (limit == null) return stock;
+    return stock < limit ? stock : limit;
   }
 
   bool get isInStock => !isOutOfStock;
@@ -145,6 +166,8 @@ class HomeProductItem {
     String? sku,
     String? stockText,
     int? stockQty,
+    int? minPurchaseQty,
+    int? maxPurchaseQty,
     String? soldText,
     List<String>? images,
     bool? hasVariation,
@@ -174,6 +197,8 @@ class HomeProductItem {
       sku: sku ?? this.sku,
       stockText: stockText ?? this.stockText,
       stockQty: stockQty ?? this.stockQty,
+      minPurchaseQty: minPurchaseQty ?? this.minPurchaseQty,
+      maxPurchaseQty: maxPurchaseQty ?? this.maxPurchaseQty,
       soldText: soldText ?? this.soldText,
       images: images ?? this.images,
       hasVariation: hasVariation ?? this.hasVariation,
@@ -209,6 +234,10 @@ class HomeProductItem {
       'stockText': stockText,
       'stockQty': stockQty,
       'stock_qty': stockQty,
+      'minPurchaseQty': minPurchaseQty,
+      'min_purchase_qty': minPurchaseQty,
+      'maxPurchaseQty': maxPurchaseQty,
+      'max_purchase_qty': maxPurchaseQty,
       'soldText': soldText,
       'images': images,
       'hasVariation': hasVariation,
@@ -452,6 +481,18 @@ class HomeProductItem {
         final raw = json['stock_qty'] ?? json['stockQty'];
         if (raw == null) return null;
         return raw is num ? raw.toInt() : int.tryParse(raw.toString());
+      }(),
+      minPurchaseQty: () {
+        final raw = json['min_purchase_qty'] ?? json['minPurchaseQty'];
+        if (raw == null) return null;
+        final parsed = raw is num ? raw.toInt() : int.tryParse(raw.toString());
+        return (parsed != null && parsed > 0) ? parsed : null;
+      }(),
+      maxPurchaseQty: () {
+        final raw = json['max_purchase_qty'] ?? json['maxPurchaseQty'];
+        if (raw == null) return null;
+        final parsed = raw is num ? raw.toInt() : int.tryParse(raw.toString());
+        return (parsed != null && parsed > 0) ? parsed : null;
       }(),
       soldText: (json['soldText'] ?? '').toString(),
       images: rawImagesList,

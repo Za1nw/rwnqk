@@ -12,6 +12,7 @@ class AppToggles extends ConsumerWidget {
   final bool showLanguage;
   final bool showTheme;
   final bool enableShadow;
+  final double buttonSize;
 
   const AppToggles({
     super.key,
@@ -19,6 +20,7 @@ class AppToggles extends ConsumerWidget {
     this.showLanguage = true,
     this.showTheme = true,
     this.enableShadow = true,
+    this.buttonSize = 38,
   });
 
   @override
@@ -68,6 +70,7 @@ class AppToggles extends ConsumerWidget {
               _ToggleButton(
                 icon: Icons.language_rounded,
                 enableShadow: enableShadow,
+                buttonSize: buttonSize,
                 onTap: () {
                   final next = locale.languageCode == 'ar'
                       ? const Locale('en', 'US')
@@ -86,6 +89,7 @@ class AppToggles extends ConsumerWidget {
                     ? Icons.dark_mode_rounded
                     : Icons.light_mode_rounded,
                 enableShadow: enableShadow,
+                buttonSize: buttonSize,
                 onTap: () {
                   ref
                       .read(appThemeModeProvider.notifier)
@@ -105,11 +109,13 @@ class _ToggleButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
   final bool enableShadow;
+  final double buttonSize;
 
   const _ToggleButton({
     required this.icon,
     required this.onTap,
     required this.enableShadow,
+    required this.buttonSize,
   });
 
   @override
@@ -120,8 +126,8 @@ class _ToggleButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Container(
-        width: 38,
-        height: 38,
+        width: buttonSize,
+        height: buttonSize,
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF190C18) : const Color(0xFFFAF7F9),
           borderRadius: BorderRadius.circular(20),

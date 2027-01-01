@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,11 @@ import 'package:rwnaqk_frontend/modules/catalog/controllers/product_details_serv
 import 'package:rwnaqk_frontend/modules/catalog/controllers/products_listing_service.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/filter_facets_model.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/product_attribute_group.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_event_batch_queue.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_products_repository.dart';
+import 'package:rwnaqk_frontend/modules/catalog/data/discovery_session_state.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/product_review.dart';
+import 'package:rwnaqk_frontend/modules/catalog/providers/discovery_providers.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/models/products_models.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/repositories/products_repository.dart';
 import 'package:rwnaqk_frontend/modules/catalog/models/product_details_state.dart';
@@ -99,19 +104,128 @@ final productsListingFamily = NotifierProvider.autoDispose
 /// متحكم حالة قائمة المنتجات المعتمد على Riverpod 3
 class ProductsListingNotifier extends Notifier<ProductsListingState> {
   IProductsRepository get _repo => ref.read(productsRepositoryProvider);
+  IDiscoveryProductsRepository get _discoveryRepo =>
+      ref.read(discoveryProductsRepositoryProvider);
   ProductsListingService get _service =>
       ref.read(productsListingServiceProvider);
 
   int _requestSeq = 0;
   CancelToken? _activeCancelToken;
+  CancelToken? _loadMoreCancelToken;
+  bool _hasExplicitSort = false;
+  bool _usingDiscovery = false;
+  DiscoverySessionState _discoverySession = const DiscoverySessionState();
+
+  /// Active impression dedup scope key (session-scoped in discovery mode).
+  String get impressionScopeKey =>
+      _usingDiscovery && _discoverySession.sessionId != null
+      ? 'disc:${_discoverySession.sessionId}'
+      : 'list:${state.source}:${state.categoryId ?? 'all'}';
+
+  /// Whether the current listing request is backed by Discovery API.
+  bool get isUsingDiscovery => _usingDiscovery;
+
+  /// Active discovery session ID (null in legacy pagination mode).
+  String? get discoverySessionId => _discoverySession.sessionId;
 
   @override
   ProductsListingState build() {
     ref.onDispose(() {
       _activeCancelToken?.cancel('ProductsListingNotifier disposed');
       _activeCancelToken = null;
+      _loadMoreCancelToken?.cancel('ProductsListingNotifier disposed');
+      _loadMoreCancelToken = null;
     });
+
+    // Reset discovery session & reload if authenticated customer changes.
+    ref.listen(authSessionProvider, (previous, next) {
+      if (previous?.customerId != next.customerId) {
+        ref.read(serverDiscoveryAccessProvider.notifier).reset();
+        if (_usingDiscovery || ref.read(discoveryEnabledProvider)) {
+          _resetDiscoverySession();
+          ref.read(discoverySessionProvider.notifier).reset();
+          if (state.items.isNotEmpty || state.isLoading) {
+            unawaited(refreshList(showSkeleton: true));
+          }
+        }
+      }
+    });
+
+    // Reset discovery state cleanly whenever Remote Config toggles off/on.
+    ref.listen<bool>(discoveryEnabledProvider, (prev, next) {
+      if (prev != next) {
+        ref.read(serverDiscoveryAccessProvider.notifier).reset();
+        _resetDiscoverySession();
+        ref.read(discoverySessionProvider.notifier).reset();
+        if (state.items.isNotEmpty || state.isLoading) {
+          unawaited(refreshList(showSkeleton: true));
+        }
+      }
+    });
+
+    // Reset discovery session & reload immediately when personalization opt-out toggles.
+    ref.listen<DiscoveryPrivacyState>(discoveryPrivacyProvider, (prev, next) {
+      if (prev?.isOptedOut != next.isOptedOut &&
+          (_usingDiscovery || ref.read(discoveryEnabledProvider))) {
+        _resetDiscoverySession();
+        ref.read(discoverySessionProvider.notifier).reset();
+        if (state.items.isNotEmpty || state.isLoading) {
+          unawaited(refreshList(showSkeleton: true));
+        }
+      }
+    });
+
     return ProductsListingState.initial();
+  }
+
+  void _resetDiscoverySession() {
+    _usingDiscovery = false;
+    _discoverySession = _discoverySession.beginFreshSession();
+  }
+
+  bool _shouldUseDiscovery() {
+    if (!ref.read(serverDiscoveryAccessProvider)) return false;
+    if (!ref.read(discoveryEnabledProvider)) return false;
+    if (ref.read(discoveryPrivacyProvider).isOptedOut) return false;
+    if (_hasExplicitSort) return false;
+    if (state.searchQuery != null && state.searchQuery!.trim().isNotEmpty) {
+      return false;
+    }
+    if (state.isFlashSale == true) return false;
+    if (state.source == 'most_popular' ||
+        state.source == 'top_products' ||
+        state.source == 'flash_sale' ||
+        state.source == 'new_items' ||
+        state.source == 'search') {
+      return false;
+    }
+    if (state.selectedLeafCategoryIds.length > 1) return false;
+    final filter = state.filterResult;
+    if (filter != null) {
+      if (filter.selectedBrandIds.length > 1) return false;
+      if (filter.selectedAttributes.isNotEmpty) return false;
+      if (filter.discountOnly == true) return false;
+      if (filter.priceRange.start > 0 || filter.priceRange.end > 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Record a viewport-verified product impression (deduped per session).
+  void recordImpression(HomeProductItem item) {
+    final pid = int.tryParse(item.productId);
+    if (pid == null || pid <= 0) return;
+
+    final queue = ref.read(discoveryEventQueueProvider);
+    final flusher = ref.read(discoveryEventFlusherProvider);
+    if (queue.enqueue(
+      productId: pid,
+      type: DiscoveryClientEventType.impression,
+      dedupSessionKey: impressionScopeKey,
+    )) {
+      flusher.onEventEnqueued();
+    }
   }
 
   /// تهيئة القائمة من المعاملات القادمة من المسار أو الشاشات السابقة
@@ -162,12 +276,27 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         (isFlash ? true : null) != state.isFlashSale ||
         resolvedSource != state.source ||
         bannerId != state.bannerId;
+    final discoveryAllowedForSource =
+        ref.read(discoveryEnabledProvider) &&
+        !ref.read(discoveryPrivacyProvider).isOptedOut &&
+        (search == null || search.trim().isEmpty) &&
+        !isFlash &&
+        resolvedSource != 'most_popular' &&
+        resolvedSource != 'top_products' &&
+        resolvedSource != 'flash_sale' &&
+        resolvedSource != 'new_items' &&
+        resolvedSource != 'search';
     final defaultSort = switch (resolvedSource) {
       'most_popular' => ListingSort.popular,
       'top_products' => ListingSort.rating,
       'flash_sale' => ListingSort.discountHigh,
-      _ => ListingSort.newest,
+      _ =>
+        discoveryAllowedForSource ? ListingSort.relevance : ListingSort.newest,
     };
+    if (isNewContext) {
+      _hasExplicitSort = false;
+      _resetDiscoverySession();
+    }
     state = state.copyWith(
       title: resolvedTitle,
       source: resolvedSource,
@@ -191,8 +320,9 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
           ? () => (initialList.isNotEmpty ? initialList.length : null)
           : null,
       categoryPath: isNewContext ? const [] : state.categoryPath,
-      selectedLeafCategoryIds:
-          isNewContext ? const <int>{} : state.selectedLeafCategoryIds,
+      selectedLeafCategoryIds: isNewContext
+          ? const <int>{}
+          : state.selectedLeafCategoryIds,
       initialCategoryId: () => catId,
       initialTitle: resolvedTitle,
       initialSource: resolvedSource,
@@ -207,7 +337,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       case 'new_items':
         return 'وصل حديثاً';
       case 'most_popular':
-        return 'الأكثر طلباً';
+        return 'الأكثر شعبية';
       case 'top_products':
         return 'أفضل المنتجات';
       case 'just_for_you':
@@ -230,13 +360,16 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     bool forceRefresh = false,
     bool showSkeleton = false,
   }) async {
+    if (!ref.mounted) return;
     _activeCancelToken?.cancel('Superseded by newer listing request');
+    _loadMoreCancelToken?.cancel('Superseded by newer listing request');
     final token = CancelToken();
     _activeCancelToken = token;
     final seq = ++_requestSeq;
 
     state = state.copyWith(
       isLoading: state.items.isEmpty || forceRefresh || showSkeleton,
+      isLoadingMore: false,
       errorMessage: () => null,
       page: 1,
       hasMore: true,
@@ -257,6 +390,126 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       );
       final inStock = state.filterResult?.inStockOnly == true ? true : null;
       final minDiscount = state.filterResult?.discountOnly == true ? 1.0 : null;
+
+      // Opt-in Hybrid Product Discovery path (never mixed with legacy offset pages).
+      if (_shouldUseDiscovery()) {
+        final nextSession = _discoverySession.beginFreshSession();
+        _discoverySession = nextSession;
+        final discSeq = nextSession.requestSeq;
+        ref.read(discoverySessionProvider.notifier).reset();
+
+        if (forceRefresh) {
+          // Non-blocking best-effort nudge so pending strong signals begin uploading in parallel.
+          // Listing refresh NEVER waits for Queue processing.
+          unawaited(ref.read(discoveryEventFlusherProvider).flushNow());
+        }
+
+        final discResult = await _discoveryRepo.discover(
+          limit: 10,
+          categoryId: categoryId,
+          brandId: brandIds != null && brandIds.isNotEmpty
+              ? brandIds.first
+              : null,
+          inStock: inStock,
+          refresh: forceRefresh,
+          cancelToken: token,
+        );
+
+        if (!ref.mounted || seq != _requestSeq) return;
+
+        if (discResult.isLegacyFallback) {
+          // Backend served legacy products inline in ONE 200 OK response:
+          // disable discovery & telemetry app-wide for this actor and render immediately
+          // (zero wasted second HTTP request, zero events sent).
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
+          _resetDiscoverySession();
+          ref.read(discoverySessionProvider.notifier).reset();
+
+          if (kDebugMode) {
+            debugPrint(
+              '[Discovery] Inline legacy fallback items=${discResult.items.length} hasMore=${discResult.hasMore}',
+            );
+          }
+
+          state = state.copyWith(
+            initialItems: const [],
+            items: discResult.items,
+            totalCount: () => discResult.totalCount ?? discResult.items.length,
+            isLoading: false,
+            hasMore: discResult.hasMore,
+            page: discResult.currentPage ?? 1,
+          );
+          return;
+        }
+
+        if (discResult.isOk &&
+            discResult.discoverySessionId != null &&
+            discResult.discoverySessionId!.isNotEmpty) {
+          _usingDiscovery = true;
+          _discoverySession = _discoverySession.applyFirstPage(
+            responseSeq: discSeq,
+            newSessionId: discResult.discoverySessionId!,
+            pageProductIds: discResult.items
+                .map((e) => int.tryParse(e.productId) ?? 0)
+                .where((id) => id > 0)
+                .toList(),
+            newNextCursor: discResult.nextCursor,
+            newHasMore: discResult.hasMore,
+          );
+          ref
+              .read(discoverySessionProvider.notifier)
+              .applyFirstPage(
+                responseSeq: ref.read(discoverySessionProvider).requestSeq,
+                sessionId: discResult.discoverySessionId!,
+                productIds: _discoverySession.productIds,
+                nextCursor: discResult.nextCursor,
+                hasMore: discResult.hasMore,
+              );
+
+          final seen = <String>{};
+          final deduped = <HomeProductItem>[];
+          for (final item in discResult.items) {
+            if (seen.add(item.productId)) {
+              deduped.add(item);
+            }
+          }
+
+          if (kDebugMode) {
+            debugPrint(
+              '[Discovery] OK session=${discResult.discoverySessionId} items=${deduped.length} hasMore=${discResult.hasMore} reused=${discResult.sessionReused} refresh=$forceRefresh rateLimited=${discResult.refreshRateLimited}',
+            );
+          }
+
+          state = state.copyWith(
+            initialItems: const [],
+            items: deduped,
+            totalCount: () => deduped.length,
+            isLoading: false,
+            hasMore: discResult.hasMore,
+            page: 1,
+          );
+          return;
+        }
+
+        // Server disabled (503) or unavailable (e.g., outside Canary cohort) ->
+        // remember server refusal until account/config changes to prevent retry loops.
+        if (kDebugMode) {
+          debugPrint(
+            '[Discovery] Fallback to legacy API status=${discResult.status}',
+          );
+        }
+        if (discResult.status == DiscoveryPageStatus.disabled) {
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
+        }
+        _resetDiscoverySession();
+      } else {
+        if (kDebugMode) {
+          debugPrint(
+            '[Discovery] Bypassed source=${state.source} sort=${state.sort.name} explicitSort=$_hasExplicitSort enabled=${ref.read(discoveryEnabledProvider)} serverAllowed=${ref.read(serverDiscoveryAccessProvider)}',
+          );
+        }
+        _resetDiscoverySession();
+      }
 
       final envelope = await _repo.getProductsWithFacets(
         page: 1,
@@ -309,13 +562,119 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
   /// تحميل المزيد من العناصر عند التمرير لنهاية القائمة مع منع التكرار
   Future<void> loadMore() async {
+    if (!ref.mounted) return;
     if (state.isLoadingMore || !state.hasMore || state.isLoading) return;
     if (state.initialItems.isNotEmpty) return;
 
+    final seq = _requestSeq;
+    final token = CancelToken();
+    _loadMoreCancelToken = token;
     state = state.copyWith(isLoadingMore: true);
 
     try {
-      final seq = _requestSeq;
+      // Opt-in Discovery Cursor Pagination path.
+      if (_usingDiscovery) {
+        final loadingSession = _discoverySession.beginLoadMore();
+        if (loadingSession == null) {
+          state = state.copyWith(isLoadingMore: false, hasMore: false);
+          return;
+        }
+        _discoverySession = loadingSession;
+        final discSeq = loadingSession.requestSeq;
+        final sessionId = loadingSession.sessionId!;
+        final cursor = loadingSession.nextCursor!;
+        final categoryId = state.categoryId;
+        final brandIds = state.filterResult?.selectedBrandIds.isNotEmpty == true
+            ? state.filterResult!.selectedBrandIds.toList()
+            : (state.brandId != null ? [state.brandId!] : null);
+        final inStock = state.filterResult?.inStockOnly == true ? true : null;
+
+        final discResult = await _discoveryRepo.discover(
+          limit: 10,
+          categoryId: categoryId,
+          brandId: brandIds != null && brandIds.isNotEmpty
+              ? brandIds.first
+              : null,
+          inStock: inStock,
+          discoverySessionId: sessionId,
+          cursor: cursor,
+          cancelToken: token,
+        );
+
+        if (!ref.mounted || seq != _requestSeq) return;
+
+        if (discResult.status == DiscoveryPageStatus.sessionExpired ||
+            discResult.status == DiscoveryPageStatus.sessionNotFound) {
+          // Cleanly reset without mixing lists from mismatched sessions.
+          _discoverySession = _discoverySession.handleSessionExpired();
+          state = state.copyWith(isLoadingMore: false);
+          unawaited(refreshList(showSkeleton: true));
+          return;
+        }
+
+        if (discResult.status == DiscoveryPageStatus.disabled) {
+          // Server disabled mid-scroll -> remember refusal app-wide, cleanly reset & fall back.
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
+          _resetDiscoverySession();
+          state = state.copyWith(isLoadingMore: false);
+          unawaited(refreshList(showSkeleton: true));
+          return;
+        }
+
+        if (!discResult.isOk) {
+          _discoverySession = DiscoverySessionState(
+            sessionId: _discoverySession.sessionId,
+            nextCursor: _discoverySession.nextCursor,
+            hasMore: _discoverySession.hasMore,
+            isLoadingMore: false,
+            requestSeq: _discoverySession.requestSeq,
+            productIds: _discoverySession.productIds,
+          );
+          state = state.copyWith(isLoadingMore: false);
+          return;
+        }
+
+        _discoverySession = _discoverySession.appendCursorPage(
+          responseSeq: discSeq,
+          responseSessionId: discResult.discoverySessionId ?? sessionId,
+          pageProductIds: discResult.items
+              .map((e) => int.tryParse(e.productId) ?? 0)
+              .where((id) => id > 0)
+              .toList(),
+          newNextCursor: discResult.nextCursor,
+          newHasMore: discResult.hasMore,
+        );
+        ref
+            .read(discoverySessionProvider.notifier)
+            .appendPage(
+              responseSeq: ref.read(discoverySessionProvider).requestSeq,
+              sessionId: discResult.discoverySessionId ?? sessionId,
+              productIds: discResult.items
+                  .map((e) => int.tryParse(e.productId) ?? 0)
+                  .where((id) => id > 0)
+                  .toList(),
+              nextCursor: discResult.nextCursor,
+              hasMore: discResult.hasMore,
+            );
+
+        final existingIds = state.items.map((e) => e.productId).toSet();
+        final merged = List<HomeProductItem>.from(state.items);
+        for (final item in discResult.items) {
+          if (existingIds.add(item.productId)) {
+            merged.add(item);
+          }
+        }
+
+        state = state.copyWith(
+          items: merged,
+          totalCount: () => merged.length,
+          isLoadingMore: false,
+          hasMore: discResult.hasMore,
+          page: state.page + 1,
+        );
+        return;
+      }
+
       final nextPage = state.page + 1;
       final double? minPrice = state.filterResult?.priceRange.start;
       final double? maxPrice = state.filterResult?.priceRange.end;
@@ -347,6 +706,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         search: state.searchQuery,
         isFlashSale: state.isFlashSale,
         skipFacets: true,
+        cancelToken: token,
       );
 
       if (!ref.mounted || seq != _requestSeq) return;
@@ -363,8 +723,25 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
               envelope.pagination.currentPage < envelope.pagination.lastPage,
         );
       }
-    } catch (_) {
+    } catch (e) {
+      // Obsolete requests must not touch disposed or newer listing state.
+      if (!ref.mounted || seq != _requestSeq) return;
+      if (_usingDiscovery) {
+        _discoverySession = DiscoverySessionState(
+          sessionId: _discoverySession.sessionId,
+          nextCursor: _discoverySession.nextCursor,
+          hasMore: _discoverySession.hasMore,
+          requestSeq: _discoverySession.requestSeq,
+          productIds: _discoverySession.productIds,
+        );
+      }
       state = state.copyWith(isLoadingMore: false);
+      if (e is DioException && e.type == DioExceptionType.cancel) return;
+      AppToast.error(Tk.commonSomethingWentWrong.tr);
+    } finally {
+      if (identical(_loadMoreCancelToken, token)) {
+        _loadMoreCancelToken = null;
+      }
     }
   }
 
@@ -403,7 +780,9 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         categoryPath: nextPath,
         selectedLeafCategoryIds: const <int>{},
         categoryId: () => category.id.toString(),
-        source: state.initialSource == 'all' ? 'all' : 'category_${category.id}',
+        source: state.initialSource == 'all'
+            ? 'all'
+            : 'category_${category.id}',
         title: category.name,
         filterResult: () => null,
         activeFilterCount: 0,
@@ -433,7 +812,9 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         : null;
     final String nextCategoryId = nextSelected.length == 1
         ? nextSelected.first.toString()
-        : (fallbackParent?.id.toString() ?? state.initialCategoryId ?? nextSelected.first.toString());
+        : (fallbackParent?.id.toString() ??
+              state.initialCategoryId ??
+              nextSelected.first.toString());
     final String baseMultiTitle = fallbackParent?.name ?? state.initialTitle;
     final String nextTitle = nextSelected.length == 1
         ? category.name
@@ -536,10 +917,18 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
   /// تغيير ترتيب العناصر
   void setSort(ListingSort sort) {
-    if (state.sort == sort) return;
+    final wantsDiscovery =
+        sort == ListingSort.relevance &&
+        ref.read(discoveryEnabledProvider) &&
+        !ref.read(discoveryPrivacyProvider).isOptedOut &&
+        ref.read(serverDiscoveryAccessProvider);
+    final nextExplicit = !wantsDiscovery;
+    if (state.sort == sort && _hasExplicitSort == nextExplicit) return;
+    _hasExplicitSort = nextExplicit;
+    _resetDiscoverySession();
     state = state.copyWith(sort: sort);
     _applySortAndFilter();
-    if (state.initialItems.isEmpty) {
+    if (state.initialItems.isEmpty || wantsDiscovery) {
       refreshList(showSkeleton: true);
     }
   }
@@ -567,10 +956,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
   /// إعادة تعيين فلاتر الورقة مع الإبقاء على الفئة النشطة في الشريط العلوي
   void clearFilters() {
-    state = state.copyWith(
-      filterResult: () => null,
-      activeFilterCount: 0,
-    );
+    state = state.copyWith(filterResult: () => null, activeFilterCount: 0);
     _applySortAndFilter();
     if (state.initialItems.isEmpty) {
       refreshList(showSkeleton: true);
@@ -671,12 +1057,29 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       final isFav = ref.read(wishlistProvider).isInWishlist(product.productId);
       state = state.copyWith(isFavorite: isFav);
 
+      // Record best-effort product_viewed interaction (no-op while flag is disabled).
+      // Lifecycle-aware product_engaged_view (8s active foreground only) is owned
+      // by ProductDetailsScreen using WidgetsBindingObserver + route visibility.
+      final parsedPid = int.tryParse(product.productId);
+      if (parsedPid != null && parsedPid > 0) {
+        final queue = ref.read(discoveryEventQueueProvider);
+        final flusher = ref.read(discoveryEventFlusherProvider);
+        if (queue.enqueue(
+          productId: parsedPid,
+          type: DiscoveryClientEventType.viewed,
+          dedupSessionKey: 'details_${product.productId}',
+        )) {
+          flusher.onEventEnqueued();
+        }
+      }
+
       // Render product details immediately without blocking on reviews & similar products.
       _initFromProduct(
         item: product,
         reviews: reviews,
         mostPopular: mostPopular,
         recommended: fallbackSimilar,
+        isLoadingSimilar: fallbackSimilar.isEmpty,
         incomingColor: state.selectedColorId.isNotEmpty
             ? state.selectedColorId
             : (map['selectedColorId'] ?? map['selectedColor']),
@@ -701,6 +1104,7 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       state = state.copyWith(
         reviews: fetchedReviews,
         recommended: similar,
+        isLoadingSimilar: false,
       );
     } catch (_) {
       if (initialItem != null) {
@@ -758,6 +1162,7 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
     required List<ProductReview> reviews,
     required List<HomeProductItem> mostPopular,
     required List<HomeProductItem> recommended,
+    bool isLoadingSimilar = false,
     dynamic incomingColor,
     dynamic incomingSize,
     dynamic rawGroups,
@@ -837,6 +1242,30 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
     }
 
     final isFav = ref.read(wishlistProvider).isInWishlist(item.id);
+    final minQty = item.effectiveMinPurchaseQty;
+    final initialVariation = item.hasVariation
+        ? item.findMatchingVariation(
+            colorId: defaultColor,
+            size: defaultSize,
+            attributes: attrs,
+            requireExactMatch: groups.isNotEmpty,
+          )
+        : null;
+    final stockLimit = item.hasVariation
+        ? (item.variations.isNotEmpty
+            ? initialVariation?.stockQty
+            : item.stockQty)
+        : item.stockQty;
+    final purchaseMax = item.effectiveMaxPurchaseQty;
+    final maxAllowed = stockLimit == null
+        ? purchaseMax
+        : (purchaseMax == null
+            ? stockLimit
+            : (stockLimit < purchaseMax ? stockLimit : purchaseMax));
+    var resolvedQty = state.quantity > minQty ? state.quantity : minQty;
+    if (maxAllowed != null && maxAllowed > 0 && resolvedQty > maxAllowed) {
+      resolvedQty = maxAllowed;
+    }
 
     state = state.copyWith(
       product: () => item,
@@ -848,8 +1277,9 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       reviews: reviews,
       mostPopular: mostPopular,
       recommended: recommended,
+      isLoadingSimilar: isLoadingSimilar,
       isFavorite: isFav,
-      quantity: state.quantity > 0 ? state.quantity : 1,
+      quantity: resolvedQty,
     );
   }
 
@@ -936,11 +1366,18 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       }
     }
 
-    state = state.copyWith(
+    final nextState = state.copyWith(
       selectedAttributes: nextAttrs,
       selectedColorId: nextColor,
       selectedSize: nextSize,
     );
+    final nextMin = nextState.minPurchaseQuantity;
+    final nextMax = nextState.maxAllowedQuantity;
+    var adjustedQty = nextState.quantity < nextMin ? nextMin : nextState.quantity;
+    if (nextMax != null && nextMax > 0 && adjustedQty > nextMax) {
+      adjustedQty = nextMax;
+    }
+    state = nextState.copyWith(quantity: adjustedQty);
   }
 
   void selectThumb(int index) {
@@ -957,13 +1394,14 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
   }
 
   void incrementQuantity() {
-    final maximum = state.availableQuantity;
+    final maximum = state.maxAllowedQuantity;
     if (maximum != null && state.quantity >= maximum) return;
     state = state.copyWith(quantity: state.quantity + 1);
   }
 
   void decrementQuantity() {
-    if (state.quantity > 1) {
+    final minimum = state.minPurchaseQuantity;
+    if (state.quantity > minimum) {
       state = state.copyWith(quantity: state.quantity - 1);
     }
   }
@@ -998,9 +1436,17 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       return false;
     }
 
+    final minQty = state.minPurchaseQuantity;
     final stockLimit = state.availableQuantity;
-    if (stockLimit != null && state.quantity > stockLimit) {
-      state = state.copyWith(quantity: stockLimit);
+    if (stockLimit != null && stockLimit < minQty) {
+      AppToast.error('المخزون المتاح أقل من الحد الأدنى للشراء ($minQty)');
+      return false;
+    }
+    final maxAllowed = state.maxAllowedQuantity;
+    if (state.quantity < minQty) {
+      state = state.copyWith(quantity: minQty);
+    } else if (maxAllowed != null && state.quantity > maxAllowed) {
+      state = state.copyWith(quantity: maxAllowed);
     }
 
     final session = ref.read(authSessionProvider);
@@ -1044,6 +1490,15 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
           );
 
       if (!added) {
+        final reason = ref
+            .read(cartProvider.notifier)
+            .getAddToCartBlockedReason(
+              effectiveItem,
+              productVariationId: state.selectedVariation?.id,
+            );
+        if (reason != null) {
+          AppToast.error(reason);
+        }
         return false;
       }
 
@@ -1068,9 +1523,17 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       return;
     }
 
+    final minQty = state.minPurchaseQuantity;
     final stockLimit = state.availableQuantity;
-    if (stockLimit != null && state.quantity > stockLimit) {
-      state = state.copyWith(quantity: stockLimit);
+    if (stockLimit != null && stockLimit < minQty) {
+      AppToast.error('المخزون المتاح أقل من الحد الأدنى للشراء ($minQty)');
+      return;
+    }
+    final maxAllowed = state.maxAllowedQuantity;
+    if (state.quantity < minQty) {
+      state = state.copyWith(quantity: minQty);
+    } else if (maxAllowed != null && state.quantity > maxAllowed) {
+      state = state.copyWith(quantity: maxAllowed);
     }
 
     final session = ref.read(authSessionProvider);
@@ -1113,6 +1576,16 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
 
     if (added) {
       AppNav.toNamed(AppRoutes.payment);
+    } else {
+      final reason = ref
+          .read(cartProvider.notifier)
+          .getAddToCartBlockedReason(
+            effectiveItem,
+            productVariationId: state.selectedVariation?.id,
+          );
+      if (reason != null) {
+        AppToast.error(reason);
+      }
     }
   }
 
@@ -1125,7 +1598,9 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
     final rawShareCode = current.shareCode?.trim() ?? '';
     final productUrl = rawShareUrl.isNotEmpty
         ? rawShareUrl
-        : (rawShareCode.isNotEmpty ? '${AppEnv.webBaseUrl}/p/$rawShareCode' : '');
+        : (rawShareCode.isNotEmpty
+              ? '${AppEnv.webBaseUrl}/p/$rawShareCode'
+              : '');
 
     final shareText = productUrl.isNotEmpty
         ? '${state.title}\n$productUrl'
@@ -1164,7 +1639,7 @@ class FlashSaleState {
     this.hh = 0,
     this.mm = 0,
     this.ss = 0,
-    this.sort = ListingSort.discountHigh,
+    this.sort = ListingSort.relevance,
     this.errorMessage,
     this.facets,
     this.filterResult,
@@ -1213,10 +1688,10 @@ class FlashSaleNotifier extends Notifier<FlashSaleState> {
 
   @override
   FlashSaleState build() {
-    // استخدام عناصر الفلاش سيل المتوفرة في الصفحة الرئيسية
+    // استخدام عناصر العروض المتوفرة في الصفحة الرئيسية (خصم فعلي نشط فقط)
     final homeFlashSale = ref.read(homeContentProvider).flashSale;
     final validHomeDiscounts = homeFlashSale
-        .where((p) => p.isFlashSale || p.hasDiscount)
+        .where((p) => p.hasDiscount)
         .toList();
     if (validHomeDiscounts.isNotEmpty) {
       _allDiscounted = validHomeDiscounts;
@@ -1259,6 +1734,53 @@ class FlashSaleNotifier extends Notifier<FlashSaleState> {
         minDiscount = null;
       }
 
+      final hasAdvancedFacets =
+          (brandIds != null && brandIds.isNotEmpty) ||
+          (attributes != null && attributes.isNotEmpty) ||
+          minPrice != null ||
+          maxPrice != null ||
+          inStock == true;
+
+      // عند اختيار «مقترحة لك» وتفعيل محرك الاكتشاف، رتّب العروض حسب اهتمام العميل أولاً
+      final discoveryEnabled =
+          ref.read(discoveryEnabledProvider) &&
+          ref.read(serverDiscoveryAccessProvider);
+      if (state.sort == ListingSort.relevance &&
+          discoveryEnabled &&
+          !hasAdvancedFacets) {
+        final discResult = await ref
+            .read(discoveryProductsRepositoryProvider)
+            .discover(
+              limit: 50,
+              categoryId: categoryId,
+              hasDiscount: true,
+              minDiscount: minDiscount,
+              refresh: forceRefresh,
+            );
+
+        if (discResult.isLegacyFallback) {
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
+        } else if (discResult.status == DiscoveryPageStatus.disabled) {
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
+        }
+
+        if (discResult.isOk && discResult.items.isNotEmpty) {
+          _allDiscounted = discResult.items
+              .where((p) => p.hasDiscount)
+              .toList();
+          final filtered = _service.filterByDiscount(
+            _allDiscounted,
+            state.selectedDiscount,
+          );
+          state = state.copyWith(
+            products: filtered,
+            isLoading: false,
+            errorMessage: () => null,
+          );
+          return;
+        }
+      }
+
       final envelope = await _repo.getProductsWithFacets(
         page: 1,
         limit: 50,
@@ -1276,10 +1798,8 @@ class FlashSaleNotifier extends Notifier<FlashSaleState> {
         skipFacets: false,
       );
 
-      // حصر المنتجات في تلك المحددة كـ Flash Sale أو التي تملك خصماً فعلياً
-      _allDiscounted = envelope.items
-          .where((p) => p.isFlashSale || p.hasDiscount)
-          .toList();
+      // حصر المنتجات حصراً على المنتجات التي تملك خصماً فعلياً نشطاً
+      _allDiscounted = envelope.items.where((p) => p.hasDiscount).toList();
       final filtered = _service.filterByDiscount(
         _allDiscounted,
         state.selectedDiscount,
