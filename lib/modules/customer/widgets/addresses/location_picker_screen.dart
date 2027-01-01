@@ -7,6 +7,7 @@ import 'package:rwnaqk_frontend/core/constants/app_colors.dart';
 import 'package:rwnaqk_frontend/core/services/firebase/firebase_remote_config_service.dart';
 import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/widgets/feedback/app_toast.dart';
+import 'package:rwnaqk_frontend/modules/customer/widgets/addresses/location_settings_sheet.dart';
 
 /// نتيجة اختيار الموقع من الخريطة
 class LocationPickerResult {
@@ -56,7 +57,7 @@ class LocationPickerScreen extends StatefulWidget {
 }
 
 class _LocationPickerScreenState extends State<LocationPickerScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   // المركز الافتراضي: صنعاء (15.369445, 44.191006)
   static const LatLng _sanaaCenter = LatLng(15.369445, 44.191006);
   static const double _defaultZoom = 15.0;
@@ -86,6 +87,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
   late LatLng _targetPosition;
   bool _isCameraMoving = false;
   bool _isLocating = false;
+  bool _retryLocationOnResume = false;
   MapType _currentMapType = MapType.normal;
   Timer? _idleDebounceTimer;
 
@@ -95,6 +97,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final initLat = widget.initialLat ?? _sanaaCenter.latitude;
     final initLng = widget.initialLng ?? _sanaaCenter.longitude;
     _targetPosition = LatLng(initLat, initLng);
@@ -110,6 +113,7 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _idleDebounceTimer?.cancel();
     _pinAnimController.dispose();
     _mapController?.dispose();
@@ -157,17 +161,40 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
     );
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _retryLocationOnResume) {
+      _retryLocationOnResume = false;
+      unawaited(_retryLocationIfEnabled());
+    }
+  }
+
+  Future<void> _retryLocationIfEnabled() async {
+    if (!mounted || _isLocating) return;
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled || !mounted) return;
+    final permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.deniedForever || !mounted) return;
+    await _getCurrentLocation();
+  }
+
   Future<void> _getCurrentLocation() async {
+    if (_isLocating) return;
     setState(() => _isLocating = true);
 
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        AppToast.warning(
-          'يرجى تفعيل خدمة تحديد الموقع (GPS) في هاتفك',
-          title: 'خدمة الموقع معطلة',
+        if (mounted) setState(() => _isLocating = false);
+        if (!mounted) return;
+        final openSettings = await showLocationSettingsSheet(
+          context,
+          issue: LocationIssueType.serviceDisabled,
         );
-        setState(() => _isLocating = false);
+        if (openSettings) {
+          _retryLocationOnResume = true;
+          await Geolocator.openLocationSettings();
+        }
         return;
       }
 
@@ -179,17 +206,22 @@ class _LocationPickerScreenState extends State<LocationPickerScreen>
             'تم رفض إذن الوصول إلى الموقع الجغرافي',
             title: 'إذن الموقع',
           );
-          setState(() => _isLocating = false);
+          if (mounted) setState(() => _isLocating = false);
           return;
         }
       }
 
       if (permission == LocationPermission.deniedForever) {
-        AppToast.error(
-          'إذن الموقع معطل بشكل دائم. يمكنك تفعيله من إعدادات الهاتف.',
-          title: 'إذن الموقع',
+        if (mounted) setState(() => _isLocating = false);
+        if (!mounted) return;
+        final openSettings = await showLocationSettingsSheet(
+          context,
+          issue: LocationIssueType.permissionDeniedForever,
         );
-        setState(() => _isLocating = false);
+        if (openSettings) {
+          _retryLocationOnResume = true;
+          await Geolocator.openAppSettings();
+        }
         return;
       }
 

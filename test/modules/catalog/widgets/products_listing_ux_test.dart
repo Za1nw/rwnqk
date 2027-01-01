@@ -86,6 +86,7 @@ class _FakeListingRepo implements IProductsRepository {
     double? minPrice,
     double? maxPrice,
     String? categoryId,
+    List<int>? categoryIds,
     List<int>? brandIds,
     Map<int, List<int>>? attributes,
     bool? inStock,
@@ -556,6 +557,109 @@ void main() {
       expect(find.text('#3'), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
+    await tester.binding.setSurfaceSize(null);
+  });
+
+  testWidgets(
+      'scrolling down reveals scroll-to-top button; slight upward scroll immediately floats categories and controls bars; tapping scroll-to-top returns to offset 0',
+      (tester) async {
+    final repo = _FakeListingRepo()..itemsPerPage = 24;
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+
+    await tester.pumpWidget(
+      wrap(
+        repo: repo,
+        args: const {
+          'title': 'الرجال',
+          'source': 'category_2',
+          'categoryId': '2',
+          'items': <HomeProductItem>[],
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final scrollFinder = find.byType(CustomScrollView);
+    final scrollController =
+        tester.widget<CustomScrollView>(scrollFinder).controller!;
+    final scrollToTopBtn =
+        find.byKey(const ValueKey('listing_scroll_to_top_btn'));
+
+    // Initially at top: scroll-to-top button is faded out (opacity 0)
+    expect(scrollController.offset, 0);
+    final initialOpacity = tester.widget<AnimatedOpacity>(
+      find.ancestor(of: scrollToTopBtn, matching: find.byType(AnimatedOpacity)),
+    );
+    expect(initialOpacity.opacity, 0);
+
+    // Scroll down far past the threshold (> 380px)
+    await tester.drag(scrollFinder, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(scrollController.offset, greaterThan(450));
+
+    // Scroll-to-top button is now visible
+    final visibleOpacity = tester.widget<AnimatedOpacity>(
+      find.ancestor(of: scrollToTopBtn, matching: find.byType(AnimatedOpacity)),
+    );
+    expect(visibleOpacity.opacity, 1);
+
+    // Slight upward scroll (160px) while still well below offset 0
+    await tester.drag(scrollFinder, const Offset(0, 160));
+    await tester.pumpAndSettle();
+    expect(scrollController.offset, greaterThan(200));
+
+    // Both categories bar and controls bar float immediately back into view
+    final floatingBars = find.byKey(const ValueKey('listing_floating_bars'));
+    expect(floatingBars.hitTestable(), findsOneWidget);
+    expect(
+      find
+          .descendant(
+            of: floatingBars,
+            matching: find.byType(ListingSubcategoriesBar),
+          )
+          .hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: floatingBars, matching: find.text('18 منتج')).hitTestable(),
+      findsOneWidget,
+    );
+
+    // Categories bar sits strictly above controls bar (no overlap) and below AppBar (56px)
+    final categoriesTop = tester
+        .getTopLeft(
+          find.descendant(
+            of: floatingBars,
+            matching: find.byType(ListingSubcategoriesBar),
+          ),
+        )
+        .dy;
+    final categoriesBottom = tester
+        .getBottomLeft(
+          find.descendant(
+            of: floatingBars,
+            matching: find.byType(ListingSubcategoriesBar),
+          ),
+        )
+        .dy;
+    final controlsTop = tester
+        .getTopLeft(
+          find.descendant(of: floatingBars, matching: find.text('18 منتج')),
+        )
+        .dy;
+    expect(categoriesTop, greaterThanOrEqualTo(kToolbarHeight - 0.5));
+    expect(categoriesBottom, lessThanOrEqualTo(controlsTop + 1));
+
+    // Tap scroll-to-top button returns smoothly to offset 0
+    await tester.tap(scrollToTopBtn);
+    await tester.pumpAndSettle();
+    expect(scrollController.offset, 0);
+
+    final hiddenAgainOpacity = tester.widget<AnimatedOpacity>(
+      find.ancestor(of: scrollToTopBtn, matching: find.byType(AnimatedOpacity)),
+    );
+    expect(hiddenAgainOpacity.opacity, 0);
+    expect(tester.takeException(), isNull);
     await tester.binding.setSurfaceSize(null);
   });
 }
