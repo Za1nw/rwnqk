@@ -8,6 +8,7 @@ import 'package:rwnaqk_frontend/core/services/auth/providers/auth_session_provid
 import 'package:rwnaqk_frontend/core/utils/app_money_utils.dart';
 import 'package:rwnaqk_frontend/core/widgets/dialogs/cart_added_dialog.dart';
 import 'package:rwnaqk_frontend/core/widgets/dialogs/guest_auth_prompt_dialog.dart';
+import 'package:rwnaqk_frontend/core/widgets/feedback/app_toast.dart';
 import 'package:rwnaqk_frontend/modules/cart/providers/cart_providers.dart';
 import 'package:rwnaqk_frontend/modules/home/data/models/home_product_item.dart';
 
@@ -59,9 +60,15 @@ class ProductCard extends ConsumerWidget {
       onTap(item);
       return;
     }
-    final added = ref.read(cartProvider.notifier).addToCart(item);
+    final cartNotifier = ref.read(cartProvider.notifier);
+    final added = cartNotifier.addToCart(item);
     if (added) {
       CartAddedDialog.show(context);
+    } else {
+      final reason = cartNotifier.getAddToCartBlockedReason(item);
+      if (reason != null) {
+        AppToast.error(reason);
+      }
     }
   }
 

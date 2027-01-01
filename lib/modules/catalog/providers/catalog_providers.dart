@@ -114,7 +114,6 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
   CancelToken? _loadMoreCancelToken;
   bool _hasExplicitSort = false;
   bool _usingDiscovery = false;
-  bool _serverDiscoveryDisabled = false;
   DiscoverySessionState _discoverySession = const DiscoverySessionState();
 
   /// Active impression dedup scope key (session-scoped in discovery mode).
@@ -141,7 +140,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     // Reset discovery session & reload if authenticated customer changes.
     ref.listen(authSessionProvider, (previous, next) {
       if (previous?.customerId != next.customerId) {
-        _serverDiscoveryDisabled = false;
+        ref.read(serverDiscoveryAccessProvider.notifier).reset();
         if (_usingDiscovery || ref.read(discoveryEnabledProvider)) {
           _resetDiscoverySession();
           ref.read(discoverySessionProvider.notifier).reset();
@@ -155,7 +154,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
     // Reset discovery state cleanly whenever Remote Config toggles off/on.
     ref.listen<bool>(discoveryEnabledProvider, (prev, next) {
       if (prev != next) {
-        _serverDiscoveryDisabled = false;
+        ref.read(serverDiscoveryAccessProvider.notifier).reset();
         _resetDiscoverySession();
         ref.read(discoverySessionProvider.notifier).reset();
         if (state.items.isNotEmpty || state.isLoading) {
@@ -185,7 +184,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
   }
 
   bool _shouldUseDiscovery() {
-    if (_serverDiscoveryDisabled) return false;
+    if (!ref.read(serverDiscoveryAccessProvider)) return false;
     if (!ref.read(discoveryEnabledProvider)) return false;
     if (ref.read(discoveryPrivacyProvider).isOptedOut) return false;
     if (_hasExplicitSort) return false;
@@ -338,7 +337,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
       case 'new_items':
         return 'وصل حديثاً';
       case 'most_popular':
-        return 'الأكثر طلباً';
+        return 'الأكثر شعبية';
       case 'top_products':
         return 'أفضل المنتجات';
       case 'just_for_you':
@@ -418,6 +417,31 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
 
         if (!ref.mounted || seq != _requestSeq) return;
 
+        if (discResult.isLegacyFallback) {
+          // Backend served legacy products inline in ONE 200 OK response:
+          // disable discovery & telemetry app-wide for this actor and render immediately
+          // (zero wasted second HTTP request, zero events sent).
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
+          _resetDiscoverySession();
+          ref.read(discoverySessionProvider.notifier).reset();
+
+          if (kDebugMode) {
+            debugPrint(
+              '[Discovery] Inline legacy fallback items=${discResult.items.length} hasMore=${discResult.hasMore}',
+            );
+          }
+
+          state = state.copyWith(
+            initialItems: const [],
+            items: discResult.items,
+            totalCount: () => discResult.totalCount ?? discResult.items.length,
+            isLoading: false,
+            hasMore: discResult.hasMore,
+            page: discResult.currentPage ?? 1,
+          );
+          return;
+        }
+
         if (discResult.isOk &&
             discResult.discoverySessionId != null &&
             discResult.discoverySessionId!.isNotEmpty) {
@@ -475,13 +499,13 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
           );
         }
         if (discResult.status == DiscoveryPageStatus.disabled) {
-          _serverDiscoveryDisabled = true;
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
         }
         _resetDiscoverySession();
       } else {
         if (kDebugMode) {
           debugPrint(
-            '[Discovery] Bypassed source=${state.source} sort=${state.sort.name} explicitSort=$_hasExplicitSort enabled=${ref.read(discoveryEnabledProvider)} serverDisabled=$_serverDiscoveryDisabled',
+            '[Discovery] Bypassed source=${state.source} sort=${state.sort.name} explicitSort=$_hasExplicitSort enabled=${ref.read(discoveryEnabledProvider)} serverAllowed=${ref.read(serverDiscoveryAccessProvider)}',
           );
         }
         _resetDiscoverySession();
@@ -589,8 +613,8 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         }
 
         if (discResult.status == DiscoveryPageStatus.disabled) {
-          // Server disabled mid-scroll -> remember refusal, cleanly reset & fall back.
-          _serverDiscoveryDisabled = true;
+          // Server disabled mid-scroll -> remember refusal app-wide, cleanly reset & fall back.
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
           _resetDiscoverySession();
           state = state.copyWith(isLoadingMore: false);
           unawaited(refreshList(showSkeleton: true));
@@ -897,7 +921,7 @@ class ProductsListingNotifier extends Notifier<ProductsListingState> {
         sort == ListingSort.relevance &&
         ref.read(discoveryEnabledProvider) &&
         !ref.read(discoveryPrivacyProvider).isOptedOut &&
-        !_serverDiscoveryDisabled;
+        ref.read(serverDiscoveryAccessProvider);
     final nextExplicit = !wantsDiscovery;
     if (state.sort == sort && _hasExplicitSort == nextExplicit) return;
     _hasExplicitSort = nextExplicit;
@@ -1218,6 +1242,30 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
     }
 
     final isFav = ref.read(wishlistProvider).isInWishlist(item.id);
+    final minQty = item.effectiveMinPurchaseQty;
+    final initialVariation = item.hasVariation
+        ? item.findMatchingVariation(
+            colorId: defaultColor,
+            size: defaultSize,
+            attributes: attrs,
+            requireExactMatch: groups.isNotEmpty,
+          )
+        : null;
+    final stockLimit = item.hasVariation
+        ? (item.variations.isNotEmpty
+            ? initialVariation?.stockQty
+            : item.stockQty)
+        : item.stockQty;
+    final purchaseMax = item.effectiveMaxPurchaseQty;
+    final maxAllowed = stockLimit == null
+        ? purchaseMax
+        : (purchaseMax == null
+            ? stockLimit
+            : (stockLimit < purchaseMax ? stockLimit : purchaseMax));
+    var resolvedQty = state.quantity > minQty ? state.quantity : minQty;
+    if (maxAllowed != null && maxAllowed > 0 && resolvedQty > maxAllowed) {
+      resolvedQty = maxAllowed;
+    }
 
     state = state.copyWith(
       product: () => item,
@@ -1231,7 +1279,7 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       recommended: recommended,
       isLoadingSimilar: isLoadingSimilar,
       isFavorite: isFav,
-      quantity: state.quantity > 0 ? state.quantity : 1,
+      quantity: resolvedQty,
     );
   }
 
@@ -1318,11 +1366,18 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       }
     }
 
-    state = state.copyWith(
+    final nextState = state.copyWith(
       selectedAttributes: nextAttrs,
       selectedColorId: nextColor,
       selectedSize: nextSize,
     );
+    final nextMin = nextState.minPurchaseQuantity;
+    final nextMax = nextState.maxAllowedQuantity;
+    var adjustedQty = nextState.quantity < nextMin ? nextMin : nextState.quantity;
+    if (nextMax != null && nextMax > 0 && adjustedQty > nextMax) {
+      adjustedQty = nextMax;
+    }
+    state = nextState.copyWith(quantity: adjustedQty);
   }
 
   void selectThumb(int index) {
@@ -1339,13 +1394,14 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
   }
 
   void incrementQuantity() {
-    final maximum = state.availableQuantity;
+    final maximum = state.maxAllowedQuantity;
     if (maximum != null && state.quantity >= maximum) return;
     state = state.copyWith(quantity: state.quantity + 1);
   }
 
   void decrementQuantity() {
-    if (state.quantity > 1) {
+    final minimum = state.minPurchaseQuantity;
+    if (state.quantity > minimum) {
       state = state.copyWith(quantity: state.quantity - 1);
     }
   }
@@ -1380,9 +1436,17 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       return false;
     }
 
+    final minQty = state.minPurchaseQuantity;
     final stockLimit = state.availableQuantity;
-    if (stockLimit != null && state.quantity > stockLimit) {
-      state = state.copyWith(quantity: stockLimit);
+    if (stockLimit != null && stockLimit < minQty) {
+      AppToast.error('المخزون المتاح أقل من الحد الأدنى للشراء ($minQty)');
+      return false;
+    }
+    final maxAllowed = state.maxAllowedQuantity;
+    if (state.quantity < minQty) {
+      state = state.copyWith(quantity: minQty);
+    } else if (maxAllowed != null && state.quantity > maxAllowed) {
+      state = state.copyWith(quantity: maxAllowed);
     }
 
     final session = ref.read(authSessionProvider);
@@ -1426,6 +1490,15 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
           );
 
       if (!added) {
+        final reason = ref
+            .read(cartProvider.notifier)
+            .getAddToCartBlockedReason(
+              effectiveItem,
+              productVariationId: state.selectedVariation?.id,
+            );
+        if (reason != null) {
+          AppToast.error(reason);
+        }
         return false;
       }
 
@@ -1450,9 +1523,17 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
       return;
     }
 
+    final minQty = state.minPurchaseQuantity;
     final stockLimit = state.availableQuantity;
-    if (stockLimit != null && state.quantity > stockLimit) {
-      state = state.copyWith(quantity: stockLimit);
+    if (stockLimit != null && stockLimit < minQty) {
+      AppToast.error('المخزون المتاح أقل من الحد الأدنى للشراء ($minQty)');
+      return;
+    }
+    final maxAllowed = state.maxAllowedQuantity;
+    if (state.quantity < minQty) {
+      state = state.copyWith(quantity: minQty);
+    } else if (maxAllowed != null && state.quantity > maxAllowed) {
+      state = state.copyWith(quantity: maxAllowed);
     }
 
     final session = ref.read(authSessionProvider);
@@ -1495,6 +1576,16 @@ class ProductDetailsNotifier extends Notifier<ProductDetailsState> {
 
     if (added) {
       AppNav.toNamed(AppRoutes.payment);
+    } else {
+      final reason = ref
+          .read(cartProvider.notifier)
+          .getAddToCartBlockedReason(
+            effectiveItem,
+            productVariationId: state.selectedVariation?.id,
+          );
+      if (reason != null) {
+        AppToast.error(reason);
+      }
     }
   }
 
@@ -1548,7 +1639,7 @@ class FlashSaleState {
     this.hh = 0,
     this.mm = 0,
     this.ss = 0,
-    this.sort = ListingSort.discountHigh,
+    this.sort = ListingSort.relevance,
     this.errorMessage,
     this.facets,
     this.filterResult,
@@ -1597,10 +1688,10 @@ class FlashSaleNotifier extends Notifier<FlashSaleState> {
 
   @override
   FlashSaleState build() {
-    // استخدام عناصر الفلاش سيل المتوفرة في الصفحة الرئيسية
+    // استخدام عناصر العروض المتوفرة في الصفحة الرئيسية (خصم فعلي نشط فقط)
     final homeFlashSale = ref.read(homeContentProvider).flashSale;
     final validHomeDiscounts = homeFlashSale
-        .where((p) => p.isFlashSale || p.hasDiscount)
+        .where((p) => p.hasDiscount)
         .toList();
     if (validHomeDiscounts.isNotEmpty) {
       _allDiscounted = validHomeDiscounts;
@@ -1643,6 +1734,53 @@ class FlashSaleNotifier extends Notifier<FlashSaleState> {
         minDiscount = null;
       }
 
+      final hasAdvancedFacets =
+          (brandIds != null && brandIds.isNotEmpty) ||
+          (attributes != null && attributes.isNotEmpty) ||
+          minPrice != null ||
+          maxPrice != null ||
+          inStock == true;
+
+      // عند اختيار «مقترحة لك» وتفعيل محرك الاكتشاف، رتّب العروض حسب اهتمام العميل أولاً
+      final discoveryEnabled =
+          ref.read(discoveryEnabledProvider) &&
+          ref.read(serverDiscoveryAccessProvider);
+      if (state.sort == ListingSort.relevance &&
+          discoveryEnabled &&
+          !hasAdvancedFacets) {
+        final discResult = await ref
+            .read(discoveryProductsRepositoryProvider)
+            .discover(
+              limit: 50,
+              categoryId: categoryId,
+              hasDiscount: true,
+              minDiscount: minDiscount,
+              refresh: forceRefresh,
+            );
+
+        if (discResult.isLegacyFallback) {
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
+        } else if (discResult.status == DiscoveryPageStatus.disabled) {
+          ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
+        }
+
+        if (discResult.isOk && discResult.items.isNotEmpty) {
+          _allDiscounted = discResult.items
+              .where((p) => p.hasDiscount)
+              .toList();
+          final filtered = _service.filterByDiscount(
+            _allDiscounted,
+            state.selectedDiscount,
+          );
+          state = state.copyWith(
+            products: filtered,
+            isLoading: false,
+            errorMessage: () => null,
+          );
+          return;
+        }
+      }
+
       final envelope = await _repo.getProductsWithFacets(
         page: 1,
         limit: 50,
@@ -1660,10 +1798,8 @@ class FlashSaleNotifier extends Notifier<FlashSaleState> {
         skipFacets: false,
       );
 
-      // حصر المنتجات في تلك المحددة كـ Flash Sale أو التي تملك خصماً فعلياً
-      _allDiscounted = envelope.items
-          .where((p) => p.isFlashSale || p.hasDiscount)
-          .toList();
+      // حصر المنتجات حصراً على المنتجات التي تملك خصماً فعلياً نشطاً
+      _allDiscounted = envelope.items.where((p) => p.hasDiscount).toList();
       final filtered = _service.filterByDiscount(
         _allDiscounted,
         state.selectedDiscount,

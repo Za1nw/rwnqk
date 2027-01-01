@@ -145,7 +145,7 @@ class _ProductsListingScreenState extends ConsumerState<ProductsListingScreen> {
       case 'new_items':
         return 'وصل حديثاً';
       case 'most_popular':
-        return 'الأكثر طلباً';
+        return 'الأكثر شعبية';
       case 'top_products':
         return 'أفضل المنتجات';
       case 'just_for_you':

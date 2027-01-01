@@ -82,6 +82,8 @@ class CartLineItem {
         'discount_value': originalProduct.discountValue,
         'brand': originalProduct.brand,
         'stock_qty': originalProduct.stockQty,
+        'min_purchase_qty': originalProduct.minPurchaseQty,
+        'max_purchase_qty': originalProduct.maxPurchaseQty,
         'has_variation': originalProduct.hasVariation,
         'variations': originalProduct.variations
             .map((v) => v.toJson())

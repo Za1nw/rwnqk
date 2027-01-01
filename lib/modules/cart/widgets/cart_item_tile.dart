@@ -14,6 +14,7 @@ class CartItemTile extends StatelessWidget {
   final HomeProductItem item;
   final int quantity;
   final bool canIncrement;
+  final bool canDecrement;
   final String? variantText;
   final double? rating;
   final int? reviewsCount;
@@ -28,6 +29,7 @@ class CartItemTile extends StatelessWidget {
     required this.item,
     required this.quantity,
     this.canIncrement = true,
+    this.canDecrement = true,
     required this.onRemove,
     required this.onIncrement,
     required this.onDecrement,
@@ -59,6 +61,17 @@ class CartItemTile extends StatelessWidget {
         : isLowStock
         ? context.warning
         : context.success;
+
+    final minLimit = item.effectiveMinPurchaseQty;
+    final maxLimit = item.effectiveMaxPurchaseQty;
+    final hasPurchaseLimits = minLimit > 1 || maxLimit != null;
+    final purchaseLimitLabel = hasPurchaseLimits
+        ? (minLimit > 1 && maxLimit != null
+              ? 'الحد: $minLimit - $maxLimit'
+              : (minLimit > 1
+                    ? 'الأدنى: $minLimit'
+                    : 'الأعلى: $maxLimit'))
+        : null;
 
     return Container(
       decoration: BoxDecoration(
@@ -227,29 +240,49 @@ class CartItemTile extends StatelessWidget {
 
                           const SizedBox(height: 6),
 
-                          // Stock indicator
-                          Row(
+                          // Stock indicator & purchase limits
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 2,
                             children: [
-                              Container(
-                                width: 6,
-                                height: 6,
-                                decoration: BoxDecoration(
-                                  color: stockColor,
-                                  shape: BoxShape.circle,
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: stockColor,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    stock == 'متوفر في المخزون'
+                                        ? 'متوفر'
+                                        : (stock.contains('غير متوفر')
+                                              ? 'غير متوفر'
+                                              : 'متوفر'),
+                                    style: TextStyle(
+                                      color: stockColor,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'Cairo',
+                                    ),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(width: 5),
-                              Text(
-                                stock == 'متوفر في المخزون'
-                                    ? 'متوفر'
-                                    : (stock.contains('غير متوفر') ? 'غير متوفر' : 'متوفر'),
-                                style: TextStyle(
-                                  color: stockColor,
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  fontFamily: 'Cairo',
+                              if (purchaseLimitLabel != null)
+                                Text(
+                                  purchaseLimitLabel,
+                                  style: TextStyle(
+                                    color: context.mutedForeground,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    fontFamily: 'Cairo',
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
 
@@ -357,6 +390,7 @@ class CartItemTile extends StatelessWidget {
             context,
             icon: Icons.remove_rounded,
             onTap: onDecrement,
+            enabled: canDecrement,
           ),
 
           // Quantity text

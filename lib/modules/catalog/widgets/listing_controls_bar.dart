@@ -29,7 +29,7 @@ class ListingControlsBar extends StatelessWidget {
       case ListingSort.newest:
         return 'الأحدث';
       case ListingSort.popular:
-        return 'الأكثر طلباً';
+        return 'الأكثر شعبية';
       case ListingSort.rating:
         return 'الأعلى تقييماً';
       case ListingSort.priceLow:

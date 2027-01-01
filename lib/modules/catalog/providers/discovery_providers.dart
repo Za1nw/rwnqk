@@ -36,6 +36,35 @@ final discoveryTelemetryEnabledProvider = Provider<bool>((ref) {
   return value;
 });
 
+/// App-wide server cohort access flag (`true` until the backend reports
+/// `meta.discovery_enabled: false` or `HTTP 503 disabled` for this actor).
+/// Automatically resets to `true` whenever account identity or Remote Config changes.
+class ServerDiscoveryAccessNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    ref.watch(authSessionProvider.select((s) => s.customerId));
+    ref.watch(discoveryEnabledProvider);
+    return true;
+  }
+
+  void markDisabled() {
+    if (state) {
+      state = false;
+    }
+  }
+
+  void reset() {
+    if (!state) {
+      state = true;
+    }
+  }
+}
+
+final serverDiscoveryAccessProvider =
+    NotifierProvider<ServerDiscoveryAccessNotifier, bool>(
+  ServerDiscoveryAccessNotifier.new,
+);
+
 /// Repository provider for opt-in Hybrid Product Discovery.
 final discoveryProductsRepositoryProvider =
     Provider<IDiscoveryProductsRepository>((ref) {
@@ -55,7 +84,9 @@ final discoveryProductsRepositoryProvider =
 /// approved for rollout. Automatically clears buffered/in-flight events when
 /// the authenticated account changes or logs out.
 final discoveryEventQueueProvider = Provider<DiscoveryEventBatchQueue>((ref) {
-  final enabled = ref.watch(discoveryTelemetryEnabledProvider);
+  final enabled =
+      ref.watch(discoveryTelemetryEnabledProvider) &&
+      ref.watch(serverDiscoveryAccessProvider);
   final queue = DiscoveryEventBatchQueue(enabled: enabled);
 
   ref.listen(authSessionProvider, (previous, next) {
@@ -151,60 +182,8 @@ class DiscoveryPrivacyNotifier extends Notifier<DiscoveryPrivacyState> {
   }
 
   Future<bool> setOptOut(bool optOut) async {
-    final session = ref.read(authSessionProvider);
-    if (!session.isAuthenticated || session.isGuest) {
-      return false;
-    }
-
-    // Immediately drop any locally buffered pre-opt-out events BEFORE the HTTP PUT completes
-    // so a concurrent periodic flush timer can never transmit pre-opt-out interactions.
-    final queue = ref.read(discoveryEventQueueProvider);
-    queue.clearBufferedEvents();
-    if (optOut) {
-      queue.updatePrivacyState(isOptedOut: true, privacyEpoch: state.privacyEpoch);
-    }
-
-    state = state.copyWith(isSaving: true, errorMessage: () => null);
-    try {
-      final api = ref.read(apiClientProvider);
-      final response = await api.put(
-        CatalogEndpoints.customerPrivacyPersonalization,
-        data: {'personalization_opt_out': optOut},
-      );
-      final data = response.data;
-      final persisted =
-          data is Map ? (data['personalization_opt_out'] == true) : optOut;
-      final rawEpoch = data is Map ? data['privacy_epoch'] : null;
-      final nextEpoch =
-          rawEpoch is int && rawEpoch > 0 ? rawEpoch : state.privacyEpoch;
-      if (!ref.mounted) return false;
-
-      // Sync rotated server privacy_epoch, purge any residual buffered events, and reset discovery session
-      // on BOTH opt-out and re-opt-in so pre-opt-out events never leak and listing refreshes cleanly.
-      ref.read(discoveryEventQueueProvider).updatePrivacyState(
-            isOptedOut: persisted,
-            privacyEpoch: nextEpoch,
-          );
-      ref.read(discoverySessionProvider.notifier).reset();
-
-      state = state.copyWith(
-        isOptedOut: persisted,
-        privacyEpoch: nextEpoch,
-        isSaving: false,
-      );
-      return true;
-    } catch (_) {
-      if (!ref.mounted) return false;
-      ref.read(discoveryEventQueueProvider).updatePrivacyState(
-            isOptedOut: state.isOptedOut,
-            privacyEpoch: state.privacyEpoch,
-          );
-      state = state.copyWith(
-        isSaving: false,
-        errorMessage: () => 'تعذّر حفظ إعداد التخصيص. حاول مرة أخرى.',
-      );
-      return false;
-    }
+    // Customer-facing personalization opt-out is disabled; personalization stays enabled.
+    return false;
   }
 }
 
@@ -284,6 +263,9 @@ final discoveryEventFlusherProvider = Provider<DiscoveryEventFlusher>((ref) {
 
   final flusher = DiscoveryEventFlusher(
     queue: queue,
+    onServerDisabled: () {
+      ref.read(serverDiscoveryAccessProvider.notifier).markDisabled();
+    },
     sendBatch: (path, body) async {
       Options? options;
       if (!isAuthenticated) {

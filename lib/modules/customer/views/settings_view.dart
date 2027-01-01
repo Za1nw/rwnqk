@@ -11,7 +11,6 @@ import 'package:rwnaqk_frontend/core/theme/app_text_theme.dart';
 import 'package:rwnaqk_frontend/core/translations/app_locale_keys.dart';
 import 'package:rwnaqk_frontend/core/utils/app_notifier.dart';
 import 'package:rwnaqk_frontend/core/widgets/dialogs/app_confirm_dialog.dart';
-import 'package:rwnaqk_frontend/modules/catalog/providers/discovery_providers.dart';
 import 'package:rwnaqk_frontend/modules/customer/providers/customer_profile_providers.dart';
 import 'package:rwnaqk_frontend/modules/customer/widgets/settings/ecommerce_orders_hub.dart';
 import 'package:rwnaqk_frontend/modules/customer/widgets/settings/language_selection_sheet.dart';
@@ -320,38 +319,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                   subtitle: 'شروط استخدام تطبيق ومتجر رونقك',
                   onTap: () => _openLegalUrl(remoteConfig.termsUrl),
                 ),
-                if (isAuthenticated)
-                  Consumer(
-                    builder: (context, ref, _) {
-                      final privacy = ref.watch(discoveryPrivacyProvider);
-                      final isPersonalized = !privacy.isOptedOut;
-                      return SwitchListTile.adaptive(
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 4,
-                        ),
-                        secondary: Icon(
-                          Icons.tune_rounded,
-                          color: isDark
-                              ? BrandColors.gold
-                              : BrandColors.burgundy,
-                        ),
-                        title: const Text('تخصيص الاكتشاف والترتيب'),
-                        subtitle: Text(
-                          privacy.errorMessage ??
-                              'إيقاف التخصيص يعرض الترتيب العام ويزيل اهتماماتك المحفوظة.',
-                        ),
-                        value: isPersonalized,
-                        onChanged: privacy.isSaving
-                            ? null
-                            : (enable) async {
-                                await ref
-                                    .read(discoveryPrivacyProvider.notifier)
-                                    .setOptOut(!enable);
-                              },
-                      );
-                    },
-                  ),
               ],
             );
 

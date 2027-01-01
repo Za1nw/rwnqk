@@ -200,6 +200,53 @@ class ProductDetailsState {
     return current.stockQty;
   }
 
+  /// الحد الأدنى الفعلي لشراء المنتج (1 افتراضياً عند عدم تحديد قيمة).
+  int get minPurchaseQuantity => product?.effectiveMinPurchaseQty ?? 1;
+
+  /// الحد الأعلى الفعلي لشراء المنتج (null يعني مفتوح بدون حد أقصى للشراء).
+  int? get maxPurchaseQuantity => product?.effectiveMaxPurchaseQty;
+
+  /// أقصى كمية مسموح بها للمستخدم في شاشة التفاصيل (الأقل بين المخزون والحد الأعلى للشراء).
+  int? get maxAllowedQuantity {
+    final stock = availableQuantity;
+    final limit = maxPurchaseQuantity;
+    if (stock == null) return limit;
+    if (limit == null) return stock;
+    return stock < limit ? stock : limit;
+  }
+
+  /// هل المخزون المتاح أقل من الحد الأدنى المطلوب للشراء؟
+  bool get cannotMeetMinPurchaseQty {
+    final stock = availableQuantity;
+    return stock != null && stock > 0 && stock < minPurchaseQuantity;
+  }
+
+  /// نص توضيحي لسياسة حدود الشراء لعرضه للمستخدم عند وجود حد أدنى أو أعلى.
+  String? get purchaseLimitText {
+    final minQty = minPurchaseQuantity;
+    final maxQty = maxPurchaseQuantity;
+    final hasMin = minQty > 1;
+    final hasMax = maxQty != null;
+    if (!hasMin && !hasMax) return null;
+    if (hasMax && quantity >= maxQty) {
+      return hasMin
+          ? 'الحد الأدنى $minQty • وصلت للحد الأعلى ($maxQty)'
+          : 'وصلت إلى الحد الأعلى للشراء ($maxQty)';
+    }
+    if (hasMin && quantity == minQty) {
+      return hasMax
+          ? 'تم ضبط الكمية على الحد الأدنى ($minQty) • الحد الأعلى $maxQty'
+          : 'تم ضبط الكمية على الحد الأدنى ($minQty)';
+    }
+    if (hasMin && hasMax) {
+      return 'الحد الأدنى $minQty • الحد الأعلى $maxQty';
+    }
+    if (hasMin) {
+      return 'الحد الأدنى للشراء $minQty';
+    }
+    return 'الحد الأعلى للشراء $maxQty';
+  }
+
   /// السعر المتغير ديناميكياً بحسب المتغير (Variation) المحدد
   double get price {
     final matched = selectedVariation;

@@ -4,6 +4,8 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rwnaqk_frontend/core/di/core_providers.dart';
+import 'package:rwnaqk_frontend/core/network/api_client.dart';
+import 'package:rwnaqk_frontend/core/network/api_exceptions.dart';
 import 'package:rwnaqk_frontend/core/services/auth/models/auth_session_state.dart';
 import 'package:rwnaqk_frontend/core/services/firebase/models/app_remote_config.dart';
 import 'package:rwnaqk_frontend/modules/catalog/controllers/products_listing_service.dart';
@@ -45,6 +47,8 @@ class _FakeDiscoveryRepo implements IDiscoveryProductsRepository {
     String? categoryId,
     int? brandId,
     bool? inStock,
+    bool? hasDiscount,
+    double? minDiscount,
     String? discoverySessionId,
     String? cursor,
     bool refresh = false,
@@ -55,6 +59,8 @@ class _FakeDiscoveryRepo implements IDiscoveryProductsRepository {
       'categoryId': categoryId,
       'brandId': brandId,
       'inStock': inStock,
+      'hasDiscount': hasDiscount,
+      'minDiscount': minDiscount,
       'discoverySessionId': discoverySessionId,
       'cursor': cursor,
       'refresh': refresh,
@@ -704,4 +710,130 @@ void main() {
     expect(discRepo.calls.length, 2);
     expect(legacyRepo.getProductsWithFacetsCalls, 1);
   });
+
+  test('DiscoveryEventFlusher pauses cleanly on ApiException 503 disabled instead of retrying', () async {
+    final queue = DiscoveryEventBatchQueue(enabled: true);
+    var attempts = 0;
+    final flusher = DiscoveryEventFlusher(
+      queue: queue,
+      sendBatch: (path, body) async {
+        attempts++;
+        throw const ServerException(
+          statusCode: 503,
+          rawResponse: {'status': 'disabled'},
+        );
+      },
+    );
+
+    queue.enqueue(productId: 133, type: DiscoveryClientEventType.viewed);
+    final sent = await flusher.flushNow();
+
+    expect(sent, isFalse);
+    expect(attempts, 1);
+    expect(flusher.isServerDisabled, isTrue);
+
+    // Subsequent flushes MUST be ignored (no infinite retry loop).
+    final sentAgain = await flusher.flushNow();
+    expect(sentAgain, isFalse);
+    expect(attempts, 1);
+  });
+
+  test('DiscoveryProductsRepositoryImpl maps ApiException 503 disabled to fallback status', () async {
+    final repo = DiscoveryProductsRepositoryImpl(
+      apiClient: _ThrowingApiClient(
+        const ServerException(
+          statusCode: 503,
+          rawResponse: {'status': 'disabled'},
+        ),
+      ),
+    );
+
+    final result = await repo.discover(limit: 10);
+    expect(result.status, DiscoveryPageStatus.disabled);
+    expect(result.isOk, isFalse);
+  });
+
+  test('Inline legacy fallback renders products in ONE request and disables telemetry app-wide', () async {
+    final discRepo = _InlineLegacyFallbackRepo();
+    final legacyRepo = _FakeLegacyRepo();
+
+    final container = ProviderContainer(
+      overrides: [
+        discoveryEnabledProvider.overrideWithValue(true),
+        discoveryTelemetryEnabledProvider.overrideWithValue(true),
+        discoveryProductsRepositoryProvider.overrideWithValue(discRepo),
+        productsRepositoryProvider.overrideWithValue(legacyRepo),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final notifier = container.read(productsListingProvider.notifier);
+    notifier.initFromArgs({'source': 'generic'});
+    await Future<void>.delayed(Duration.zero);
+
+    final state = container.read(productsListingProvider);
+    expect(state.items.map((e) => e.id).toList(), ['101', '102']);
+    expect(state.totalCount, 12);
+    expect(state.hasMore, isTrue);
+    expect(notifier.isUsingDiscovery, isFalse);
+    // ZERO wasted second HTTP request!
+    expect(discRepo.calls, 1);
+    expect(legacyRepo.getProductsWithFacetsCalls, 0);
+    // App-wide cohort flag & telemetry queue are disabled immediately!
+    expect(container.read(serverDiscoveryAccessProvider), isFalse);
+    expect(container.read(discoveryEventQueueProvider).enabled, isFalse);
+
+    // Subsequent refresh skips /discover entirely and goes straight to legacy API.
+    await notifier.refreshList();
+    expect(discRepo.calls, 1);
+    expect(legacyRepo.getProductsWithFacetsCalls, 1);
+  });
+}
+
+class _InlineLegacyFallbackRepo implements IDiscoveryProductsRepository {
+  int calls = 0;
+
+  @override
+  Future<DiscoveryPageResult> discover({
+    int limit = 10,
+    String? categoryId,
+    int? brandId,
+    bool? inStock,
+    bool? hasDiscount,
+    double? minDiscount,
+    String? discoverySessionId,
+    String? cursor,
+    bool refresh = false,
+    CancelToken? cancelToken,
+  }) async {
+    calls++;
+    return DiscoveryPageResult(
+      status: DiscoveryPageStatus.ok,
+      items: [_item(101), _item(102)],
+      discoveryEnabled: false,
+      telemetryEnabled: false,
+      fallbackMode: 'legacy',
+      currentPage: 1,
+      lastPage: 2,
+      totalCount: 12,
+      hasMore: true,
+    );
+  }
+}
+
+class _ThrowingApiClient extends ApiClient {
+  _ThrowingApiClient(this._error) : super(baseUrl: 'https://example.invalid');
+
+  final Object _error;
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    Options? options,
+    CancelToken? cancelToken,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    throw _error;
+  }
 }

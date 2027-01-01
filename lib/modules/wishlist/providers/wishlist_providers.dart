@@ -416,11 +416,17 @@ class WishlistNotifier extends Notifier<WishlistState> {
       return;
     }
 
-    final added = ref.read(cartProvider.notifier).addToCart(item);
+    final cartNotifier = ref.read(cartProvider.notifier);
+    final added = cartNotifier.addToCart(item);
     if (added) {
       final context = AppNav.currentContext;
       if (context != null) {
         CartAddedDialog.show(context);
+      }
+    } else {
+      final reason = cartNotifier.getAddToCartBlockedReason(item);
+      if (reason != null) {
+        AppToast.error(reason);
       }
     }
   }

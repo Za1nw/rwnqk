@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:rwnaqk_frontend/core/network/api_exceptions.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/catalog_endpoints.dart';
 import 'package:rwnaqk_frontend/modules/catalog/data/discovery_event_batch_queue.dart';
 
@@ -21,6 +22,7 @@ class DiscoveryEventFlusher {
     this.flushInterval = const Duration(seconds: 45),
     this.strongSignalDebounce = const Duration(seconds: 4),
     this.flushThreshold = 25,
+    this.onServerDisabled,
   });
 
   final DiscoveryEventBatchQueue queue;
@@ -31,6 +33,7 @@ class DiscoveryEventFlusher {
   final Duration flushInterval;
   final Duration strongSignalDebounce;
   final int flushThreshold;
+  final void Function()? onServerDisabled;
 
   Timer? _timer;
   Timer? _strongDebounceTimer;
@@ -152,61 +155,21 @@ class DiscoveryEventFlusher {
         return true;
       }
 
-      if (code == 503 && statusLabel == 'disabled') {
-        // Server flag is authoritative; pause flushing.
-        _serverDisabled = true;
-        _cancelTimers();
-        _log('paused: server disabled (503)');
-        return false;
-      }
-
-      if (code == 401 || code == 403) {
-        _authPaused = true;
-        _cancelTimers();
-        _log('paused: auth rejected (http=$code)');
-        return false;
-      }
-
-      if (code == 422) {
-        // Non-retryable malformed batch; drop it so future valid batches aren't blocked.
-        queue.markBatchAccepted(batch.batchId);
-        _nextAllowedFlushAt = null;
-        _log('dropped invalid batch (http=422) batch=${batch.batchId}');
-        return false;
-      }
-
-      final delay = queue.recordBatchFailure(batch.batchId);
-      _nextAllowedFlushAt = DateTime.now().toUtc().add(delay);
-      _log('retry scheduled in ${delay.inSeconds}s (http=$code)');
-      return false;
+      return _handleHttpFailure(code, statusLabel, batch.batchId);
+    } on ApiException catch (e) {
+      final code = e.statusCode ?? 0;
+      final statusLabel = e.rawResponse is Map
+          ? (e.rawResponse as Map)['status']?.toString()
+          : null;
+      _log('api error http=$code type=${e.runtimeType} status=$statusLabel');
+      return _handleHttpFailure(code, statusLabel, batch.batchId);
     } on DioException catch (e) {
       final code = e.response?.statusCode ?? 0;
       final statusLabel = e.response?.data is Map
           ? (e.response!.data as Map)['status']?.toString()
           : null;
       _log('dio error http=$code type=${e.type.name} status=$statusLabel');
-
-      if (code == 503 && statusLabel == 'disabled') {
-        _serverDisabled = true;
-        _cancelTimers();
-        return false;
-      }
-
-      if (code == 401 || code == 403) {
-        _authPaused = true;
-        _cancelTimers();
-        return false;
-      }
-
-      if (code == 422) {
-        queue.markBatchAccepted(batch.batchId);
-        _nextAllowedFlushAt = null;
-        return false;
-      }
-
-      final delay = queue.recordBatchFailure(batch.batchId);
-      _nextAllowedFlushAt = DateTime.now().toUtc().add(delay);
-      return false;
+      return _handleHttpFailure(code, statusLabel, batch.batchId);
     } catch (e) {
       _log('unexpected error: ${e.runtimeType}');
       final delay = queue.recordBatchFailure(batch.batchId);
@@ -215,6 +178,37 @@ class DiscoveryEventFlusher {
     } finally {
       _isFlushing = false;
     }
+  }
+
+  bool _handleHttpFailure(int code, String? statusLabel, String batchId) {
+    if (code == 503 && statusLabel == 'disabled') {
+      // Server flag or canary gate is authoritative; pause flushing.
+      _serverDisabled = true;
+      _cancelTimers();
+      onServerDisabled?.call();
+      _log('paused: server disabled (503)');
+      return false;
+    }
+
+    if (code == 401 || code == 403) {
+      _authPaused = true;
+      _cancelTimers();
+      _log('paused: auth rejected (http=$code)');
+      return false;
+    }
+
+    if (code == 422) {
+      // Non-retryable malformed batch; drop it so future valid batches aren't blocked.
+      queue.markBatchAccepted(batchId);
+      _nextAllowedFlushAt = null;
+      _log('dropped invalid batch (http=422) batch=$batchId');
+      return false;
+    }
+
+    final delay = queue.recordBatchFailure(batchId);
+    _nextAllowedFlushAt = DateTime.now().toUtc().add(delay);
+    _log('retry scheduled in ${delay.inSeconds}s (http=$code)');
+    return false;
   }
 
   void dispose() {

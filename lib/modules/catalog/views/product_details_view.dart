@@ -421,13 +421,18 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
                               )
                             : null,
                         quantity: state.quantity,
-                        maxQuantity: state.availableQuantity,
+                        minQuantity: state.minPurchaseQuantity,
+                        maxQuantity: state.maxAllowedQuantity,
+                        purchaseLimitText: state.purchaseLimitText,
                         onIncrementQuantity:
-                            state.availableQuantity == null ||
-                                state.quantity < state.availableQuantity!
+                            state.maxAllowedQuantity == null ||
+                                state.quantity < state.maxAllowedQuantity!
                             ? notifier.incrementQuantity
                             : null,
-                        onDecrementQuantity: notifier.decrementQuantity,
+                        onDecrementQuantity:
+                            state.quantity > state.minPurchaseQuantity
+                            ? notifier.decrementQuantity
+                            : null,
                         totalPriceText: AppMoneyUtils.riyal(state.totalPrice),
                         onOpenVariantsSheet: () => ProductVariantsSheet.show(
                           context,

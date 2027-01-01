@@ -305,6 +305,18 @@ class ProductVariantsSheet extends ConsumerWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                          if (state.purchaseLimitText != null &&
+                              state.purchaseLimitText!.trim().isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              state.purchaseLimitText!,
+                              style: TextStyle(
+                                color: context.primary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                       Container(
@@ -324,7 +336,8 @@ class ProductVariantsSheet extends ConsumerWidget {
                           children: [
                             _MiniQtyButton(
                               icon: Icons.remove_rounded,
-                              isEnabled: state.quantity > 1,
+                              isEnabled:
+                                  state.quantity > state.minPurchaseQuantity,
                               onTap: notifier.decrementQuantity,
                             ),
                             Container(
@@ -341,9 +354,9 @@ class ProductVariantsSheet extends ConsumerWidget {
                             ),
                             _MiniQtyButton(
                               icon: Icons.add_rounded,
-                              isEnabled: state.availableQuantity == null
+                              isEnabled: state.maxAllowedQuantity == null
                                   ? true
-                                  : state.quantity < state.availableQuantity!,
+                                  : state.quantity < state.maxAllowedQuantity!,
                               onTap: notifier.incrementQuantity,
                             ),
                           ],

@@ -8,10 +8,8 @@ class FlashSaleService {
     List<HomeProductItem> items,
     int selectedDiscount,
   ) {
-    // تصفية المنتجات بحيث تقتصر حصراً على المنتجات المحددة كـ Flash Sale أو التي تمتلك خصماً حقيقياً
-    final discountedItems = items
-        .where((p) => p.isFlashSale || p.hasDiscount)
-        .toList();
+    // حصر العروض حصراً على المنتجات التي تملك خصماً فعلياً نشطاً (لا يكفي isFlashSale وحده)
+    final discountedItems = items.where((p) => p.hasDiscount).toList();
 
     if (selectedDiscount <= 0) return discountedItems;
     return discountedItems
